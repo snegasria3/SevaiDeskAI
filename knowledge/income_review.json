@@ -1,0 +1,72 @@
+{
+  "service": "tn-rev-103",
+  "sources": [
+    "list",
+    "faq-income"
+  ],
+  "items": [
+    {
+      "id": "photo",
+      "label": {
+        "en": "Applicant photograph",
+        "ta": "விண்ணப்பதாரரின் புகைப்படம்"
+      }
+    },
+    {
+      "id": "address",
+      "label": {
+        "en": "Evidence of address",
+        "ta": "முகவரிச் சான்று"
+      }
+    },
+    {
+      "id": "trade",
+      "label": {
+        "en": "Trade and TIN information",
+        "ta": "தொழில் மற்றும் TIN விவரம்"
+      }
+    },
+    {
+      "id": "land",
+      "label": {
+        "en": "Landholding details",
+        "ta": "நில உடைமை விவரங்கள்"
+      }
+    },
+    {
+      "id": "home",
+      "label": {
+        "en": "House ownership by ward",
+        "ta": "வார்டு வாரியாக வீடுகளின் விவரங்கள்"
+      }
+    },
+    {
+      "id": "family",
+      "label": {
+        "en": "Family card or smart card",
+        "ta": "குடும்ப அட்டை அல்லது ஸ்மார்ட் அட்டை"
+      }
+    },
+    {
+      "id": "declaration",
+      "label": {
+        "en": "Applicant’s own declaration",
+        "ta": "விண்ணப்பதாரரின் சுய உறுதிமொழி"
+      }
+    },
+    {
+      "id": "salary",
+      "label": {
+        "en": "Most recent salary certificate",
+        "ta": "சமீபத்திய சம்பளச் சான்றிதழ்"
+      }
+    },
+    {
+      "id": "pan",
+      "label": {
+        "en": "PAN card",
+        "ta": "பான் அட்டை"
+      }
+    }
+  ]
+}

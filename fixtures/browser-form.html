@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SevaiDesk training fixture</title>
+<style>body{font:17px/1.6 system-ui;color:#173748;max-width:590px;margin:4rem auto;padding:1rem}label,input,button{display:block}input,button{font:inherit;border-radius:8px;padding:.5rem;border:1px solid #aaccc6;margin-bottom:12px}button{background:#e3f6f1}</style></head><body>
+<h1>Neutral training form</h1><p>Synthetic values only. No application will be submitted.</p>
+<button type="button" id="layout">Switch layout</button>
+<form id="example"><label for="applicant" id="caption">Applicant name</label><input id="applicant" name="applicant_name" autocomplete="off" type="text">
+<label for="parent">Parent name</label><input id="parent" value="Existing sample" readonly>
+<label for="blocked">OTP · do not fill</label><input autocomplete="off" id="blocked" disabled>
+<label for="when">Date</label><input id="when" type="date">
+<input type="password" hidden disabled>
+<output id="events">No submission</output></form>
+<script>
+const a=document.querySelector('[name="applicant_name"]')
+document.querySelector('#example').onsubmit=e=>{e.preventDefault();document.querySelector('#events').textContent="Unexpected submit"}
+document.querySelector('#layout').onclick=()=>{
+ a.id=a.id==='applicant'?'person':'applicant'
+ document.querySelector('#caption').htmlFor=a.id
+ document.querySelector('#example').style.display=a.id==='person'?'grid':'block'
+ document.querySelector('#example').style.gridTemplateColumns='1fr 1fr'
+}
+</script></body></html>

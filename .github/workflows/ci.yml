@@ -27,7 +27,7 @@ jobs:
       - run: frontend/node_modules/.bin/pyright
       - run: npm run lint && npm test && npm run build
         working-directory: frontend
-      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - run: npm run test:e2e
         working-directory: frontend

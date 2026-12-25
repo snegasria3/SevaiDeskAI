@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     sarvam_api_key: SecretStr = SecretStr("")
     sarvam_smoke_max_requests: int = Field(default=0, ge=0, le=4)
     sarvam_max_calls_per_turn: int = Field(default=0, ge=0, le=6)
+    sarvam_process_call_limit: int = Field(default=0, ge=0, le=50)
     sarvam_chat_model: str = Field(default="sarvam-105b", pattern=r"^sarvam-[a-z0-9-]+$")
     sarvam_stt_model: str = "saaras:v4"
     sarvam_tts_model: str = "bulbul:v3"

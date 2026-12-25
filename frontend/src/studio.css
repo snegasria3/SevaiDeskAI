@@ -1,0 +1,108 @@
+.studio {
+  border: 1px solid #badfd8;
+  background: #f6fbf9;
+  border-radius: 14px;
+  margin: 16px 0;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.studio summary {
+  cursor: pointer;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #065951;
+  font-weight: 650;
+}
+.studio summary::after {
+  content: "+";
+  margin-inline-start: auto;
+  font-size: 22px;
+}
+.studio[open] summary::after {
+  content: "−";
+}
+.studio[open] {
+  padding-bottom: 18px;
+}
+.studio p,
+.studio label {
+  margin: 10px 0;
+}
+.studio label {
+  min-height: 44px;
+  cursor: pointer;
+}
+.studio .tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.studio button {
+  border: 1px solid #87bab2;
+  color: #00574e;
+  background: white;
+}
+.studio button:first-child {
+  background: var(--teal);
+  color: white;
+}
+.studio fieldset {
+  border: 1px solid #ebc492;
+  border-radius: 10px;
+  background: #fff9ef;
+  margin: 14px 0;
+  padding: 8px;
+  min-width: 0;
+}
+.studio legend {
+  font-weight: 600;
+  color: #82471a;
+}
+.studio fieldset .tools {
+  justify-content: space-between;
+  margin: 0;
+}
+.studio fieldset label {
+  margin: 0;
+}
+.studio .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 15px;
+}
+.studio .pair a {
+  display: block;
+  text-align: center;
+  background: #e9f2f3;
+  padding: 8px;
+}
+.studio img {
+  width: 100%;
+  height: 145px;
+  object-fit: contain;
+}
+.studio [role="status"]:not(:empty) {
+  padding: 10px;
+  color: #864019;
+  background: #fff2e1;
+  border-radius: 8px;
+}
+dialog:has(.studio) {
+  width: min(94%, 620px);
+}
+@media (max-width: 480px) {
+  .studio .tools button {
+    width: 100%;
+  }
+  .studio .pair img {
+    height: 104px;
+  }
+  .studio .tools a {
+    padding-inline: 3px;
+  }
+}

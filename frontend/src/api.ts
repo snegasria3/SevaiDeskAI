@@ -27,7 +27,7 @@ export class ApiError extends Error {
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const result = await fetch("/api/" + path, {
     ...init,
-    signal: AbortSignal.timeout(10000),
+    signal: init.signal ?? AbortSignal.timeout(path.startsWith("assistant/") ? 22000 : 10000),
     credentials: "same-origin",
   });
   if (!result.ok) throw new ApiError(result.status);

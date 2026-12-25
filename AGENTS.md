@@ -1,6 +1,6 @@
 # SevaiDesk AI for Codex
 
-Work from this repository root. Read [the project skill](.agents/skills/sevaidesk-build/SKILL.md), all five linked references and [STATUS.md](STATUS.md) before implementation. Inspect Git status, the diff, installed tools and manifests. Preserve existing work and secrets. Use `$sevaidesk-build setup`, `day1` through `day4`, `resume`, `verify` or `release`. Resume from the earliest incomplete gate. Record any unresolved external check separately and keep working offline.
+Work from this repository root. Read [PROJECT_SPEC.md](PROJECT_SPEC.md), [BUILD_PLAN.md](BUILD_PLAN.md), [the project skill](.agents/skills/sevaidesk-build/SKILL.md), all five linked references and [STATUS.md](STATUS.md) before implementation. Inspect Git status, the diff, installed tools and manifests. Preserve existing work and secrets. Use `$sevaidesk-build setup`, `day1` through `day4`, `resume`, `verify` or `release`. Resume from the earliest incomplete gate. Keep the root plan synchronized with the skill reference. The single approved inference was consumed during setup. Keep web calls off by default and avoid repeating smoke tests without a new budget. Record any unresolved external check separately and keep working offline.
 
 ## Product and milestones
 

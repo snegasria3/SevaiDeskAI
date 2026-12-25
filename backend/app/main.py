@@ -8,8 +8,12 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
+from .assistant_api import LocalCalls, assistant_router
 from .catalogue import Service, load_catalogue
+from .checklist import Entry, ReviewStore
+from .evidence_api import evidence_routes
 from .settings import ROOT, Settings
+from .studio_api import install_studio
 
 
 class Intake(BaseModel):
@@ -36,13 +40,18 @@ def create_app(settings: Settings | None = None, clock: Callable[[], float] = ti
     config = settings or Settings()
     app = FastAPI(title="SevaiDesk AI", version="0.1.0")
     catalogue = load_catalogue()
+    budget = LocalCalls(config)
+    app.include_router(assistant_router(config, catalogue, budget))
     sessions: dict[str, Session] = {}
+    reviews = ReviewStore()
     cookie = "sevai_session"
     ttl = config.session_ttl_minutes * 60
 
     def session(request: Request) -> Session | None:
         now = clock()
         for key in [k for k, s in sessions.items() if s.expires_at <= now]:
+            for expired_id in sessions[key].jobs:
+                reviews.discard(expired_id)
             del sessions[key]
         return sessions.get(request.cookies.get(cookie, ""))
 
@@ -118,8 +127,33 @@ def create_app(settings: Settings | None = None, clock: Callable[[], float] = ti
         owner, job = owned(request, job_id)
         if version != job.version:
             raise HTTPException(409, "Refresh before deleting")
+        reviews.discard(job_id)
         del owner.jobs[job_id]
         return {"version": version + 1}
+
+    @app.get("/api/jobs/{job_id}/checklist")
+    async def get_list(request: Request, job_id: str):
+        _, job = owned(request, job_id)
+        if job.service_id != reviews.guide.service:
+            raise HTTPException(404, "No verified list")
+        return {"version": job.version, "items": reviews.read(job_id), "sources": reviews.refs}
+
+    @app.patch("/api/jobs/{job_id}/checklist")
+    async def change_mark(request: Request, job_id: str, entry: Entry):
+        _, job = owned(request, job_id)
+        if job.service_id != reviews.guide.service:
+            raise HTTPException(404, "No verified list")
+        if job.version != entry.version:
+            raise HTTPException(409, "Reopen this job")
+        try:
+            reviews.update(job_id, entry)
+        except ValueError as error:
+            raise HTTPException(422, "Unknown evidence item") from error
+        job.version += 1
+        return await get_list(request, job_id)
+
+    evidence_routes(app, owned, budget)
+    install_studio(app, owned, catalogue)
 
     @app.get("/api/{unknown:path}", include_in_schema=False)
     async def unknown_route(unknown: str) -> None:

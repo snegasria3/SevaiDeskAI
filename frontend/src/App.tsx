@@ -1,4 +1,6 @@
 import { useEffect, useState, useRef } from "react";
+import { Checklist } from "./Checklist";
+import { Studio } from "./Studio";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -17,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { api, ApiError, type Job, type Language, type Service } from "./api";
+import { RequestDesk } from "./RequestDesk";
 
 type Panel = { service?: Service; job?: Job };
 export default function App() {
@@ -287,16 +290,11 @@ export default function App() {
               </button>
             </div>
             {!service ? (
-              services.map((s) => (
-                <button
-                  key={s.id}
-                  className="row"
-                  onClick={() => open({ service: s })}
-                >
-                  {s.name[lang]}
-                  <ArrowRight size={18} />
-                </button>
-              ))
+              <RequestDesk
+                lang={lang}
+                services={services}
+                onPick={(selected) => open({ service: selected })}
+              />
             ) : (
               <>
                 <small>
@@ -308,6 +306,28 @@ export default function App() {
                     : t("வழிகாட்டுதல் மட்டும்", "Guidance only")}
                 </small>
                 <p>{service.note[lang]}</p>
+                {job && service.id === "tn-rev-103" && (
+                  <Checklist
+                    key={job.id}
+                    job={job}
+                    lang={lang}
+                    update={(changed) => {
+                      setJobs((previous) =>
+                        previous.map((j) =>
+                          j.id === changed.id ? changed : j,
+                        ),
+                      );
+                      setPanel((current) =>
+                        current?.job?.id === changed.id
+                          ? { ...current, job: changed }
+                          : current,
+                      );
+                    }}
+                  />
+                )}
+                {job && service.id === "tn-rev-103" && (
+                  <Studio key={job.id} job={job} lang={lang} />
+                )}
                 <strong>{t("அதிகாரப்பூர்வ ஆதாரங்கள்", "Official sources")}</strong>
                 {service.sources.map((s) => (
                   <a

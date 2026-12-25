@@ -1,5 +1,13 @@
 [
   {
+    "id": "faq-income",
+    "url": "https://www.tnesevai.tn.gov.in/Pages/FAQ.aspx",
+    "authority": "TNeGA",
+    "section": "Question 9, income certificate evidence",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
+  },
+  {
     "id": "manual",
     "url": "https://www.tnesevai.tn.gov.in/Pages/UserManual.aspx",
     "authority": "TNeGA",
