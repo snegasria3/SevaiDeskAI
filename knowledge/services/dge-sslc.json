@@ -1,0 +1,18 @@
+{
+  "id": "dge-sslc",
+  "code": "DGE",
+  "name": {
+    "ta": "மாற்று எஸ்.எஸ்.எல்.சி. சான்றிதழ்",
+    "en": "Duplicate SSLC certificate"
+  },
+  "support_level": "unverified",
+  "portal_mode": "link_only",
+  "source_ids": [
+    "dge"
+  ],
+  "note": {
+    "ta": "விவரங்களை நிரப்பும் முன் தற்போதைய விண்ணப்ப முறையையும் படிவத்தையும் சரிபார்க்கவும்.",
+    "en": "Check the current application procedure and form before filling any fields."
+  },
+  "rules": []
+}

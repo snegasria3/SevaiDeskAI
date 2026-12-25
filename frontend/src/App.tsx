@@ -1,0 +1,373 @@
+import { useEffect, useState, useRef } from "react";
+import {
+  ArrowUpRight,
+  ArrowRight,
+  BookOpen,
+  CircleAlert,
+  ClipboardList,
+  FileBadge2,
+  FolderOpen,
+  GraduationCap,
+  History,
+  Languages,
+  Layers,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  X,
+} from "lucide-react";
+import { api, ApiError, type Job, type Language, type Service } from "./api";
+
+type Panel = { service?: Service; job?: Job };
+export default function App() {
+  const [lang, setLang] = useState<Language>("ta");
+  const t = (ta: string, en: string) => (lang === "ta" ? ta : en);
+  const [services, setServices] = useState<Service[]>([]);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState<number | null>(null);
+  const [consent, setConsent] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [all, setAll] = useState(false);
+  const job = panel?.job;
+  const service = panel?.service;
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  useEffect(() => {
+    if (panel && !dialog.current?.open) dialog.current?.showModal();
+    if (!panel && dialog.current?.open) dialog.current.close();
+  }, [panel]);
+  function open(next: Panel | null) {
+    setError(null);
+    setConsent(false);
+    setPanel(next);
+  }
+  async function run(task: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await task();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.status : 0);
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    void run(async () => {
+      const [items, recent] = await Promise.all([
+        api<Service[]>("services"),
+        api<Job[]>("jobs"),
+      ]);
+      setServices(items);
+      setJobs(recent);
+    });
+  }, []);
+  useEffect(() => {
+    if (!jobs.length) return;
+    const id = setTimeout(
+      () => {
+        setJobs((old) => old.filter((j) => j.expires_at * 1000 > Date.now()));
+        if (job && job.expires_at * 1000 <= Date.now()) {
+          setPanel(null);
+          setError(404);
+        }
+      },
+      Math.max(
+        50,
+        Math.min(...jobs.map((j) => j.expires_at)) * 1000 - Date.now(),
+      ),
+    );
+    return () => clearTimeout(id);
+  }, [job, jobs]);
+  function create() {
+    if (!service || !consent) return;
+    void run(async () => {
+      const result = await api<Job>("jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          service_id: service.id,
+          synthetic_consent: true,
+        }),
+      });
+      setJobs([result, ...jobs]);
+      open({ job: result, service });
+    });
+  }
+  function remove() {
+    if (!job) return;
+    void run(async () => {
+      await api("jobs/" + job.id + "?version=" + job.version, {
+        method: "DELETE",
+      });
+      setJobs(jobs.filter((j) => j.id !== job.id));
+      open(null);
+    });
+  }
+  const problem = error !== null && (
+    <div className="warning" role="alert">
+      <CircleAlert />
+      {error === 429
+        ? t("பழைய பணியை நீக்கவும்.", "Remove an older job or try later.")
+        : error === 404
+          ? t("பணி காலாவதியானது.", "Job unavailable or expired.")
+          : t(
+              "சேவையை அணுக முடியவில்லை.",
+              "Could not reach the service. Check the server and origin.",
+            )}
+      <button onClick={() => location.reload()}>
+        {t("மீண்டும் முயல்க", "Reload")}
+      </button>
+    </div>
+  );
+  const icons = [FileBadge2, ClipboardList, GraduationCap];
+  return (
+    <>
+      <header>
+        <div className="wrap bar">
+          <div className="brand">
+            <span>
+              <Layers size={25} />
+            </span>
+            SevaiDesk <b>AI</b>
+          </div>
+          <div className="actions">
+            <span className="demo">{t("மாதிரி பயன்முறை", "Demo mode")}</span>
+            <button
+              className="lang"
+              onClick={() => setLang(lang === "ta" ? "en" : "ta")}
+            >
+              <Languages size={19} />
+              {t("English", "தமிழ்")}
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="wrap">
+        <section className="hero">
+          <div>
+            <div className="eyebrow">
+              <ShieldCheck size={18} />
+              {t(
+                "தனியார் உதவி மையம் • அரசு தளம் அல்ல",
+                "Independent assistant • Not a government portal",
+              )}
+            </div>
+            <h1>{t("சேவை முகப்பு", "Service dashboard")}</h1>
+            <p>
+              {t(
+                "ஒரு சேவையைத் தேர்ந்தெடுத்து, அதிகாரப்பூர்வ ஆதாரங்களைப் பார்க்கலாம்.",
+                "Choose a service to review its official sources and start a demo job.",
+              )}
+            </p>
+            <button
+              className="primary"
+              disabled={busy || !services.length}
+              onClick={() => open({})}
+            >
+              <Plus size={21} />
+              {t("புதிய வாடிக்கையாளர்", "New customer")}
+            </button>
+          </div>
+          <img src="/desk.svg" alt="" />
+        </section>
+        {!panel && problem}
+        <div role="status">{busy && !panel && t("ஏற்றுகிறது…", "Loading…")}</div>
+        {!!services.length && (
+          <>
+            <div className="heading">
+              <h2>{t("சேவைகள்", "Services")}</h2>
+              <button
+                className="link"
+                aria-expanded={all}
+                onClick={() => setAll(!all)}
+              >
+                {all
+                  ? t("குறைவாகக் காட்டு", "Show fewer")
+                  : t("அனைத்தும்", "All services")}{" "}
+                <ArrowRight size={17} />
+              </button>
+            </div>
+            <section className="grid">
+              {services.slice(0, all ? undefined : 3).map((s, i) => {
+                const Icon = icons[i] ?? BookOpen;
+                return (
+                  <button
+                    key={s.id}
+                    className={"card tone" + i}
+                    onClick={() => open({ service: s })}
+                  >
+                    <span className="top">
+                      <span className="icon">
+                        <Icon />
+                      </span>
+                      {s.code}
+                      <ArrowUpRight size={19} />
+                    </span>
+                    <strong>{s.name[lang]}</strong>
+                    <small>
+                      {s.support_level === "guidance_only"
+                        ? t("வழிகாட்டுதல் மட்டும்", "Guidance only")
+                        : t("சரிபார்ப்பு தேவை", "Needs verification")}
+                    </small>
+                  </button>
+                );
+              })}
+            </section>
+            <div className="heading">
+              <h2>
+                <History size={21} />
+                {t("சமீபத்திய பணிகள்", "Recent jobs")}
+              </h2>
+              <small>{t("இந்த அமர்வில் மட்டும்", "This session only")}</small>
+            </div>
+            <section className="recent">
+              {!jobs.length ? (
+                <p>
+                  <FolderOpen />
+                  {t("இதுவரை பணிகள் இல்லை", "No jobs in this session yet")}
+                </p>
+              ) : (
+                jobs.map((j) => {
+                  const s = services.find((item) => item.id === j.service_id)!;
+                  return (
+                    <button
+                      key={j.id}
+                      disabled={busy}
+                      onClick={() =>
+                        run(async () =>
+                          open({
+                            service: s,
+                            job: await api<Job>("jobs/" + j.id),
+                          }),
+                        )
+                      }
+                    >
+                      {s.name[lang]} <small>#{j.id.slice(0, 6)}</small>
+                      <ArrowRight size={18} />
+                    </button>
+                  );
+                })
+              )}
+            </section>
+          </>
+        )}
+        <footer>
+          {t(
+            "மாதிரித் தரவு மட்டும். கோப்புப் பதிவேற்றம், நேரடி AI மற்றும் விண்ணப்பச் சமர்ப்பிப்பு கிடையாது.",
+            "Synthetic data only. Uploads, live AI and submission are unavailable.",
+          )}
+        </footer>
+      </main>
+      <dialog
+        ref={dialog}
+        aria-labelledby="title"
+        onCancel={(e) => {
+          e.preventDefault();
+          if (!busy) open(null);
+        }}
+      >
+        {panel && (
+          <>
+            <div className="heading">
+              <h2 id="title">
+                {service
+                  ? service.name[lang]
+                  : t("சேவையைத் தேர்ந்தெடுக்கவும்", "Choose a service")}
+              </h2>
+              <button
+                disabled={busy}
+                aria-label={t("மூடு", "Close")}
+                onClick={() => open(null)}
+              >
+                <X />
+              </button>
+            </div>
+            {!service ? (
+              services.map((s) => (
+                <button
+                  key={s.id}
+                  className="row"
+                  onClick={() => open({ service: s })}
+                >
+                  {s.name[lang]}
+                  <ArrowRight size={18} />
+                </button>
+              ))
+            ) : (
+              <>
+                <small>
+                  {service.code} ·{" "}
+                  {job
+                    ? t("மாதிரிப் பணி", "Demo intake") +
+                      " #" +
+                      job.id.slice(0, 6)
+                    : t("வழிகாட்டுதல் மட்டும்", "Guidance only")}
+                </small>
+                <p>{service.note[lang]}</p>
+                <strong>{t("அதிகாரப்பூர்வ ஆதாரங்கள்", "Official sources")}</strong>
+                {service.sources.map((s) => (
+                  <a
+                    className="row"
+                    key={s.id}
+                    href={s.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {s.authority} ·{" "}
+                    {new URL(s.url).pathname.split("/").filter(Boolean).pop() ??
+                      s.id}
+                    <small>{s.retrieved_at}</small>
+                    <ArrowUpRight size={16} />
+                  </a>
+                ))}
+                {!job ? (
+                  <>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) => setConsent(e.target.checked)}
+                      />
+                      {t(
+                        "மாதிரித் தரவை மட்டும் பயன்படுத்துவேன். தனிப்பட்ட தகவல்களைப் பகிர மாட்டேன்.",
+                        "I will use synthetic data only and share no personal information.",
+                      )}
+                    </label>
+                    <button
+                      className="primary"
+                      disabled={busy || !consent}
+                      onClick={create}
+                    >
+                      {t("மாதிரிப் பணியைத் தொடங்கு", "Start demo job")}
+                      <ArrowRight size={18} />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p role="status">
+                      {t(
+                        "இந்த அமர்வில் மட்டும் சேமிக்கப்பட்டது. காலாவதி நேரம்",
+                        "Saved in this session. Expires at",
+                      )}{" "}
+                      {new Date(job.expires_at * 1000).toLocaleTimeString()}
+                    </p>
+                    <button className="delete" disabled={busy} onClick={remove}>
+                      <Trash2 size={16} />
+                      {t("பணியை நீக்கு", "Delete job")}
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+            {busy && <p role="status">{t("காத்திருக்கவும்…", "Please wait…")}</p>}
+            {problem}
+          </>
+        )}
+      </dialog>
+    </>
+  );
+}

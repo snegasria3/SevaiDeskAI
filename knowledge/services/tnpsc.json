@@ -1,0 +1,18 @@
+{
+  "id": "tnpsc",
+  "code": "TNPSC",
+  "name": {
+    "ta": "தேர்வு ஆவணங்கள்",
+    "en": "Recruitment documents"
+  },
+  "support_level": "unverified",
+  "portal_mode": "link_only",
+  "source_ids": [
+    "tnpsc"
+  ],
+  "note": {
+    "ta": "புகைப்படம், கையொப்ப விதிகளைப் பயன்படுத்தும் முன் தேர்வு அறிவிப்பையும் திருத்தங்களையும் சரிபார்க்கவும்.",
+    "en": "Select a notification and check amendments before using photo or signature rules."
+  },
+  "rules": []
+}

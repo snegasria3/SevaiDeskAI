@@ -1,0 +1,18 @@
+{
+  "id": "tn-rev-114",
+  "code": "REV-114",
+  "name": {
+    "ta": "வாரிசுச் சான்றிதழ்",
+    "en": "Legal heir certificate"
+  },
+  "support_level": "guidance_only",
+  "portal_mode": "link_only",
+  "source_ids": [
+    "manual"
+  ],
+  "note": {
+    "ta": "சேவைக் குறியீடு மட்டும் சரிபார்க்கப்பட்டது. தற்போதைய விதிகளைச் சரிபார்க்கவும்.",
+    "en": "Only the service code has been checked. Verify current requirements."
+  },
+  "rules": []
+}

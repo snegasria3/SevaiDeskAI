@@ -1,0 +1,20 @@
+{
+  "id": "tn-rev-103",
+  "code": "REV-103",
+  "name": {
+    "ta": "வருமானச் சான்றிதழ்",
+    "en": "Income certificate"
+  },
+  "support_level": "unverified",
+  "portal_mode": "link_only",
+  "source_ids": [
+    "manual",
+    "list",
+    "salem"
+  ],
+  "note": {
+    "ta": "விண்ணப்பதாரருக்கு எந்த ஆவணங்கள் தேவை என்பதைச் சரிபார்க்கவும்.",
+    "en": "Check which documents apply to the applicant before preparing a file."
+  },
+  "rules": []
+}

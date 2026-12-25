@@ -1,0 +1,33 @@
+name: Offline verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: python -m venv .venv
+      - run: echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - run: python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+      - run: python -m pip check
+      - run: python -m ruff format --check backend scripts
+      - run: python -m ruff check backend scripts
+      - run: python -m scripts.check_kb
+      - run: python -m pytest -q
+      - run: npm ci
+        working-directory: frontend
+      - run: frontend/node_modules/.bin/pyright
+      - run: npm run lint && npm test && npm run build
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium --only-shell
+        working-directory: frontend
+      - run: npm run test:e2e
+        working-directory: frontend

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "manual",
+    "url": "https://www.tnesevai.tn.gov.in/Pages/UserManual.aspx",
+    "authority": "TNeGA",
+    "section": "Revenue service index, rows 2–4 and 14",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
+  },
+  {
+    "id": "list",
+    "url": "https://www.tnesevai.tn.gov.in/Pages/ServiceList.aspx",
+    "authority": "TNeGA",
+    "section": "Revenue Administration, row 64",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
+  },
+  {
+    "id": "salem",
+    "url": "https://salem.nic.in/service/e-sevai-services-for-citizens/",
+    "authority": "Salem District",
+    "section": "Revenue services, REV-103",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
+  },
+  {
+    "id": "tnpsc",
+    "url": "https://www.tnpsc.gov.in/",
+    "authority": "TNPSC",
+    "section": "Home page only",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
+  },
+  {
+    "id": "dge",
+    "url": "https://apply1.tndge.org/en/services",
+    "authority": "DGE",
+    "section": "Duplicate Certificate, SSLC application link",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
+  },
+  {
+    "id": "fees",
+    "url": "https://www.tnesevai.tn.gov.in/Pages/EsevaiServiceList.aspx",
+    "authority": "TNeGA",
+    "section": "Fees",
+    "retrieved_at": null,
+    "verification": "pending"
+  },
+  {
+    "id": "eservice",
+    "url": "https://www.tnesevai.tn.gov.in/NewIndex.html",
+    "authority": "TNeGA",
+    "section": "Overview",
+    "retrieved_at": null,
+    "verification": "pending"
+  },
+  {
+    "id": "terms",
+    "url": "https://www.tnesevai.tn.gov.in/Pages/Terms.aspx",
+    "authority": "TNeGA",
+    "section": "Terms",
+    "retrieved_at": null,
+    "verification": "pending"
+  },
+  {
+    "id": "forms",
+    "url": "https://www.dge.tn.gov.in/",
+    "authority": "DGE",
+    "section": "Forms",
+    "retrieved_at": null,
+    "verification": "pending"
+  },
+  {
+    "id": "public",
+    "url": "https://apply1.tndge.org/online-public-service",
+    "authority": "DGE",
+    "section": "Public services",
+    "retrieved_at": null,
+    "verification": "pending"
+  }
+]
