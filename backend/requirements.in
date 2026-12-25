@@ -10,3 +10,7 @@ numpy
 opencv-python-headless
 pypdf
 reportlab
+sqlalchemy>=2,<3
+alembic
+argon2-cffi
+cryptography

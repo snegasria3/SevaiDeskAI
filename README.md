@@ -1,101 +1,145 @@
-# SevaiDesk AI
+# SevaiDesk AI · சேவை டெஸ்க்
 
-## Run in VS Code on this Windows PC
+**A Tamil-first preparation assistant for Tamil Nadu e-Sevai service counters.**
 
-1. Choose **File → Open Folder** and open the project root (the folder containing AGENTS.md).
-2. Press **Ctrl+Shift+B** to run **SevaiDesk: Run local demo**. The task uses the project's Python interpreter, builds the current frontend and starts a synthetic-only server with provider requests disabled. If it detects an existing server, refresh the browser instead of starting a second copy.
-3. Open [SevaiDesk](http://127.0.0.1:8172/) on the same PC. If this terminal started the server, keep it open. Ctrl+C stops it and discards temporary jobs. The local URL requires a running server.
+A customer walks in asking for an income certificate. The operator has to remember what the form needs, collect papers, shrink photos to the size limit and type the same details again at the next visit. SevaiDesk does that preparation: it lists what is required, prepares the files, saves the work and picks up where it stopped. The operator checks everything and submits on the official portal.
 
-The same task can be run from **Terminal → New Terminal** in PowerShell with `.\.venv\Scripts\python.exe -m scripts.run_local`. The health route is [here](http://127.0.0.1:8172/api/health). Port 8000 belongs to a different service.
+Built for the Sarvam AI Year-End Hackathon · Track: **Stop Procrastinating**
 
-For a sample, switch to English, select **Income certificate**, confirm synthetic use and start the job. Open **Document studio**, try a blurred image, then inspect the clear samples. Choose a date from the two fictional notes and review the draft to download its printable PDF or ZIP.
+> Independent project. It is not a government portal and submits nothing. Use made-up sample data only.
 
-A Tamil-first preparation assistant for Tamil Nadu service counters. This setup build runs locally with synthetic data only. It is independent of government services.
+![Service dashboard in Tamil](docs/dashboard.png)
 
-## Try the installed workspace
+## What it does
 
-In PowerShell at the repository root, run
+| | |
+|---|---|
+| **Seven services** | Income, community, nativity, first graduate and legal heir certificates, TNPSC application, duplicate SSLC certificate |
+| **Forms with sources** | Required fields and documents, each with the official document it came from |
+| **File preparation** | Photo, signature and PDF sized to the published limits; blurred scans are flagged |
+| **Customer records** | SevaiDesk ID, official CAN, search, duplicate warning |
+| **Document vault** | Encrypted on the operator's computer, with consent, expiry, versions and deletion |
+| **Second visit** | Saved details and checked documents are reused; unfinished applications resume |
+| **Assistant** | Commands such as `continue pannu` or `என்ன ஆவணங்கள் விடுபட்டன?` |
+| **Review and handoff** | Open-item list, printable worksheet, ZIP package, copy buttons for the official portal |
+
+![What an application still needs](docs/readiness.png)
+
+## Where Sarvam AI is used
+
+| Product | Model | Job | Code |
+|---|---|---|---|
+| Sarvam 105B | `sarvam-105b` | Picks the service or tool through tool calling | [assistant_api.py](backend/app/assistant_api.py), [agent.py](backend/app/centre/agent.py) |
+| Saaras | `saaras:v4` | Tamil speech to text | [assistant_api.py](backend/app/assistant_api.py) |
+| Bulbul | `bulbul:v3` | Spoken Tamil prompt | [assistant_api.py](backend/app/assistant_api.py) |
+| Document AI | `sarvam-vision-v1` | Reads names and dates from a document, only with consent | [vault.py](backend/app/centre/vault.py), [evidence_api.py](backend/app/evidence_api.py) |
+
+The model only proposes a typed tool call. The server checks who is signed in, which centre and customer are open, and validates the arguments before anything runs. Requests containing numbers or contact details are never sent to the model.
+
+**Tested so far:** one live Sarvam 105B tool call. The other Sarvam paths are covered by offline tests or not yet tested with the live API.
+
+## Run it
+
+You need **Python 3.12** and **Node.js 22.12 or newer (22.x)**. No Sarvam key is needed for this part.
+
+**Windows (PowerShell)**
 
 ```powershell
-.\.venv\Scripts\python.exe -m scripts.serve
-```
-
-Open [the local dashboard](http://127.0.0.1:8172/). Switch to English if needed. Choose **New customer**, pick a service, read the sources and confirm synthetic use. Create a demo job, close it with Escape, then reopen it from recent jobs. Delete the job from its detail dialog. Ctrl+C stops the server. No account or API key is needed.
-
-This machine has project-local Python, Node and Playwright installations under ignored directories. For development or tests in this PowerShell session, use
-
-```powershell
-$env:Path = "$PWD\.venv\Scripts;$PWD\.tools\node\node_modules\node-win-x64\bin;$env:Path"
-$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\.tools\browsers"
-```
-
-## Install from a fresh checkout
-
-Use Python 3.12 and Node 22.12+ on the 22 line. Exact package versions are locked in the two backend requirements files and frontend/package-lock.json. The following commands assume those runtimes are on PATH. The full browser tests use a separate temporary server on port 8173.
-
-### Windows PowerShell
-
-```powershell
+git clone https://github.com/snegasria3/SevaiDeskAI.git
+cd SevaiDeskAI
 python -m venv .venv
-$env:Path = "$PWD\.venv\Scripts;$env:Path"
-python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
-Set-Location frontend
-npm.cmd ci
-npm.cmd run build
-npx.cmd playwright install chromium --only-shell
-Set-Location ..
-python -m scripts.serve
-```
-
-### macOS and Linux
-
-```sh
-python3.12 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+.\.venv\Scripts\Activate.ps1
+pip install -r backend/requirements.txt
 cd frontend
 npm ci
-npm run build
-npx playwright install chromium --only-shell
 cd ..
+python -m scripts.provision_operator --username demo
+python -m scripts.run_local
+```
+
+**macOS / Linux**
+
+```sh
+git clone https://github.com/snegasria3/SevaiDeskAI.git
+cd SevaiDeskAI
+python3.12 -m venv .venv
+. .venv/bin/activate
+pip install -r backend/requirements.txt
+cd frontend && npm ci && cd ..
+python -m scripts.provision_operator --username demo
+python -m scripts.run_local
+```
+
+`provision_operator` asks you to choose a password (10 characters or more). Then open:
+
+- <http://127.0.0.1:8172/> for quick one-time jobs
+- <http://127.0.0.1:8172/#centre> for the centre workspace
+
+### Turn on Sarvam AI
+
+`run_local` always keeps paid calls off. To use them, copy `.env.example` to `.env` and set:
+
+```ini
+SARVAM_API_KEY=your-key
+SARVAM_PROCESS_CALL_LIMIT=30
+SARVAM_MAX_CALLS_PER_TURN=4
+VAULT_ENABLED=true
+LOCAL_UPLOADS=true
+```
+
+Then build and start:
+
+```sh
+cd frontend && npm run build && cd ..
 python -m scripts.serve
 ```
 
-On Linux, Playwright may also need system libraries. See [.github/workflows/ci.yml](.github/workflows/ci.yml). The CI definition has not run on GitHub.
+The two limits cap how many calls the server can make. In Windows PowerShell, run the three commands on the first line one at a time.
 
-## Development
+## Try this in two minutes
 
-For live reload, run `python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8172 --no-access-log` in the active virtual environment. In another terminal, use `npm.cmd run dev` from frontend on Windows or `npm run dev` elsewhere. Visit [the Vite origin](http://127.0.0.1:5173/). Vite proxies /api to FastAPI. Keep PERMITTED_ORIGIN set to the exact browser origin, without a trailing slash. The single-process launcher overrides this for port 8172 and requires an existing build. Rebuild after UI edits.
+1. Open `/#centre`, sign in and choose **Customers → New customer**.
+2. Enter a made-up name, choose to keep documents, and tick both boxes.
+3. Under **Documents**, add a sample file and mark it as checked.
+4. Under **Overview**, start an **Income certificate** and use the saved file.
+5. Sign out, sign in again, search the name and type `continue pannu`.
 
-The React/TypeScript dashboard reads [six catalogue entries](knowledge/README.md) from FastAPI. The main services are income certificate (REV-103), TNPSC recruitment documents and DGE duplicate SSLC. Community, nativity and legal heir certificates are guidance only. All six are link-only. No confirmed requirement lists, eligibility decisions, open exam dates or supported official forms are claimed.
+## How it is built
 
-Only the selected service and temporary job metadata are held in process memory. The HttpOnly session lasts 30 minutes by default. Expired records are discarded on the next job request. A restart discards all jobs. Use a single worker. The studio accepts built-in synthetic samples only. Local speech and routing require separate explicit consent and provider budget. The VS Code task keeps provider calls disabled. Do not use personal documents. Official sites open separately for manual review.
+```text
+React + TypeScript (Vite)
+          │  same origin
+FastAPI ──┼── knowledge/     sourced services and form definitions
+          ├── file tools     Pillow, OpenCV, pypdf
+          ├── vault          SQLAlchemy + SQLite, AES-256-GCM files
+          └── Sarvam APIs    server side only
+```
 
-## Sarvam verification
-
-[.env.example](.env.example) documents the server settings. The application defaults to synthetic mode and zero paid calls. The single approved setup inference passed. A separately authorized one-request Tamil lookup uses `SARVAM_SMOKE_MAX_REQUESTS=1` and `python -m scripts.smoke_sarvam --once --live`. The receipt stays in ignored artifacts/sarvam-once.json. For the longer round-trip check only, copy the example to an ignored root .env if one does not exist. Add SARVAM_API_KEY locally, check account credits and set SARVAM_SMOKE_MAX_REQUESTS to 4. Never send a key in chat. Run `python -m scripts.smoke_sarvam --chat --live`. The cap applies per invocation. Return it to zero afterwards.
-
-The probe checks the public [model catalogue](https://docs.sarvam.ai/api/getting-started/models), then makes up to three [v2 chat requests](https://docs.sarvam.ai/api/token-factory/chat-completions) including a constrained REV-103 lookup and response check. It writes redacted results to ignored artifacts/sarvam-chat.json. Exit 2 indicates a missing opt-in, key or budget. Exit 1 indicates a failed check. The setup receipt confirms 105B tool selection and local lookup. The full round trip is verified offline only. Document AI, Saaras, Bulbul and optional integrations follow the [build plan](.agents/skills/sevaidesk-build/references/BUILD_PLAN.md). Verify retention and obtain consent before enabling uploads.
+Passwords use Argon2id. Sessions are server-side with HttpOnly cookies and CSRF tokens. Every record belongs to one centre. The encryption key is kept outside the project, in `~/.sevaidesk/vault.key`; without it saved records cannot be read.
 
 ## Checks
 
-From the project root with your virtual environment on PATH, run
-
-```powershell
-python -m pip check
-python -m ruff check backend scripts
-python -m ruff format --check backend scripts
+```sh
+pip install -r backend/requirements-dev.txt
 python -m pytest -q
-python -m scripts.check_kb
-.\frontend\node_modules\.bin\pyright.cmd
-Set-Location frontend
-npm.cmd run lint
-npm.cmd run typecheck
-npm.cmd test
-npm.cmd run build
-npm.cmd run test:e2e
+python -m ruff check backend scripts
+cd frontend
+npx playwright install chromium --only-shell
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
 ```
 
-On macOS/Linux use `frontend/node_modules/.bin/pyright`, `cd frontend` and `npm` in place of their Windows equivalents. Browser screenshots are saved under frontend/test-results. See [STATUS.md](STATUS.md) for measured results and open checks. Use [AGENTS.md](AGENTS.md) and `$sevaidesk-build resume` for Codex.
+## Limits
 
-The project is released under the [MIT licence](LICENSE). No public deployment has been selected. Planned deployment uses a single ephemeral HTTPS service and may have cold starts. Icons come from [Lucide](https://lucide.dev/license). Third-party licence review remains a release gate.
+- Revenue certificate fields come from 2017 operator manuals. The live portal may differ.
+- Portals are filled by hand. The app never handles login, OTP, CAPTCHA, payment or submission.
+- The [Chrome extension](extension) is a prototype that fills one sample name on a local practice form.
+- Aadhaar numbers are refused.
+- Not reviewed for DPDP or UIDAI compliance, and not ready for real customer data.
+
+## Licence
+
+[MIT](LICENSE). Icons by [Lucide](https://lucide.dev/license).

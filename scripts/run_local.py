@@ -16,6 +16,7 @@ def main():
     )
     # Operator mode: this launcher binds to this computer only.
     os.environ.setdefault("LOCAL_UPLOADS", "true")
+    os.environ.setdefault("VAULT_ENABLED", "true")
     local = ROOT / ".tools/node/node_modules/node-win-x64/bin"
     if local.exists():
         os.environ["PATH"] = str(local) + os.pathsep + os.environ["PATH"]

@@ -10,6 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from .assistant_api import LocalCalls, assistant_router
 from .catalogue import Service, load_catalogue
+from .centre import agent, applications, auth, records, vault
+from .centre.core import Centre
 from .checklist import Entry, ReviewStore
 from .evidence_api import evidence_routes
 from .settings import ROOT, Settings
@@ -159,6 +161,17 @@ def create_app(settings: Settings | None = None, clock: Callable[[], float] = ti
     evidence_routes(app, owned, budget)
     install_studio(app, owned, catalogue)
     install_workspace(app, owned, catalogue, workspace)
+    centre = Centre(config, clock)
+    saved = applications.Applications(workspace.forms, catalogue)
+    app.state.centre = centre
+    for router in (
+        auth.router(centre),
+        records.router(centre),
+        vault.router(centre, budget),
+        applications.router(centre, saved),
+        agent.router(centre, saved, budget),
+    ):
+        app.include_router(router)
 
     @app.get("/api/{unknown:path}", include_in_schema=False)
     async def unknown_route(unknown: str) -> None:

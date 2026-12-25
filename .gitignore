@@ -36,3 +36,7 @@ Thumbs.db
 .agents/
 *.md
 !/README.md
+
+# Local customer records and keys
+data/
+*.key

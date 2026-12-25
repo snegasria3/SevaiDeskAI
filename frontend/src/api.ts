@@ -27,6 +27,11 @@ export class ApiError extends Error {
     super(String(status));
   }
 }
+/** Set after operator sign-in; required by the server on every change. */
+export let csrf = "";
+export const setCsrf = (token: string) => {
+  csrf = token;
+};
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const result = await fetch("/api/" + path, {
     ...init,
@@ -34,6 +39,10 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       init.signal ??
       AbortSignal.timeout(path.startsWith("assistant/") ? 22000 : 10000),
     credentials: "same-origin",
+    headers: {
+      ...(init.headers as Record<string, string> | undefined),
+      ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+    },
   });
   if (!result.ok) {
     // Only our own short 4xx messages are shown; server failures stay private.
@@ -44,5 +53,5 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       typeof body?.detail === "string" ? body.detail : "",
     );
   }
-  return result.json();
+  return result.status === 204 ? (undefined as T) : result.json();
 }

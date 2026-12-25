@@ -393,3 +393,22 @@ input {
 main[hidden] {
   display: none;
 }
+@media (max-width: 600px) {
+  .demo {
+    display: none;
+  }
+  .actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  header,
+  header .bar {
+    height: auto;
+  }
+  header .bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block: 10px;
+  }
+}

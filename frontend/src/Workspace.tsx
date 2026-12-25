@@ -11,7 +11,14 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { ApiError, api, type Job, type Language, type Service } from "./api";
+import {
+  ApiError,
+  api,
+  csrf,
+  type Job,
+  type Language,
+  type Service,
+} from "./api";
 import "./workspace.css";
 
 type Text = Record<Language, string>;
@@ -84,12 +91,15 @@ export function Workspace({
   lang,
   onVersion,
   onClose,
+  path,
 }: {
   job: Job;
   service: Service;
   lang: Language;
   onVersion: (version: number) => void;
   onClose: () => void;
+  /** Set for a saved application; otherwise this is a temporary job. */
+  path?: string;
 }) {
   const t = (ta: string, en: string) => (lang === "ta" ? ta : en);
   const [form, setForm] = useState<Form | null>(null);
@@ -103,7 +113,7 @@ export function Workspace({
   const [consent, setConsent] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [copied, setCopied] = useState("");
-  const base = "jobs/" + job.id;
+  const base = path ?? "jobs/" + job.id;
 
   function accept(next: Draft) {
     setDraft(next);
@@ -190,7 +200,10 @@ export function Workspace({
       const result = await fetch(`/api/${base}/package`, {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrf,
+        },
         body: JSON.stringify({ version: current.version, confirmed: reviewed }),
       });
       if (!result.ok) throw new ApiError(result.status);
@@ -318,9 +331,10 @@ export function Workspace({
         <div>
           <h1 id="ws-title">{service.name[lang]}</h1>
           <small>
-            {service.code} · #{job.id.slice(0, 6)} ·{" "}
-            {t("முடிவடையும் நேரம்", "expires")}{" "}
-            {new Date(job.expires_at * 1000).toLocaleTimeString()}
+            {service.code} · #{job.id.slice(0, 6)}
+            {path
+              ? ""
+              : ` · ${t("முடிவடையும் நேரம்", "expires")} ${new Date(job.expires_at * 1000).toLocaleTimeString()}`}
           </small>
         </div>
         <span className={draft.ready && !dirty ? "pill ok" : "pill"}>
@@ -459,7 +473,9 @@ export function Workspace({
               />
               {t(
                 "வாடிக்கையாளர் ஒப்புதல் அளித்தார். கோப்புகள் இந்தக் கணினியின் நினைவகத்தில் மட்டும் இருக்கும்.",
-                "The customer consents. Files stay in this computer's memory, are not sent to any AI service, and are removed when the job is deleted or expires.",
+                path
+                  ? "The customer consents. Files are saved encrypted on this computer for the period recorded under Privacy."
+                  : "The customer consents. Files stay in this computer's memory, are not sent to any AI service, and are removed when the job is deleted or expires.",
               )}
             </label>
           ) : (

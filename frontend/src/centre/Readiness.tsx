@@ -1,0 +1,257 @@
+import { useEffect, useState } from "react";
+import { api, type Language, type Service } from "../api";
+import { day, json, words, type Saved } from "./types";
+import { useTask } from "./useTask";
+
+export function ApplicationList({
+  lang,
+  items,
+  onOpen,
+}: {
+  lang: Language;
+  items: Saved[];
+  onOpen: (item: Saved) => void;
+}) {
+  if (!items.length)
+    return <p>{lang === "ta" ? "இல்லை." : "No applications yet."}</p>;
+  return (
+    <ul className="records">
+      {items.map((a) => (
+        <li key={a.id}>
+          <button onClick={() => onOpen(a)}>
+            <b>{a.name[lang]}</b>
+            <small>
+              {a.public_id} · {a.code} · {words(a.status)} · {day(a.updated_at)}
+            </small>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+type State = {
+  version: number;
+  status: string;
+  service_id: string;
+  reference: string;
+  values: Record<string, string>;
+};
+type Ready = {
+  documents: {
+    requirement: string;
+    label: Record<Language, string>;
+    mandatory: boolean;
+    status: string;
+    document_id: string | null;
+  }[];
+  missing_fields: { where: string; label: Record<Language, string> }[];
+  differs_from_profile: {
+    key: string;
+    application: string;
+    profile: string;
+  }[];
+  note: Record<Language, string>;
+  source: { url: string; title: string; edition: string };
+};
+
+export function Readiness({
+  id,
+  customerId,
+  lang,
+  services,
+  onForm,
+  onCustomer,
+  onSignedOut,
+}: {
+  id: string;
+  customerId: string;
+  lang: Language;
+  services: Service[];
+  onForm: () => Promise<void>;
+  onCustomer: () => void;
+  onSignedOut: () => void;
+}) {
+  const t = (ta: string, en: string) => (lang === "ta" ? ta : en);
+  const base = "v1/applications/" + id;
+  const [state, setState] = useState<State>();
+  const [ready, setReady] = useState<Ready>();
+  const [name, setName] = useState("");
+  const [reference, setReference] = useState("");
+  const [saved, setSaved] = useState(false);
+  const { busy, error, run } = useTask(onSignedOut);
+  async function refresh() {
+    setState(await api<State>(base + "/draft"));
+    setReady(await api<Ready>(base + "/readiness"));
+    const customer = await api<{ public_id: string; name: string }>(
+      "v1/customers/" + customerId,
+    );
+    setName(`${customer.public_id} · ${customer.name}`);
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => void run(refresh), [id]);
+  if (!state || !ready)
+    return <p role="status">{error || t("ஏற்றுகிறது…", "Loading…")}</p>;
+  const service = services.find((s) => s.id === state.service_id);
+  const next: Record<string, [string, string]> = {
+    ready: ["submitted", "I submitted this on the official portal"],
+    submitted: ["completed", "The certificate / result was received"],
+    completed: ["archived", "Archive"],
+    cancelled: ["archived", "Archive"],
+  };
+  const open = !["submitted", "completed", "cancelled", "archived"].includes(
+    state.status,
+  );
+  const move = (status: string) =>
+    void run(async () => {
+      await api(
+        base + "/status",
+        json("POST", {
+          version: state.version,
+          status,
+          reference,
+          confirmed: true,
+        }),
+      );
+      await refresh();
+    });
+
+  return (
+    <>
+      <div className="who">
+        <h1>{service?.name[lang]}</h1>
+        <p>
+          <button className="link" onClick={onCustomer}>
+            {name}
+          </button>{" "}
+          · <b>{words(state.status)}</b>
+          {state.reference && ` · ref ${state.reference}`}
+        </p>
+      </div>
+      {error && (
+        <div className="warning" role="alert">
+          {error}
+        </div>
+      )}
+      <div className="tools">
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={() => void onForm()}
+        >
+          {t("படிவம் & ஆவணங்கள்", "Form, documents and review")}
+        </button>
+        <button
+          className="outline"
+          disabled={busy || !Object.keys(state.values).length}
+          onClick={() =>
+            void run(async () => {
+              await api(
+                base + "/remember",
+                json("POST", { keys: Object.keys(state.values) }),
+              );
+              setSaved(true);
+            })
+          }
+        >
+          {saved
+            ? t("சேமிக்கப்பட்டது", "Saved to customer")
+            : t("விவரங்களைச் சேமி", "Save details to customer")}
+        </button>
+      </div>
+      <div className="panel">
+        <h2>{t("ஆவண நிலை", "Documents")}</h2>
+        {ready.documents.map((d) => (
+          <div className="fact" key={d.requirement}>
+            <span>
+              <small>{d.mandatory ? "Mandatory" : "Optional"}</small>
+              {d.label[lang]}
+            </span>
+            <span
+              className={
+                ["prepared", "operator_confirmed"].includes(d.status)
+                  ? "pill ok"
+                  : "pill"
+              }
+            >
+              {words(d.status)}
+            </span>
+            {d.status === "available" && open && (
+              <button
+                className="outline"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await api(
+                      base + "/reuse",
+                      json("POST", {
+                        version: state.version,
+                        document_id: d.document_id,
+                        requirement: d.requirement,
+                      }),
+                    );
+                    await refresh();
+                  })
+                }
+              >
+                {t("பயன்படுத்து", "Use saved file")}
+              </button>
+            )}
+          </div>
+        ))}
+        <p>
+          {ready.missing_fields.length}{" "}
+          {t("விவரங்கள் நிலுவை", "field(s) still needed")}
+        </p>
+        {ready.differs_from_profile.map((d) => (
+          <p className="bad" key={d.key}>
+            {words(d.key)}: {d.application} ≠ {d.profile} (
+            {t("பதிவில்", "customer record")})
+          </p>
+        ))}
+        <p className="hint">
+          {ready.note[lang]}{" "}
+          <a href={ready.source.url} target="_blank" rel="noopener noreferrer">
+            {ready.source.title} ({ready.source.edition})
+          </a>
+        </p>
+      </div>
+      <div className="panel">
+        {next[state.status] && (
+          <div className="tools">
+            {state.status === "ready" && (
+              <input
+                aria-label={t("குறிப்பு எண்", "Official reference number")}
+                placeholder={t("குறிப்பு எண்", "Portal reference, if any")}
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+              />
+            )}
+            <button
+              className="outline"
+              disabled={busy}
+              onClick={() => move(next[state.status]![0])}
+            >
+              {next[state.status]![1]}
+            </button>
+          </div>
+        )}
+        <p className="hint">
+          {t(
+            "நிலை ஆப்பரேட்டர் பதிவு செய்தது; அரசு தளத்தில் சரிபார்க்கப்படவில்லை.",
+            "Status is what the operator records. It is not checked against any government portal.",
+          )}
+        </p>
+        {open && (
+          <button
+            className="delete"
+            disabled={busy}
+            onClick={() => move("cancelled")}
+          >
+            {t("விண்ணப்பத்தை ரத்து செய்", "Cancel application")}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}

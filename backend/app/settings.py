@@ -22,6 +22,13 @@ class Settings(BaseSettings):
 
     # Local operator mode: accept real customer files on this computer only.
     local_uploads: bool = False
+    # Encrypted customer records on this computer. The key file stays outside the data folder.
+    vault_enabled: bool = False
+    data_dir: Path = ROOT / "data"
+    database_url: str = ""
+    vault_key: SecretStr = SecretStr("")
+    vault_key_file: Path = Path.home() / ".sevaidesk" / "vault.key"
+    operator_session_minutes: int = Field(default=480, ge=5, le=720)
     permitted_origin: str = "http://127.0.0.1:5173"
     session_ttl_minutes: int = Field(default=30, ge=1, le=120)
     sarvam_api_key: SecretStr = SecretStr("")

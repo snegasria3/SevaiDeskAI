@@ -21,6 +21,7 @@ import {
 import { api, ApiError, type Job, type Language, type Service } from "./api";
 import { RequestDesk } from "./RequestDesk";
 import { Workspace } from "./Workspace";
+import { CentreApp } from "./centre/CentreApp";
 
 type Panel = { service?: Service; job?: Job };
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
   const [consent, setConsent] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const [all, setAll] = useState(false);
+  const [centre, setCentre] = useState(location.hash === "#centre");
   const [work, setWork] = useState<{ job: Job; service: Service } | null>(null);
   const job = panel?.job;
   const service = panel?.service;
@@ -148,9 +150,26 @@ export default function App() {
               <Languages size={19} />
               {t("English", "தமிழ்")}
             </button>
+            <button
+              className="lang"
+              onClick={() => {
+                location.hash = centre ? "" : "centre";
+                setCentre(!centre);
+                setWork(null);
+              }}
+            >
+              {centre
+                ? t("விரைவுப் பணி", "Quick jobs")
+                : t("வாடிக்கையாளர்கள்", "Centre workspace")}
+            </button>
           </div>
         </div>
       </header>
+      {centre && (
+        <main className="wrap">
+          <CentreApp lang={lang} services={services} />
+        </main>
+      )}
       {work && (
         <main className="wrap">
           <Workspace
@@ -167,7 +186,7 @@ export default function App() {
           />
         </main>
       )}
-      <main className="wrap" hidden={!!work}>
+      <main className="wrap" hidden={!!work || centre}>
         <section className="hero">
           <div>
             <div className="eyebrow">
