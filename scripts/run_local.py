@@ -14,6 +14,8 @@ def main():
     os.environ.update(
         SARVAM_API_KEY="", SARVAM_PROCESS_CALL_LIMIT="0", SARVAM_MAX_CALLS_PER_TURN="0"
     )
+    # Operator mode: this launcher binds to this computer only.
+    os.environ.setdefault("LOCAL_UPLOADS", "true")
     local = ROOT / ".tools/node/node_modules/node-win-x64/bin"
     if local.exists():
         os.environ["PATH"] = str(local) + os.pathsep + os.environ["PATH"]

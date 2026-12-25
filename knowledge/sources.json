@@ -86,5 +86,61 @@
     "section": "Public services",
     "retrieved_at": null,
     "verification": "pending"
+  },
+  {
+    "id": "form-tn-rev-103",
+    "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-103_IncomeCertificate.pdf",
+    "authority": "TNeGA",
+    "section": "Pages 9, 12, 13, 15",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
+  },
+  {
+    "id": "form-tn-rev-101",
+    "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-101_CommunityCertificate.pdf",
+    "authority": "TNeGA",
+    "section": "Pages 13, 14",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
+  },
+  {
+    "id": "form-tn-rev-102",
+    "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-102_NativityCertificate.pdf",
+    "authority": "TNeGA",
+    "section": "Pages 13, 15, 16",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
+  },
+  {
+    "id": "form-tn-rev-104",
+    "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-104_FirstGraduateCertificate.pdf",
+    "authority": "TNeGA",
+    "section": "Pages 14, 15",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
+  },
+  {
+    "id": "form-tn-rev-114",
+    "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-114_LegalHeirCertificate.pdf",
+    "authority": "TNeGA",
+    "section": "Pages 12, 14, 15",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
+  },
+  {
+    "id": "form-tnpsc",
+    "url": "https://tnpsc.gov.in/static_pdf/document/Instructions-to-Applicants%20-%2018.06.2026.pdf",
+    "authority": "TNPSC",
+    "section": "Pages 8, 14, 15, 32",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
+  },
+  {
+    "id": "form-dge-sslc",
+    "url": "https://apply1.tndge.org/online-public-service",
+    "authority": "DGE",
+    "section": "Pages online form and /en/services",
+    "retrieved_at": "2026-12-25",
+    "verification": "page_checked"
   }
 ]

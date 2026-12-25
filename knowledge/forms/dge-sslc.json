@@ -1,0 +1,188 @@
+{
+ "service": "dge-sslc",
+ "source": {
+  "url": "https://apply1.tndge.org/online-public-service",
+  "title": "DGE online public services",
+  "pages": "online form and /en/services",
+  "edition": "current page",
+  "checked": "2026-12-25"
+ },
+ "note": {
+  "en": "Field names come from the DGE online form, which does not show which are mandatory. All are treated as needed. No fee or size limit is published there. The page says you can apply only once.",
+  "ta": "DGE இணையப் படிவத்தின் விவரங்கள். கட்டணம், கோப்பு அளவு குறிப்பிடப்படவில்லை."
+ },
+ "fee": null,
+ "portal": {
+  "label": {
+   "en": "Open DGE application",
+   "ta": "DGE விண்ணப்பம் திற"
+  },
+  "url": "https://apply1.tndge.org/online-public-service"
+ },
+ "portal_only": [
+  {
+   "en": "CAPTCHA and payment",
+   "ta": "CAPTCHA மற்றும் கட்டணம்"
+  }
+ ],
+ "sections": [
+  {
+   "key": "request",
+   "title": {
+    "en": "Certificate request",
+    "ta": "சான்றிதழ் கோரிக்கை"
+   },
+   "repeat": false,
+   "fields": [
+    {
+     "key": "document_type",
+     "label": {
+      "en": "Document type",
+      "ta": "ஆவண வகை"
+     },
+     "type": "select",
+     "required": true,
+     "options": [
+      "Duplicate Certificate",
+      "Certificate Copy of Mark Sheet",
+      "Migration Certificate",
+      "Triplicate Certificate"
+     ]
+    },
+    {
+     "key": "class",
+     "label": {
+      "en": "Class",
+      "ta": "வகுப்பு"
+     },
+     "type": "select",
+     "required": true,
+     "options": [
+      "SSLC",
+      "HSE-XII"
+     ]
+    },
+    {
+     "key": "roll",
+     "label": {
+      "en": "Exam roll / register number",
+      "ta": "தேர்வுப் பதிவெண்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "year",
+     "label": {
+      "en": "Year of appearance",
+      "ta": "தேர்வு ஆண்டு"
+     },
+     "type": "number",
+     "required": true
+    },
+    {
+     "key": "session",
+     "label": {
+      "en": "Session (month)",
+      "ta": "தேர்வு மாதம்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "name",
+     "label": {
+      "en": "Candidate name",
+      "ta": "தேர்வர் பெயர்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "mobile",
+     "label": {
+      "en": "Mobile",
+      "ta": "கைபேசி"
+     },
+     "type": "mobile",
+     "required": true
+    },
+    {
+     "key": "email",
+     "label": {
+      "en": "Email ID",
+      "ta": "மின்னஞ்சல்"
+     },
+     "type": "email",
+     "required": true
+    },
+    {
+     "key": "dispatch",
+     "label": {
+      "en": "Address with PIN code for dispatch",
+      "ta": "அனுப்ப வேண்டிய முகவரி"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "case",
+     "label": {
+      "en": "What happened to the original?",
+      "ta": "அசல் சான்றிதழுக்கு என்ன ஆனது?"
+     },
+     "type": "select",
+     "required": true,
+     "options": [
+      "Lost",
+      "Damaged"
+     ]
+    }
+   ]
+  }
+ ],
+ "documents": [
+  {
+   "key": "police",
+   "label": {
+    "en": "Police non-traceable certificate",
+    "ta": "காவல்துறை கண்டுபிடிக்க இயலாச் சான்று"
+   },
+   "mandatory": true,
+   "kind": "document",
+   "max_kb": null,
+   "when": {
+    "field": "case",
+    "equals": "Lost"
+   }
+  },
+  {
+   "key": "loss",
+   "label": {
+    "en": "Loss certificate from the Tahsildar",
+    "ta": "வட்டாட்சியர் இழப்புச் சான்று"
+   },
+   "mandatory": true,
+   "kind": "document",
+   "max_kb": null,
+   "when": {
+    "field": "case",
+    "equals": "Lost"
+   }
+  },
+  {
+   "key": "damaged",
+   "label": {
+    "en": "The damaged certificate",
+    "ta": "சேதமடைந்த சான்றிதழ்"
+   },
+   "mandatory": true,
+   "kind": "document",
+   "max_kb": null,
+   "when": {
+    "field": "case",
+    "equals": "Damaged"
+   }
+  }
+ ]
+}

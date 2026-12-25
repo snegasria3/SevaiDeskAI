@@ -390,3 +390,6 @@ input {
     font-size: 15px;
   }
 }
+main[hidden] {
+  display: none;
+}

@@ -20,16 +20,29 @@ export type Job = {
 };
 
 export class ApiError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly detail = "",
+  ) {
     super(String(status));
   }
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const result = await fetch("/api/" + path, {
     ...init,
-    signal: init.signal ?? AbortSignal.timeout(path.startsWith("assistant/") ? 22000 : 10000),
+    signal:
+      init.signal ??
+      AbortSignal.timeout(path.startsWith("assistant/") ? 22000 : 10000),
     credentials: "same-origin",
   });
-  if (!result.ok) throw new ApiError(result.status);
+  if (!result.ok) {
+    // Only our own short 4xx messages are shown; server failures stay private.
+    const body =
+      result.status < 500 ? await result.json().catch(() => null) : null;
+    throw new ApiError(
+      result.status,
+      typeof body?.detail === "string" ? body.detail : "",
+    );
+  }
   return result.json();
 }

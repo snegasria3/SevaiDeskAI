@@ -1,0 +1,472 @@
+{
+ "service": "tn-rev-101",
+ "source": {
+  "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-101_CommunityCertificate.pdf",
+  "title": "TNeGA operator manual",
+  "pages": "13, 14",
+  "edition": "2017",
+  "checked": "2026-12-25"
+ },
+ "note": {
+  "en": "Fields and documents come from the TNeGA operator manual (2017). The live portal may have changed; its own list is final.",
+  "ta": "விவரங்கள் TNeGA 2017 கையேட்டிலிருந்து. தற்போதைய தளத்தில் மாற்றம் இருக்கலாம்."
+ },
+ "fee": {
+  "en": "Service charge shown in the 2017 manual screenshot: Rs 60. Confirm the current fee.",
+  "ta": "2017 கையேட்டில் காட்டப்பட்ட சேவைக் கட்டணம்: ரூ.60. தற்போதைய கட்டணத்தைச் சரிபார்க்கவும்."
+ },
+ "portal": {
+  "label": {
+   "en": "Open TN e-Sevai",
+   "ta": "TN e-Sevai திற"
+  },
+  "url": "https://www.tnesevai.tn.gov.in/"
+ },
+ "portal_only": [
+  {
+   "en": "Aadhaar or other ID document number (CAN registration)",
+   "ta": "ஆதார் / அடையாள ஆவண எண்"
+  },
+  {
+   "en": "OTP and CAPTCHA",
+   "ta": "OTP மற்றும் CAPTCHA"
+  },
+  {
+   "en": "Bank details (not marked mandatory)",
+   "ta": "வங்கி விவரங்கள் (கட்டாயமில்லை)"
+  },
+  {
+   "en": "Declarations, payment and submission",
+   "ta": "உறுதிமொழி, கட்டணம், சமர்ப்பிப்பு"
+  }
+ ],
+ "sections": [
+  {
+   "key": "applicant",
+   "title": {
+    "en": "Applicant",
+    "ta": "விண்ணப்பதாரர்"
+   },
+   "repeat": false,
+   "fields": [
+    {
+     "key": "appellation",
+     "label": {
+      "en": "Appellation",
+      "ta": "அடைமொழி"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "name",
+     "label": {
+      "en": "Applicant name (English)",
+      "ta": "பெயர் (ஆங்கிலம்)"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "name_ta",
+     "label": {
+      "en": "Applicant name (Tamil)",
+      "ta": "பெயர் (தமிழ்)"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "gender",
+     "label": {
+      "en": "Gender",
+      "ta": "பாலினம்"
+     },
+     "type": "select",
+     "required": true,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "key": "marital",
+     "label": {
+      "en": "Marital status",
+      "ta": "திருமண நிலை"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "dob",
+     "label": {
+      "en": "Date of birth",
+      "ta": "பிறந்த தேதி"
+     },
+     "type": "date",
+     "required": true
+    },
+    {
+     "key": "relationship",
+     "label": {
+      "en": "Relationship",
+      "ta": "உறவு"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "guardian",
+     "label": {
+      "en": "Father / husband / guardian name",
+      "ta": "தந்தை / கணவர் / பாதுகாவலர் பெயர்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "guardian_ta",
+     "label": {
+      "en": "Father / husband / guardian name (Tamil)",
+      "ta": "பெயர் (தமிழ்)"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "mother",
+     "label": {
+      "en": "Mother's name",
+      "ta": "தாயின் பெயர்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "mother_ta",
+     "label": {
+      "en": "Mother's name (Tamil)",
+      "ta": "தாயின் பெயர் (தமிழ்)"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "religion",
+     "label": {
+      "en": "Religion",
+      "ta": "மதம்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "community",
+     "label": {
+      "en": "Community",
+      "ta": "சமூகம்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "occupation",
+     "label": {
+      "en": "Occupation",
+      "ta": "வேலை"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "education",
+     "label": {
+      "en": "Education qualification",
+      "ta": "கல்வித்தகுதி"
+     },
+     "type": "text",
+     "required": false
+    }
+   ]
+  },
+  {
+   "key": "address",
+   "title": {
+    "en": "Current address",
+    "ta": "தற்போதைய முகவரி"
+   },
+   "repeat": false,
+   "fields": [
+    {
+     "key": "district",
+     "label": {
+      "en": "District",
+      "ta": "மாவட்டம்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "taluk",
+     "label": {
+      "en": "Taluk",
+      "ta": "வட்டம்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "village",
+     "label": {
+      "en": "Revenue village",
+      "ta": "வருவாய் கிராமம்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "street",
+     "label": {
+      "en": "Street number / name",
+      "ta": "தெரு"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "street_ta",
+     "label": {
+      "en": "Street number / name (Tamil)",
+      "ta": "தெரு (தமிழ்)"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "door",
+     "label": {
+      "en": "Building / door / flat number",
+      "ta": "கதவு எண்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "ward",
+     "label": {
+      "en": "Area or ward",
+      "ta": "பகுதி / வார்டு"
+     },
+     "type": "text",
+     "required": false
+    },
+    {
+     "key": "pincode",
+     "label": {
+      "en": "PIN code",
+      "ta": "அஞ்சல் எண்"
+     },
+     "type": "pincode",
+     "required": true
+    },
+    {
+     "key": "same_address",
+     "label": {
+      "en": "Permanent address is the same",
+      "ta": "நிரந்தர முகவரியும் இதுவே"
+     },
+     "type": "select",
+     "required": false,
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "permanent",
+     "label": {
+      "en": "Permanent address, if different",
+      "ta": "நிரந்தர முகவரி"
+     },
+     "type": "text",
+     "required": false,
+     "when": {
+      "field": "same_address",
+      "equals": "No"
+     }
+    }
+   ]
+  },
+  {
+   "key": "contact",
+   "title": {
+    "en": "Contact",
+    "ta": "தொடர்பு"
+   },
+   "repeat": false,
+   "fields": [
+    {
+     "key": "mobile",
+     "label": {
+      "en": "Mobile number",
+      "ta": "கைபேசி எண்"
+     },
+     "type": "mobile",
+     "required": true
+    },
+    {
+     "key": "email",
+     "label": {
+      "en": "Email ID",
+      "ta": "மின்னஞ்சல்"
+     },
+     "type": "email",
+     "required": true
+    },
+    {
+     "key": "landline",
+     "label": {
+      "en": "Landline with STD code",
+      "ta": "தொலைபேசி"
+     },
+     "type": "text",
+     "required": false
+    }
+   ]
+  },
+  {
+   "key": "details",
+   "title": {
+    "en": "Community details",
+    "ta": "சாதி விவரங்கள்"
+   },
+   "repeat": false,
+   "fields": [
+    {
+     "key": "father_community",
+     "label": {
+      "en": "Father's community",
+      "ta": "தந்தையின் சமூகம்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "father_caste",
+     "label": {
+      "en": "Father's caste",
+      "ta": "தந்தையின் சாதி"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "mother_community",
+     "label": {
+      "en": "Mother's community",
+      "ta": "தாயின் சமூகம்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "mother_caste",
+     "label": {
+      "en": "Mother's caste",
+      "ta": "தாயின் சாதி"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "requested_community",
+     "label": {
+      "en": "Requested community",
+      "ta": "கோரும் சமூகம்"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "requested_caste",
+     "label": {
+      "en": "Requested caste",
+      "ta": "கோரும் சாதி"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "family_certificate",
+     "label": {
+      "en": "Does a family member hold a permanent online certificate?",
+      "ta": "குடும்பத்தில் நிரந்தர இணையச் சான்றிதழ் உள்ளதா?"
+     },
+     "type": "select",
+     "required": true,
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "certificate_no",
+     "label": {
+      "en": "Community certificate number",
+      "ta": "சாதிச் சான்றிதழ் எண்"
+     },
+     "type": "text",
+     "required": true,
+     "when": {
+      "field": "family_certificate",
+      "equals": "Yes"
+     }
+    }
+   ]
+  }
+ ],
+ "documents": [
+  {
+   "key": "photo",
+   "label": {
+    "en": "Applicant photo",
+    "ta": "விண்ணப்பதாரர் புகைப்படம்"
+   },
+   "mandatory": true,
+   "kind": "photo",
+   "max_kb": 50
+  },
+  {
+   "key": "address",
+   "label": {
+    "en": "Address proof",
+    "ta": "முகவரிச் சான்று"
+   },
+   "mandatory": true,
+   "kind": "document",
+   "max_kb": 200
+  },
+  {
+   "key": "family",
+   "label": {
+    "en": "Community certificate of father, mother or sibling",
+    "ta": "தந்தை / தாய் / உடன்பிறப்பின் சாதிச் சான்றிதழ்"
+   },
+   "mandatory": true,
+   "kind": "document",
+   "max_kb": 200
+  },
+  {
+   "key": "declaration",
+   "label": {
+    "en": "Self-declaration of applicant (signed by the customer)",
+    "ta": "விண்ணப்பதாரரின் சுய உறுதிமொழி (வாடிக்கையாளர் கையொப்பம்)"
+   },
+   "mandatory": true,
+   "kind": "document",
+   "max_kb": 200
+  }
+ ]
+}

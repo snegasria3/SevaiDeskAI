@@ -23,6 +23,7 @@ ALIASES = {
     "tn-rev-103": ("income", "வருமான", "varumanam"),
     "tn-rev-101": ("community", "caste", "சாதி", "சமூக"),
     "tn-rev-102": ("nativity", "பிறப்பிட", "இருப்பிட பூர்வீக"),
+    "tn-rev-104": ("first graduate", "பட்டதாரி"),
     "tn-rev-114": ("legal heir", "வாரிசு", "வாரிசுச்"),
     "tnpsc": ("tnpsc", "தேர்வாணையம்", "டிஎன்பிஎஸ்சி"),
     "dge-sslc": ("sslc", "marksheet", "மதிப்பெண்", "பத்தாம் வகுப்பு"),
@@ -39,7 +40,14 @@ class Intent(BaseModel):
 class Selection(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     service: Literal[
-        "tn-rev-103", "tn-rev-101", "tn-rev-102", "tn-rev-114", "tnpsc", "dge-sslc", "unknown"
+        "tn-rev-103",
+        "tn-rev-101",
+        "tn-rev-102",
+        "tn-rev-104",
+        "tn-rev-114",
+        "tnpsc",
+        "dge-sslc",
+        "unknown",
     ]
 
 

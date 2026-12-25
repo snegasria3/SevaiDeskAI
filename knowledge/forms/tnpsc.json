@@ -1,0 +1,110 @@
+{
+ "service": "tnpsc",
+ "source": {
+  "url": "https://tnpsc.gov.in/static_pdf/document/Instructions-to-Applicants%20-%2018.06.2026.pdf",
+  "title": "TNPSC Instructions to Applicants, 18.06.2026",
+  "pages": "8, 14, 15, 32",
+  "edition": "2026",
+  "checked": "2026-12-25"
+ },
+ "note": {
+  "en": "Photo and signature rules from TNPSC's general instructions. Always check the notification and its addenda. One-Time Registration fields are not reproduced here.",
+  "ta": "TNPSC பொது அறிவுறுத்தலின் படி. அறிவிக்கையையும் திருத்தங்களையும் சரிபார்க்கவும்."
+ },
+ "fee": null,
+ "portal": {
+  "label": {
+   "en": "Open TNPSC",
+   "ta": "TNPSC திற"
+  },
+  "url": "https://www.tnpsc.gov.in/"
+ },
+ "portal_only": [
+  {
+   "en": "One-Time Registration, login, OTP",
+   "ta": "ஒருமுறைப் பதிவு, உள்நுழைவு, OTP"
+  },
+  {
+   "en": "Declarations, fee and submission",
+   "ta": "உறுதிமொழி, கட்டணம், சமர்ப்பிப்பு"
+  }
+ ],
+ "sections": [
+  {
+   "key": "exam",
+   "title": {
+    "en": "Photo label",
+    "ta": "புகைப்பட விவரம்"
+   },
+   "repeat": false,
+   "fields": [
+    {
+     "key": "name",
+     "label": {
+      "en": "Name to print under the photo (English)",
+      "ta": "புகைப்படத்தின் கீழ் பெயர் (ஆங்கிலம்)"
+     },
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "photo_date",
+     "label": {
+      "en": "Date the photo was taken (on or after the notification date)",
+      "ta": "புகைப்படம் எடுத்த தேதி"
+     },
+     "type": "date",
+     "required": true
+    },
+    {
+     "key": "notification",
+     "label": {
+      "en": "Notification number you are applying under",
+      "ta": "அறிவிக்கை எண்"
+     },
+     "type": "text",
+     "required": true
+    }
+   ]
+  }
+ ],
+ "documents": [
+  {
+   "key": "photo",
+   "label": {
+    "en": "Studio photo, white background (130×170 px, 20–50 KB)",
+    "ta": "ஸ்டுடியோ புகைப்படம், வெள்ளைப் பின்னணி"
+   },
+   "mandatory": true,
+   "kind": "photo",
+   "max_kb": 50,
+   "min_kb": 20,
+   "width": 130,
+   "height": 170,
+   "strip": 55
+  },
+  {
+   "key": "signature",
+   "label": {
+    "en": "Signature in blue or black ink, cropped to its box (230×75 px, 10–20 KB)",
+    "ta": "நீலம் / கருப்பு மையில் கையொப்பம்"
+   },
+   "mandatory": true,
+   "kind": "signature",
+   "max_kb": 20,
+   "min_kb": 10,
+   "width": 230,
+   "height": 75
+  },
+  {
+   "key": "certificate",
+   "label": {
+    "en": "Certificate PDF supporting a claim (up to 200 KB; check your notification)",
+    "ta": "உரிமைக்கோரல் சான்றிதழ் PDF"
+   },
+   "mandatory": false,
+   "kind": "document",
+   "max_kb": 200
+  }
+ ]
+}

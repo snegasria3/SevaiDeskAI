@@ -14,6 +14,7 @@ from .checklist import Entry, ReviewStore
 from .evidence_api import evidence_routes
 from .settings import ROOT, Settings
 from .studio_api import install_studio
+from .workspace import Workspace, install_workspace
 
 
 class Intake(BaseModel):
@@ -44,6 +45,7 @@ def create_app(settings: Settings | None = None, clock: Callable[[], float] = ti
     app.include_router(assistant_router(config, catalogue, budget))
     sessions: dict[str, Session] = {}
     reviews = ReviewStore()
+    workspace = Workspace(config)
     cookie = "sevai_session"
     ttl = config.session_ttl_minutes * 60
 
@@ -52,6 +54,7 @@ def create_app(settings: Settings | None = None, clock: Callable[[], float] = ti
         for key in [k for k, s in sessions.items() if s.expires_at <= now]:
             for expired_id in sessions[key].jobs:
                 reviews.discard(expired_id)
+                workspace.discard(expired_id)
             del sessions[key]
         return sessions.get(request.cookies.get(cookie, ""))
 
@@ -128,6 +131,7 @@ def create_app(settings: Settings | None = None, clock: Callable[[], float] = ti
         if version != job.version:
             raise HTTPException(409, "Refresh before deleting")
         reviews.discard(job_id)
+        workspace.discard(job_id)
         del owner.jobs[job_id]
         return {"version": version + 1}
 
@@ -154,6 +158,7 @@ def create_app(settings: Settings | None = None, clock: Callable[[], float] = ti
 
     evidence_routes(app, owned, budget)
     install_studio(app, owned, catalogue)
+    install_workspace(app, owned, catalogue, workspace)
 
     @app.get("/api/{unknown:path}", include_in_schema=False)
     async def unknown_route(unknown: str) -> None:

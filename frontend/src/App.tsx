@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { api, ApiError, type Job, type Language, type Service } from "./api";
 import { RequestDesk } from "./RequestDesk";
+import { Workspace } from "./Workspace";
 
 type Panel = { service?: Service; job?: Job };
 export default function App() {
@@ -33,6 +34,7 @@ export default function App() {
   const [consent, setConsent] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const [all, setAll] = useState(false);
+  const [work, setWork] = useState<{ job: Job; service: Service } | null>(null);
   const job = panel?.job;
   const service = panel?.service;
   useEffect(() => {
@@ -149,7 +151,23 @@ export default function App() {
           </div>
         </div>
       </header>
-      <main className="wrap">
+      {work && (
+        <main className="wrap">
+          <Workspace
+            key={work.job.id}
+            job={work.job}
+            service={work.service}
+            lang={lang}
+            onClose={() => setWork(null)}
+            onVersion={(version) =>
+              setJobs((old) =>
+                old.map((j) => (j.id === work.job.id ? { ...j, version } : j)),
+              )
+            }
+          />
+        </main>
+      )}
+      <main className="wrap" hidden={!!work}>
         <section className="hero">
           <div>
             <div className="eyebrow">
@@ -260,8 +278,8 @@ export default function App() {
         )}
         <footer>
           {t(
-            "மாதிரித் தரவு மட்டும். கோப்புப் பதிவேற்றம், நேரடி AI மற்றும் விண்ணப்பச் சமர்ப்பிப்பு கிடையாது.",
-            "Synthetic data only. Uploads, live AI and submission are unavailable.",
+            "அரசு தளத்தில் சமர்ப்பிப்பதை நீங்களே செய்ய வேண்டும். விவரங்கள் இந்த அமர்வில் மட்டும் இருக்கும்.",
+            "You submit on the official portal yourself. Details are kept for this session only.",
           )}
         </footer>
       </main>
@@ -306,6 +324,19 @@ export default function App() {
                     : t("வழிகாட்டுதல் மட்டும்", "Guidance only")}
                 </small>
                 <p>{service.note[lang]}</p>
+                {job && (
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => {
+                      setWork({ job, service });
+                      open(null);
+                    }}
+                  >
+                    {t("விண்ணப்ப விவரங்களை நிரப்பு", "Fill the application")}
+                    <ArrowRight size={18} />
+                  </button>
+                )}
                 {job && service.id === "tn-rev-103" && (
                   <Checklist
                     key={job.id}

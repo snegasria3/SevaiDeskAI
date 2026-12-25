@@ -20,6 +20,8 @@ class Settings(BaseSettings):
             raise ValueError("Only synthetic demo mode is available in this build")
         return value
 
+    # Local operator mode: accept real customer files on this computer only.
+    local_uploads: bool = False
     permitted_origin: str = "http://127.0.0.1:5173"
     session_ttl_minutes: int = Field(default=30, ge=1, le=120)
     sarvam_api_key: SecretStr = SecretStr("")
