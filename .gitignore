@@ -31,3 +31,8 @@ sessions/
 *.log
 .DS_Store
 Thumbs.db
+
+# Local working notes and assistant skills, kept on this PC only
+.agents/
+*.md
+!/README.md

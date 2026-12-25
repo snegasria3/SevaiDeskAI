@@ -1,6 +1,0 @@
-interface:
-  display_name: "SevaiDesk AI"
-  short_description: "Build and verify the Tamil-first operator workspace"
-  default_prompt: "Use $sevaidesk-build resume to continue from STATUS.md and test the next milestone."
-policy:
-  allow_implicit_invocation: false
