@@ -28,6 +28,7 @@ export function CustomerPage({
   id,
   lang,
   services,
+  initialService,
   owner,
   onApplication,
   onGone,
@@ -36,6 +37,7 @@ export function CustomerPage({
   id: string;
   lang: Language;
   services: Service[];
+  initialService: string;
   owner: boolean;
   onApplication: (id: string) => void;
   onGone: () => void;
@@ -52,7 +54,7 @@ export function CustomerPage({
   const [apps, setApps] = useState<Saved[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
   const [kind, setKind] = useState("photo");
-  const [service, setService] = useState("tn-rev-103");
+  const [service, setService] = useState(initialService);
   const [erase, setErase] = useState("");
   const { busy, error, run } = useTask(onSignedOut);
 
@@ -166,6 +168,12 @@ export function CustomerPage({
                     ],
                   },
                   { label: t("போட்டித் தேர்வுகள்", "Recruitment"), ids: ["tnpsc"] },
+                  {
+                    label: t("சமூகப் பாதுகாப்பு", "Social security"),
+                    ids: ["tn-rev-201"],
+                  },
+                  { label: t("நிலம்", "Land records"), ids: ["tn-rev-501"] },
+                  { label: t("வேலைவாய்ப்பு", "Employment"), ids: ["tn-emp-503"] },
                   { label: t("கல்வி", "Education"), ids: ["dge-sslc"] },
                 ].map((group) => (
                   <optgroup label={group.label} key={group.label}>
@@ -290,6 +298,12 @@ export function CustomerPage({
                     ? t("சரிபார்த்தது", "Checked by operator")
                     : t("சரிபார்க்கவும்", "Needs review")}
               </span>
+              {d.info.suggested_type && d.info.suggested_type !== d.type && (
+                <p className="warning">
+                  {t("வகையைச் சரிபார்க்கவும்", "Check possible type")} ·{" "}
+                  {types[d.info.suggested_type]}
+                </p>
+              )}
               {d.info.warnings.map((w) => (
                 <p className="bad" key={w}>
                   {w}
@@ -354,22 +368,45 @@ export function CustomerPage({
                     file,
                   ),
                 )}
-                {d.external_ai && d.stored && (
-                  <button
-                    className="outline"
-                    disabled={busy}
-                    onClick={() =>
-                      act(() =>
-                        api(`v1/documents/${d.id}/extract`, {
-                          method: "POST",
-                          signal: AbortSignal.timeout(60000),
-                        }),
-                      )
-                    }
-                  >
-                    {t("AI மூலம் படி", "Read with Sarvam")}
-                  </button>
-                )}
+                {d.external_ai &&
+                  d.stored &&
+                  d.reviewed &&
+                  d.info.suggested_type !== "marksheet" &&
+                  ![
+                    "marksheet",
+                    "pan",
+                    "signature",
+                    "declaration",
+                    "spouse_declaration",
+                  ].includes(d.type) && (
+                    <form
+                      key={d.version}
+                      className="tools"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        act(() =>
+                          api(
+                            `v1/documents/${d.id}/extract?synthetic=true&reviewed_version=${d.version}`,
+                            {
+                              method: "POST",
+                              signal: AbortSignal.timeout(60000),
+                            },
+                          ),
+                        );
+                      }}
+                    >
+                      <label>
+                        <input type="checkbox" required />
+                        {t(
+                          "ஆதார், PAN, மதிப்பெண் பட்டியல் இல்லாத மாதிரி ஆவணம் மட்டுமே",
+                          "Synthetic only. No Aadhaar, PAN, marksheet or personal records.",
+                        )}
+                      </label>
+                      <button className="outline" disabled={busy}>
+                        {t("AI மூலம் படி", "Read with Sarvam")}
+                      </button>
+                    </form>
+                  )}
                 <button
                   className="delete"
                   disabled={busy}

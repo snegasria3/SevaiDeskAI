@@ -31,11 +31,13 @@ export function Handoff({
   lang,
   source,
   confirmed,
+  includeDob = false,
 }: {
   job: { id: string; version: number };
   lang: Language;
   source?: "income" | "intake" | "centre";
   confirmed: boolean;
+  includeDob?: boolean;
 }) {
   const t = (ta: string, en: string) => (lang === "ta" ? ta : en);
   const [id, setId] = useState(() => localStorage.getItem(pairKey) ?? "");
@@ -86,7 +88,12 @@ export function Handoff({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
             source === "centre"
-              ? { confirmed, version: job.version }
+              ? {
+                  confirmed,
+                  version: job.version,
+                  include_service: true,
+                  include_dob: includeDob,
+                }
               : { confirmed, source },
           ),
         },
@@ -103,8 +110,8 @@ export function Handoff({
       <summary>{t("Chrome பயிற்சி இணைப்பு", "Chrome training transfer")}</summary>
       <small>
         {t(
-          "பயிற்சிப் பக்கத்திற்கு மாதிரிப் பெயர் மட்டும். பணியை மூடினால் இணைப்பு நீங்கும்.",
-          "Only the sample name goes to the local fixture. Closing the job clears the transfer.",
+          "பயிற்சிப் பக்கத்திற்கு சரிபார்த்த மாதிரி விவரங்கள் மட்டும். பணியை மூடினால் இணைப்பு நீங்கும்.",
+          "Only reviewed sample fields go to the local fixture. Closing the job clears the transfer.",
         )}
       </small>
       <label>
@@ -129,7 +136,7 @@ export function Handoff({
           {state === "transferred" ? t("அழி", "Clear") : t("இணை", "Pair")}
         </button>
         <button disabled={!confirmed || state !== "ready"} onClick={transfer}>
-          {t("பெயரை அனுப்பு", "Send sample name")}
+          {t("மாதிரி விவரங்களை அனுப்பு", "Send sample name and details")}
         </button>
       </div>
       <div aria-live="polite">

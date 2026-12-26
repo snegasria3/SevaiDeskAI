@@ -3,6 +3,7 @@
 import asyncio
 import json
 import re
+import ssl
 from functools import partial
 from typing import Literal
 
@@ -109,12 +110,20 @@ def evidence_routes(app: FastAPI, owned, budget: LocalCalls):
             if not consent or not budget.available(request) or budget.remaining < 10:
                 raise HTTPException(403, "Consent and a local allowance of ten requests required")
 
+            first = True
+
             async def call(fn):
+                nonlocal first
                 check_owner()
-                return await budget.invoke(request, fn)
+                initial, first = first, False
+                return await budget.invoke(
+                    request, fn, "document" if initial else "poll", 5 if initial else 1
+                )
 
             try:
-                with httpx.Client(timeout=7, follow_redirects=False) as client:
+                with httpx.Client(
+                    verify=ssl.create_default_context(), timeout=7, follow_redirects=False
+                ) as client:
                     sdk = SarvamAI(
                         api_subscription_key=budget.settings.sarvam_api_key.get_secret_value(),
                         httpx_client=client,

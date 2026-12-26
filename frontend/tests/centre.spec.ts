@@ -126,6 +126,7 @@ test("Real MV3 worker receives only the reviewed sample and clears on exit", asy
     await page.getByRole("button", { name: "Customers", exact: true }).click();
     await page.getByRole("button", { name: "New customer" }).click();
     await page.getByLabel("Name (English)").fill("Sample Kavin");
+    await page.getByLabel("Date of birth").fill("2000-01-02");
     await page.getByLabel(/customer agreed/).check();
     await page.getByLabel(/made-up sample/).check();
     await page.getByRole("button", { name: "Save customer" }).click();
@@ -176,6 +177,8 @@ test("Real MV3 worker receives only the reviewed sample and clears on exit", asy
     await click("#approve");
     await click("#apply");
     await expect(fixture.locator("#applicant")).toHaveValue("SAMPLE KAVIN");
+    await expect(fixture.locator("#service")).toHaveValue("tn-rev-103");
+    await expect(fixture.locator("#when")).toHaveValue("2000-01-02");
     await expect(fixture.locator("#blocked")).toHaveValue("");
     await expect(fixture.locator("#events")).toHaveText("No submission");
     await page.bringToFront();
@@ -184,4 +187,47 @@ test("Real MV3 worker receives only the reviewed sample and clears on exit", asy
   } finally {
     await context.close();
   }
+});
+
+test("Service catalogue, customer search and bilingual operator tools", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.goto("/#centre");
+  await expect(page.getByRole("heading")).toBeVisible();
+  await page.screenshot({ path: "test-results/login.png" });
+  await signIn(page);
+  await page.getByRole("button", { name: "Services", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search services" }).fill("201");
+  await page.locator(".directory summary").click();
+  await expect(page.getByText(/CRA criteria/)).toBeVisible();
+  await page.getByRole("button", { name: "Choose customer" }).click();
+  await page.getByRole("button", { name: "New customer" }).click();
+  await page.getByLabel("Name (English)").fill("Sample Operator Trial");
+  await page.getByLabel("Official CAN").fill("1234567805555");
+  await page.getByLabel(/customer agreed/).check();
+  await page.getByLabel(/made-up sample/).check();
+  await page.getByRole("button", { name: "Save customer" }).click();
+  await expect(page.getByLabel("Service", { exact: true })).toHaveValue(
+    "tn-rev-201",
+  );
+  await page.getByRole("button", { name: "Customers", exact: true }).click();
+  await page.getByLabel("Search customers").fill("1234567805555");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await page.screenshot({ path: "test-results/customers.png" });
+  await page.getByRole("button", { name: "Sample Operator Trial" }).click();
+  for (const [phrase, code] of [
+    ["முதியோர் pension", "REV-201"],
+    ["பட்டா மாற்றம்", "REV-501"],
+    ["employment registration", "EMP-503"],
+  ]) {
+    await page.getByLabel("Assistant command").fill(phrase);
+    await page.getByRole("button", { name: "Run" }).click();
+    await page.getByRole("button", { name: "Yes, do it" }).click();
+    await expect(page.getByText(/field.*still needed/)).toBeVisible();
+    await page.screenshot({ path: "test-results/" + code + ".png" });
+    await page.locator(".who button").click();
+  }
+  await expect(page.locator(".records button")).toHaveCount(3);
 });

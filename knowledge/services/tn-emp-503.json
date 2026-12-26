@@ -1,0 +1,19 @@
+{
+  "id": "tn-emp-503",
+  "code": "EMP-503",
+  "name": {
+    "en": "New Employment Exchange registration",
+    "ta": "புதிய வேலைவாய்ப்புப் பதிவு"
+  },
+  "support_level": "unverified",
+  "portal_mode": "link_only",
+  "source_ids": [
+    "employment-manual",
+    "employment-site"
+  ],
+  "note": {
+    "en": "Personal and contact prompts follow the 2017 manual. The qualification example covers SSLC. Verify current dropdowns, qualifications, evidence and eligibility in the official system.",
+    "ta": "2017 கையேடு மற்றும் SSLC எடுத்துக்காட்டு. தற்போதைய தேர்வுகள், சான்றுகள், தகுதியைத் தளத்தில் சரிபார்க்கவும்."
+  },
+  "rules": []
+}

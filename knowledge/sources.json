@@ -142,5 +142,77 @@
     "section": "Pages online form and /en/services",
     "retrieved_at": "2026-12-25",
     "verification": "page_checked"
+  },
+  {
+    "id": "rev201-manual",
+    "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV_201_Indira_Gandhi_National_Old_Age.pdf",
+    "authority": "TNeGA · REV-201",
+    "section": "12–16",
+    "retrieved_at": "2026-12-26",
+    "verification": "page_checked"
+  },
+  {
+    "id": "cra-pension",
+    "url": "https://cra.tn.gov.in/about_schemes_t.php",
+    "authority": "Commissionerate of Revenue Administration",
+    "section": "Pension eligibility, row 1",
+    "retrieved_at": "2026-12-26",
+    "verification": "page_checked"
+  },
+  {
+    "id": "csc-list",
+    "url": "https://www.tnesevai.tn.gov.in/citizen/EsevaiServiceList.html",
+    "authority": "TNeGA",
+    "section": "Revenue (Land), REV-501",
+    "retrieved_at": "2026-12-26",
+    "verification": "page_checked"
+  },
+  {
+    "id": "patta-form",
+    "url": "https://tnlegalservices.tn.gov.in/forms/PATTA%20TRANSFER%20FORM.pdf",
+    "authority": "Tamil Nadu Legal Services · transfer of registry",
+    "section": "1–3",
+    "retrieved_at": "2026-12-26",
+    "verification": "page_checked"
+  },
+  {
+    "id": "employment-manual",
+    "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/EMP_503_Application_For_Registration.pdf",
+    "authority": "TNeGA · EMP-503",
+    "section": "7–16",
+    "retrieved_at": "2026-12-26",
+    "verification": "page_checked"
+  },
+  {
+    "id": "employment-site",
+    "url": "https://employmentexchange.tn.gov.in/",
+    "authority": "Dept. of Employment and Training",
+    "section": "New registration link",
+    "retrieved_at": "2026-12-26",
+    "verification": "page_checked"
+  },
+  {
+    "id": "tnpsc-paper",
+    "url": "https://www.tnpsc.gov.in/Document/english/Grp%20IV%20English.pdf",
+    "authority": "TNPSC",
+    "section": "1, 23–24",
+    "retrieved_at": "2026-12-26",
+    "verification": "page_checked"
+  },
+  {
+    "id": "group4-7c",
+    "url": "https://www.tnpsc.gov.in/Document/English/Addendum_7C_2025.pdf",
+    "authority": "TNPSC · Group IV 07/2025",
+    "section": "7C revised vacancies",
+    "retrieved_at": "2026-12-26",
+    "verification": "page_checked"
+  },
+  {
+    "id": "dge-sslc-paper",
+    "url": "https://www.dge.tn.gov.in/docs/services/Duplicate_Certificate_form_for_sslc.pdf",
+    "authority": "DGE",
+    "section": "1, 5 pages total",
+    "retrieved_at": "2026-12-26",
+    "verification": "page_checked"
   }
 ]

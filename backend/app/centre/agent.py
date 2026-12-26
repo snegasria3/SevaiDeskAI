@@ -1,12 +1,13 @@
 """Typed assistant tools. The signed-in operator and the open customer decide access."""
 
 import re
+import ssl
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError
 
-from ..assistant_api import LocalCalls, local_candidates
+from ..assistant_api import LocalCalls, local_candidates, select_service
 from ..providers.sarvam import SarvamChat
 from . import core, records, vault
 from .applications import EDITABLE, Applications
@@ -54,6 +55,11 @@ def local_route(text: str, catalogue) -> tuple[str, dict]:
     if re.search(r"sd-?\d+|\d{6,18}", lowered):
         number = re.search(r"sd-?\d+|\d{6,18}", lowered)
         return "search_customers", {"query": number[0] if number else lowered}
+    services = local_candidates(text, catalogue)
+    if len(services) == 1 and not any(
+        w in lowered for w in ("missing", "history", "continue", "resume", "documents")
+    ):
+        return "create_application_draft", {"service_id": services[0]}
     for tool, words in WORDS:
         if any(w in lowered for w in words):
             return tool, {}
@@ -67,6 +73,13 @@ def local_route(text: str, catalogue) -> tuple[str, dict]:
 
 
 def model_route(chat: SarvamChat, text: str, catalogue) -> tuple[str, dict]:
+    # Use the strict named service tool for intake, with an explicit unknown option.
+    local, _ = local_route(text, catalogue)
+    if local in {"create_application_draft", "unknown"}:
+        picks = select_service(chat, text, catalogue)
+        if len(picks) == 1:
+            return "create_application_draft", {"service_id": picks[0]}
+        return "unknown", {}
     menu = ", ".join(f"{s.id}={s.name.en}" for s in catalogue.values())
     choice = chat.complete(
         [
@@ -141,6 +154,14 @@ def run_tool(
                 "message": say("That service is not configured.", "இந்தச் சேவை அமைக்கப்படவில்லை.")
             }
         name = apps.catalogue[service_id].name
+        form = apps.forms[service_id]
+        result["data"] = [
+            {"label": d["label"], "status": "required" if d["mandatory"] else "check_if_applicable"}
+            for d in form["documents"]
+            if "when" not in d
+        ]
+        result["source_url"] = form["source"]["url"]
+        result["guidance"] = form["note"]
         result["proposal"] = {"action": "create_application", "service_id": service_id}
         return result | {
             "message": say(f"Start {name.en} for this customer?", f"{name.ta} தொடங்கவா?")
@@ -180,6 +201,10 @@ def run_tool(
         d for d in ready["documents"] if d["mandatory"] and d["status"] not in
         ("prepared", "operator_confirmed")
     ]  # fmt: skip
+    result["questions"] = [p["label"] for p in ready["missing_fields"] if p["where"] != "portal"][
+        :3
+    ]
+    result["source_url"] = ready["source"]["url"]
     count = len(result["data"])
     return result | {
         "message": say(f"{count} mandatory document(s) still needed.", f"{count} ஆவணங்கள் தேவை.")
@@ -208,7 +233,9 @@ def router(centre: core.Centre, apps: Applications, budget: LocalCalls) -> APIRo
                 raise HTTPException(400, "Use a request without numbers or contact details")
 
             def infer():
-                with httpx.Client(timeout=16, follow_redirects=False) as client:
+                with httpx.Client(
+                    verify=ssl.create_default_context(), timeout=16, follow_redirects=False
+                ) as client:
                     chat = SarvamChat(budget.settings, client, max_calls=1)
                     return model_route(chat, body.text, apps.catalogue)
 

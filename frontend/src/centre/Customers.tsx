@@ -277,19 +277,35 @@ export function Customers({
       {found && !found.total && (
         <p>{t("பதிவுகள் இல்லை.", "No customers found.")}</p>
       )}
-      <ul className="records">
-        {found?.items.map((c) => (
-          <li key={c.id}>
-            <button onClick={() => onOpen(c.id)}>
-              <b>{c.name}</b> {c.name_ta}
-              <small>
-                {c.public_id} · {c.mobile || "—"} ·{" "}
-                {c.can ? "CAN " + c.can : t("CAN இல்லை", "No CAN")}
-              </small>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {busy && <p role="status">{t("தேடுகிறது…", "Searching…")}</p>}
+      {!!found?.total && (
+        <div className="tablebox">
+          <table>
+            <thead>
+              <tr>
+                <th>{t("வாடிக்கையாளர்", "Customer")}</th>
+                <th>{t("பதிவு எண்", "Customer ID")}</th>
+                <th>CAN</th>
+                <th>{t("கைபேசி", "Mobile")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {found.items.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    <button className="link" onClick={() => onOpen(c.id)}>
+                      {c.name} {c.name_ta}
+                    </button>
+                  </td>
+                  <td>{c.public_id}</td>
+                  <td>{c.can || "—"}</td>
+                  <td>{c.mobile || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {found && found.total > 20 && (
         <div className="tools">
           <button disabled={page === 1} onClick={() => setPage(page - 1)}>

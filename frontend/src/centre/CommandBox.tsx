@@ -11,6 +11,9 @@ export type Target = {
   register?: boolean;
 };
 type Reply = {
+  guidance?: Record<Language, string>;
+  source_url?: string;
+  questions?: Record<Language, string>[];
   source: "local" | "sarvam";
   tool: string;
   message: Record<Language, string>;
@@ -100,7 +103,8 @@ export function CommandBox({
           if (!active.current) return;
           setConsent(false);
           const heard = await api<{ transcript: string }>(
-            "assistant/transcribe?consent=true",
+            "assistant/transcribe?consent=true&language=" +
+              (lang === "ta" ? "ta-IN" : "en-IN"),
             { method: "POST", body },
           );
           // Shown for the operator to check before it runs.
@@ -207,6 +211,17 @@ export function CommandBox({
             {words(reply.tool)}
           </small>
           <p>{reply.message[lang]}</p>
+          {reply.guidance && <p>{reply.guidance[lang]}</p>}
+          {reply.questions?.map((q, i) => (
+            <p key={i}>
+              {t("தெரிவிக்கவும்", "Please provide")} · {q[lang]}
+            </p>
+          ))}
+          {reply.source_url && (
+            <a href={reply.source_url} target="_blank" rel="noreferrer">
+              {t("அரசு ஆதாரம்", "Official source")} ↗
+            </a>
+          )}
           <ul>
             {reply.data.map((item, i) => (
               <li key={item.id ?? item.requirement ?? i}>

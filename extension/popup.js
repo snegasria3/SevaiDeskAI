@@ -17,17 +17,18 @@ async function inspect(action){
   const current=(await store.get("job")).job
   if(!permitted(current)||current.nonce!==job.nonce||current.job_version!==job.job_version)throw Error()
   if(action==="fill"&&(!scan||scan.tab!==tab.id||!$("approve").checked))throw Error()
-  const [r]=await chrome.scripting.executeScript({target:action==="scan"?{tabId:tab.id}:{tabId:tab.id,documentIds:[scan.document]},func:trainingField,args:[action,scan?.field??null,action==="fill"?current.confirmed_fields.applicant_name:null]})
+  const [r]=await chrome.scripting.executeScript({target:action==="scan"?{tabId:tab.id}:{tabId:tab.id,documentIds:[scan.document]},func:trainingField,args:[action,scan?.field??null,current.confirmed_fields]})
   if(!r.result)throw Error()
   if(action==="scan"){
-   reset("Review the one empty applicant field.")
+   reset("Review the matched empty fields. Rescan each new step.")
+   $("mapping").textContent=r.result.map(row=>row.label+" → "+row.value).join(" · ")
    scan={tab:tab.id,document:r.documentId,field:r.result}
    $("preview").hidden=false
   }else reset("Filled and rechecked. No submission.")
- }catch{reset("Blocked. Check the training tab, empty field and current job.")}
+ }catch{reset("Stopped. Check the training tab and any partially filled fields before rescanning.")}
 }
 if(permitted(job)){
- $("job").textContent=(job.service_id==="tnpsc"?"TNPSC":"REV-103")+" · #"+job.job_id.slice(0,6)+" · "+new Date(job.expires_at).toLocaleTimeString()
+ $("job").textContent=job.service_id.toUpperCase()+" · #"+job.job_id.slice(0,6)+" · "+new Date(job.expires_at).toLocaleTimeString()
  $("scan").disabled=false
  reset("Local training form only")
 }else reset("No active transfer")

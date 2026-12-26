@@ -34,6 +34,7 @@ export default function App() {
   const [error, setError] = useState<number | null>(null);
   const [consent, setConsent] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const [search, setSearch] = useState("");
   const [all, setAll] = useState(false);
   const [centre, setCentre] = useState(location.hash === "#centre");
   const [work, setWork] = useState<{ job: Job; service: Service } | null>(null);
@@ -130,6 +131,12 @@ export default function App() {
       </button>
     </div>
   );
+  const visible = services.filter((s) =>
+    [s.code, s.name.ta, s.name.en]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.toLowerCase().trim()),
+  );
   const icons = [FileBadge2, ClipboardList, GraduationCap];
   return (
     <>
@@ -212,7 +219,13 @@ export default function App() {
               {t("புதிய வாடிக்கையாளர்", "New customer")}
             </button>
           </div>
-          <img src="/desk.svg" alt="" />
+          <input
+            type="search"
+            aria-label={t("சேவை தேடல்", "Search services")}
+            placeholder={t("சேவை அல்லது குறியீடு…", "Find a service or code…")}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </section>
         {!panel && problem}
         <div role="status">{busy && !panel && t("ஏற்றுகிறது…", "Loading…")}</div>
@@ -232,7 +245,10 @@ export default function App() {
               </button>
             </div>
             <section className="grid">
-              {services.slice(0, all ? undefined : 3).map((s, i) => {
+              {!visible.length && (
+                <p>{t("சேவை இல்லை", "No matching service")}</p>
+              )}
+              {visible.slice(0, all || search ? undefined : 3).map((s, i) => {
                 const Icon = icons[i] ?? BookOpen;
                 return (
                   <button
@@ -250,7 +266,7 @@ export default function App() {
                     <strong>{s.name[lang]}</strong>
                     <small>
                       {s.support_level === "guidance_only"
-                        ? t("வழிகாட்டுதல் மட்டும்", "Guidance only")
+                        ? t("வரைவு உதவி", "Draft preparation")
                         : t("சரிபார்ப்பு தேவை", "Needs verification")}
                     </small>
                   </button>
@@ -340,7 +356,7 @@ export default function App() {
                     ? t("மாதிரிப் பணி", "Demo intake") +
                       " #" +
                       job.id.slice(0, 6)
-                    : t("வழிகாட்டுதல் மட்டும்", "Guidance only")}
+                    : t("வரைவு உதவி", "Draft preparation")}
                 </small>
                 <p>{service.note[lang]}</p>
                 {job && (

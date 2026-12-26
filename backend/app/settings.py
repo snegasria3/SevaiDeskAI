@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
@@ -35,6 +36,9 @@ class Settings(BaseSettings):
     sarvam_smoke_max_requests: int = Field(default=0, ge=0, le=4)
     sarvam_max_calls_per_turn: int = Field(default=0, ge=0, le=6)
     sarvam_process_call_limit: int = Field(default=0, ge=0, le=50)
+    sarvam_usage_file: Path = ROOT / "data" / "sarvam-usage.sqlite"
+    sarvam_phase: Literal["development", "verification"] = "development"
+    sarvam_credit_limit: int = Field(default=40, ge=0, le=200)
     sarvam_chat_model: str = Field(default="sarvam-105b", pattern=r"^sarvam-[a-z0-9-]+$")
     sarvam_stt_model: str = "saaras:v4"
     sarvam_tts_model: str = "bulbul:v3"

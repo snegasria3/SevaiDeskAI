@@ -56,6 +56,28 @@ def inspect(data: bytes) -> dict:
             if doc.is_encrypted:
                 raise ValueError("Password-protected PDFs are not accepted.")
             info["pages"] = len(doc.pages)
+            if not info["pages"]:
+                raise ValueError("PDF has no pages.")
+            if info["pages"] <= 5 and len(data) < 250000:
+                # Local hints only. Discard extracted text and abstain on ambiguous records.
+                try:
+                    text = " ".join(
+                        (p.extract_text() or "")[:1200].casefold() for p in doc.pages[:2]
+                    )
+                    hints = [
+                        key
+                        for key, terms in {
+                            "salary": ["salary certificate", "சம்பளச் சான்று"],
+                            "income_certificate": ["income certificate", "வருமானச் சான்றிதழ்"],
+                            "marksheet": ["statement of marks", "mark sheet", "மதிப்பெண் பட்டியல்"],
+                            "community_certificate": ["community certificate", "சாதிச் சான்றிதழ்"],
+                        }.items()
+                        if any(term in text for term in terms)
+                    ]
+                    if len(hints) == 1:
+                        info["suggested_type"] = hints[0]
+                except Exception:
+                    pass
         except ValueError:
             raise
         except Exception as error:
@@ -63,6 +85,8 @@ def inspect(data: bytes) -> dict:
     else:
         image = _open(data)
         info["width"], info["height"] = image.size
+        if image.width > 0 and image.height > 0 and 0.68 < image.width / image.height < 0.86:
+            info["suggested_type"] = "photo"
         if _clarity(image) < 40:
             info["warnings"].append("This may be blurred. Check it and retake if needed.")
     return info
@@ -78,6 +102,8 @@ def _label(image: Image.Image, spec: dict, name: str, date: str) -> Image.Image:
         size = 15
         while size > 7 and art.textlength(text, font=ImageFont.load_default(size)) > width - 6:
             size -= 1
+        if art.textlength(text, font=ImageFont.load_default(size)) > width - 6:
+            raise ValueError("Name is too wide for this strip. Review manually.")
         art.text(
             (width / 2, height - strip + 16 + row * 22),
             text,
@@ -108,7 +134,7 @@ def _fit_pdf(data: bytes, limit: int) -> tuple[bytes, list[str]]:
     return result, ["Compressed without loss."]
 
 
-def prepare(
+def _prepare(
     data: bytes, spec: dict, name: str = "", date: str = ""
 ) -> tuple[bytes, str, list[str]]:
     """Return (bytes, extension, notes) meeting the spec, or raise ValueError saying why not."""
@@ -138,11 +164,15 @@ def prepare(
             image = _label(image, spec, name.strip(), date.strip())
             notes.append("Cropped to shape and added the name and date strip.")
         else:
-            image = ImageOps.fit(image, size, Image.Resampling.LANCZOS)
-            notes.append("Cropped to shape. Check that nothing important was cut.")
+            if spec["kind"] == "signature":
+                image = ImageOps.pad(image, size, Image.Resampling.LANCZOS, color="white")
+                notes.append("Preserved the full signature. Check the surrounding margin.")
+            else:
+                image = ImageOps.fit(image, size, Image.Resampling.LANCZOS)
+                notes.append("Cropped to shape. Check that nothing important was cut.")
         notes.append(f"Resized to {size[0]}×{size[1]} px.")
     while True:
-        for quality in (100, 95, 90, 82, 74, 66, 58, 50):
+        for quality in range(100, 49, -1) if floor else (100, 95, 90, 82, 74, 66, 58, 50):
             encoded = _jpeg(image, quality)
             if len(encoded) <= limit:
                 if len(encoded) < floor:
@@ -160,3 +190,28 @@ def prepare(
         )
         if "Reduced the resolution." not in notes:
             notes.append("Reduced the resolution.")
+
+
+def prepare(
+    data: bytes, spec: dict, name: str = "", date: str = ""
+) -> tuple[bytes, str, list[str]]:
+    output, ext, notes = _prepare(data, spec, name, date)
+    result = inspect(output)
+    if (
+        result["type"] != ext
+        or (spec.get("max_kb") and len(output) > 1024 * spec["max_kb"])
+        or len(output) < 1024 * spec.get("min_kb", 0)
+    ):
+        raise ValueError("Prepared format or file size failed verification.")
+    if spec.get("width") and (result.get("width"), result.get("height")) != (
+        spec["width"],
+        spec["height"],
+    ):
+        raise ValueError("Prepared dimensions failed verification.")
+    if ext == "pdf" and output != data and inspect(data)["pages"] != result["pages"]:
+        raise ValueError("PDF page count changed.")
+    return (
+        output,
+        ext,
+        notes + result["warnings"] + ["Reopened output and verified configured limits."],
+    )

@@ -5,7 +5,8 @@
 <form id="example"><label for="applicant" id="caption">Applicant name</label><input id="applicant" name="applicant_name" autocomplete="off" type="text">
 <label for="parent">Parent name</label><input id="parent" value="Existing sample" readonly>
 <label for="blocked">OTP · do not fill</label><input autocomplete="off" id="blocked" disabled>
-<label for="when">Date</label><input id="when" type="date">
+<label for="when">Date of birth</label><input id="when" name="dob" autocomplete="off" type="date">
+<label for="service">Service</label><select id="service" name="service" autocomplete="off"><option value="">Choose</option><option>tn-rev-103</option><option>tnpsc</option><option>tn-rev-201</option><option>dge-sslc</option><option>tn-rev-501</option><option>tn-emp-503</option></select>
 <input type="password" hidden disabled>
 <output id="events">No submission</output></form>
 <script>

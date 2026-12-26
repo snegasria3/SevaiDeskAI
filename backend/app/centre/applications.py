@@ -16,7 +16,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from ..catalogue import Service
 from ..dge import add_b3
 from ..prepare import prepare
-from ..workspace import Draft, Upload, applies, context, income_total, issues, worksheet
+from ..workspace import Draft, Upload, applies, context, income_total, issues, reports, worksheet
 from . import core, records, vault
 from .db import Application, Attachment, Customer, Document, DocumentVersion
 
@@ -46,6 +46,11 @@ class Confirm(BaseModel):
     model_config = ConfigDict(extra="forbid")
     version: int
     confirmed: StrictBool
+
+
+class Transfer(Confirm):
+    include_service: StrictBool = False
+    include_dob: StrictBool = False
 
 
 class Reuse(BaseModel):
@@ -211,6 +216,9 @@ class Applications:
             created_at=ctx.now(),
             updated_at=ctx.now(),
         )
+        if service_id == "tn-rev-501":
+            # A parcel address must never be inferred from a residence.
+            known.pop("permanent_address", None)
         values = {k: v for k, v in known.items() if k in fields}
         self.write(ctx, application, {"values": values, "rows": {}, "reference": ""})
         ctx.db.add(application)
@@ -532,7 +540,7 @@ def router(centre: core.Centre, apps: Applications) -> APIRouter:
         apps.authorize(ctx, application)
         values = apps.data(ctx, application)["values"]
         known = records.known_values(ctx, customer)
-        for key in body.keys:
+        for key in set(body.keys) & records.REUSABLE:
             value = values.get(key, "").strip()
             if value and known.get(key, "").casefold() != value.casefold():
                 # A different value waits for review instead of replacing the confirmed one.
@@ -543,17 +551,28 @@ def router(centre: core.Centre, apps: Applications) -> APIRouter:
         return records.facts(ctx, customer)
 
     @api.post(base + "/handoff")
-    def handoff(application_id: str, body: Confirm, ctx: core.Context = auth):
+    def handoff(application_id: str, body: Transfer, ctx: core.Context = auth):
         application, _ = apps.load(ctx, application_id, body.version, edit=True)
         customer = ctx.get(Customer, application.customer_id)
         sample = "SAMPLE KAVIN"
         if (
             not body.confirmed
-            or application.service_id not in {"tn-rev-103", "tnpsc"}
+            or application.service_id
+            not in {"tn-rev-103", "tnpsc", "tn-rev-201", "tn-rev-501", "tn-emp-503", "dge-sslc"}
             or apps.data(ctx, application)["values"].get("name", "").upper() != sample
             or records.person(ctx, customer)["name"].upper() != sample
         ):
             raise HTTPException(403, "Only the reviewed synthetic training name is permitted")
+        fields = {"applicant_name": sample}
+        if body.include_service:
+            fields["service"] = application.service_id
+        if body.include_dob:
+            if (
+                apps.data(ctx, application)["values"].get("dob") != "2000-01-02"
+                or records.person(ctx, customer).get("dob") != "2000-01-02"
+            ):
+                raise HTTPException(403, "Only the confirmed training date is allowed")
+            fields["dob"] = "2000-01-02"
         # Never send a persistent record identifier or any other customer value.
         expires = min(
             ctx.now() + 300,
@@ -571,7 +590,7 @@ def router(centre: core.Centre, apps: Applications) -> APIRouter:
             "service_id": application.service_id,
             "target_origin": "http://127.0.0.1:4174",
             "expires_at": int(expires * 1000),
-            "confirmed_fields": {"applicant_name": sample},
+            "confirmed_fields": fields,
         }
 
     def check_export(ctx, application):
@@ -592,7 +611,10 @@ def router(centre: core.Centre, apps: Applications) -> APIRouter:
         title = f"{service.code} · {service.name.en}"
         files = {"worksheet.html": worksheet(form, title, draft, problems).encode()}
         for number, item in enumerate(apps.attachments(ctx, application), 1):
-            if item.prepared_key:
+            if item.prepared_key and any(
+                d["key"] == item.requirement and applies(d, context(draft))
+                for d in form["documents"]
+            ):
                 files[f"{item.requirement}-{number}.{item.extension}"] = ctx.vault.get(
                     item.prepared_key, apps.prepared_context(ctx, item)
                 )
@@ -600,6 +622,7 @@ def router(centre: core.Centre, apps: Applications) -> APIRouter:
         paper = add_b3(files, form, draft.values)
         if paper:
             open_items.append("B3.manual_review")
+        reports(files, form, draft, problems)
         files["manifest.json"] = json.dumps(
             {
                 "status": "draft_incomplete" if open_items else "ready_for_portal_review",

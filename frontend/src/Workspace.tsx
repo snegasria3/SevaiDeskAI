@@ -28,6 +28,7 @@ type Field = {
   label: Text;
   type: string;
   required: boolean;
+  verification?: string;
   options?: string[];
   when?: When;
 };
@@ -262,6 +263,9 @@ export function Workspace({
         <label htmlFor={id}>
           {field.label[lang]}
           {field.required && <b aria-hidden="true"> *</b>}
+          {field.verification === "mandatory_status_unknown" && (
+            <small>{t("தளத்தில் சரிபார்", "Verify on portal")}</small>
+          )}
         </label>
         {field.type === "select" ? (
           <select {...common}>
@@ -431,20 +435,23 @@ export function Workspace({
                   {(rows[section.key] ?? []).map((row, i) => (
                     <div className="row-card" key={i}>
                       <div className="fields">
-                        {section.fields.map((f) =>
-                          input(
-                            f,
-                            row[f.key] ?? "",
-                            (v) =>
-                              setRows({
-                                ...rows,
-                                [section.key]: rows[section.key]!.map((r, n) =>
-                                  n === i ? { ...r, [f.key]: v } : r,
-                                ),
-                              }),
-                            `${section.key}.${f.key}.${i + 1}`,
-                          ),
-                        )}
+                        {section.fields
+                          .filter((f) => applies(f, row))
+                          .map((f) =>
+                            input(
+                              f,
+                              row[f.key] ?? "",
+                              (v) =>
+                                setRows({
+                                  ...rows,
+                                  [section.key]: rows[section.key]!.map(
+                                    (r, n) =>
+                                      n === i ? { ...r, [f.key]: v } : r,
+                                  ),
+                                }),
+                              `${section.key}.${f.key}.${i + 1}`,
+                            ),
+                          )}
                       </div>
                       <button
                         type="button"

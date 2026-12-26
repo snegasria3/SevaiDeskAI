@@ -25,7 +25,9 @@ NOTICE = {
     "பொருந்தும். உங்கள் விவரங்களைப் பார்க்க, திருத்த, நீக்க அல்லது ஒப்புதலைத் திரும்பப் பெறலாம்.",
 }
 # Saved facts reuse the application form's own field names.
-PROFILE = ("name", "name_ta", "mobile", "email", "dob")
+PROFILE = ("name", "name_ta", "mobile", "email", "dob", "address", "permanent_address")
+# Keep service-specific choices and identifiers out of unrelated drafts.
+REUSABLE = {*PROFILE, "mother", "gender", "marital", "religion"}
 
 
 class Person(BaseModel):
@@ -257,7 +259,11 @@ def add_fact(
 def known_values(ctx: core.Context, customer: Customer) -> dict[str, str]:
     data = person(ctx, customer)
     values = {k: data[k] for k in PROFILE if data[k]}
-    values |= {f["key"]: f["value"] for f in facts(ctx, customer) if f["status"] == "confirmed"}
+    values |= {
+        f["key"]: f["value"]
+        for f in facts(ctx, customer)
+        if f["status"] == "confirmed" and f["key"] in REUSABLE
+    }
     return values
 
 

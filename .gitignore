@@ -36,7 +36,33 @@ Thumbs.db
 .agents/
 *.md
 !/README.md
+!/docs/demo.md
+!/docs/testing.md
+.codex/
+.idea/
+.vscode/*
+!/.vscode/tasks.json
 
 # Local customer records and keys
 data/
-*.key
+vault/
+backups/
+exports/
+*.p12
+*.pfx
+*.jks
+*.zip
+*.pdf
+!frontend/tests/sample.pdf
+*.png
+!/docs/dashboard-ta.png
+*.jpg
+*.jpeg
+*.webp
+*.wav
+*.mp3
+*.mp4
+*.webm
+*.csv
+*.xlsx
+*.docx

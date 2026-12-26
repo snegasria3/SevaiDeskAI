@@ -39,14 +39,21 @@ export function ApplicationList({
     return <p>{lang === "ta" ? "இல்லை." : "No applications yet."}</p>;
   return (
     <ul className="records">
+      <li aria-hidden="true" className="record-head">
+        <span>{lang === "ta" ? "சேவை" : "Service"}</span>
+        <span>ID</span>
+        <span>{lang === "ta" ? "நிலை" : "Status"}</span>
+        <span>{lang === "ta" ? "தேதி" : "Updated"}</span>
+      </li>
       {items.map((a) => (
         <li key={a.id}>
           <button onClick={() => onOpen(a)}>
             <b>{a.name[lang]}</b>
             <small>
-              {a.public_id} · {a.code} · {statusLabel(a.status, lang)} ·{" "}
-              {day(a.updated_at)}
+              {a.public_id} · {a.code}
             </small>
+            <span className="state">{statusLabel(a.status, lang)}</span>
+            <time>{day(a.updated_at)}</time>
           </button>
         </li>
       ))}
@@ -118,6 +125,21 @@ export function Readiness({
   if (!state || !ready)
     return <p role="status">{error || t("ஏற்றுகிறது…", "Loading…")}</p>;
   const service = services.find((s) => s.id === state.service_id);
+  const reusable = Object.keys(state.values).filter((key) =>
+    [
+      "name",
+      "name_ta",
+      "mobile",
+      "email",
+      "dob",
+      "address",
+      "permanent_address",
+      "mother",
+      "gender",
+      "marital",
+      "religion",
+    ].includes(key),
+  );
   const next: Record<string, [string, string]> = {
     ready: [
       "submitted",
@@ -177,13 +199,10 @@ export function Readiness({
         </button>
         <button
           className="outline"
-          disabled={busy || !open || !Object.keys(state.values).length}
+          disabled={busy || !open || !reusable.length}
           onClick={() =>
             void run(async () => {
-              await api(
-                base + "/remember",
-                json("POST", { keys: Object.keys(state.values) }),
-              );
+              await api(base + "/remember", json("POST", { keys: reusable }));
               setSaved(true);
             })
           }
@@ -262,7 +281,14 @@ export function Readiness({
         </p>
       </div>
       {open &&
-        ["tn-rev-103", "tnpsc"].includes(state.service_id) &&
+        [
+          "tn-rev-103",
+          "tnpsc",
+          "tn-rev-201",
+          "tn-rev-501",
+          "tn-emp-503",
+          "dge-sslc",
+        ].includes(state.service_id) &&
         state.values.name?.toUpperCase() === "SAMPLE KAVIN" && (
           <section className="panel no-print">
             <label>
@@ -277,13 +303,15 @@ export function Readiness({
                 "பயிற்சிப் படிவத்திற்கு பெயரைச் சரிபார்த்தேன்",
                 "I reviewed the name for the training form",
               )}{" "}
-              · SAMPLE KAVIN
+              · SAMPLE KAVIN · {state.service_id}{" "}
+              {state.values.dob === "2000-01-02" && " · 2000-01-02"}
             </label>
             <Handoff
               key={state.version}
               job={{ id, version: state.version }}
               lang={lang}
               source="centre"
+              includeDob={state.values.dob === "2000-01-02"}
               confirmed={reviewed === state.version}
             />
           </section>

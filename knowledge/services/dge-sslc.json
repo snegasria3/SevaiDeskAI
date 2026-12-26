@@ -8,7 +8,8 @@
   "support_level": "unverified",
   "portal_mode": "link_only",
   "source_ids": [
-    "dge"
+    "dge",
+    "dge-sslc-paper"
   ],
   "note": {
     "ta": "விவரங்களை நிரப்பும் முன் தற்போதைய விண்ணப்ப முறையையும் படிவத்தையும் சரிபார்க்கவும்.",

@@ -106,7 +106,7 @@ def issues(form: dict, draft: Draft) -> list[dict]:
 
     for section in form["sections"]:
         rows = draft.rows.get(section["key"], []) if section["repeat"] else [draft.values]
-        if section["repeat"] and not rows:
+        if section["repeat"] and not section.get("optional") and not rows:
             add(section["key"], section["title"], "Add at least one entry.")
         for number, row in enumerate(rows, 1):
             for item in section["fields"]:
@@ -121,6 +121,44 @@ def issues(form: dict, draft: Draft) -> list[dict]:
                         add(where, item["label"], "Required.")
                 elif message := check_value(item["type"], text):
                     add(where, item["label"], message)
+    if form.get("portal_check"):
+        add(
+            "portal",
+            {"ta": "தளச் சரிபார்ப்பு தேவை", "en": "Portal verification required"},
+            form["portal_only"][0]["en"],
+        )
+    if form["service"] == "tn-rev-201":
+        dob = values.get("dob", "")
+        if dob and not check_value("date", dob):
+            born = datetime.strptime(dob, "%Y-%m-%d").date()
+            today = date.today()
+            if today.year - born.year - ((today.month, today.day) < (born.month, born.day)) < 60:
+                add(
+                    "person.dob",
+                    {"ta": "வயது", "en": "Age"},
+                    "Review the 60+ criterion with the operator.",
+                )
+        for key in ("destitute", "bpl"):
+            if values.get(key) == "No":
+                add(
+                    "criteria." + key,
+                    form["sections"][1]["title"],
+                    "Review the published eligibility criteria with the operator.",
+                )
+        if values.get("members") and amount(values["members"]) != len(
+            draft.rows.get("members", [])
+        ):
+            add(
+                "criteria.members",
+                form["sections"][2]["title"],
+                "Check family count against income rows.",
+            )
+    if form["service"] == "tn-rev-501" and values.get("whole") == "No":
+        add(
+            "land.whole",
+            form["sections"][0]["title"],
+            "Part-field requests need a different service.",
+        )
     archive = form.get("archive")
     if archive and values.get("notification", "").strip() == archive["number"]:
         shot = values.get("photo_date", "")
@@ -159,6 +197,49 @@ def income_total(draft: Draft) -> int:
     return 12 * sum(amount(row.get(k, "")) for row in draft.rows.get("family", []) for k in MONEY)
 
 
+def reports(files: dict[str, bytes], form: dict, draft: Draft, problems: list[dict]):
+    # Export applicable values only. Never let a hidden conditional answer leak into the next step.
+    fields = {}
+    groups = {}
+    for section in form["sections"]:
+
+        def visible(row, section=section):
+            return {
+                f["key"]: row[f["key"]]
+                for f in section["fields"]
+                if row.get(f["key"]) and applies(f, row | context(draft))
+            }
+
+        if section["repeat"]:
+            groups[section["key"]] = [visible(row) for row in draft.rows.get(section["key"], [])]
+        else:
+            fields.update(visible(draft.values))
+
+    def encode(obj):
+        return json.dumps(obj, ensure_ascii=False, indent=2).encode()
+
+    files["application.json"] = encode(
+        {"service": form["service"], "fields": fields, "rows": groups, "submitted": False}
+    )
+    files["readiness.json"] = encode(
+        {
+            "source": form["source"],
+            "portal": form["portal"],
+            "manual": form["portal_only"],
+            "issues": problems,
+            "files": [
+                {"name": key, **inspect(data)}
+                for key, data in files.items()
+                if key.endswith((".jpg", ".png", ".pdf"))
+            ],
+            "operations": [
+                {"requirement": u.requirement, "notes": u.notes, "problem": u.problem}
+                for u in draft.uploads.values()
+            ],
+        }
+    )
+
+
 def worksheet(form: dict, title: str, draft: Draft, problems: list[dict]) -> str:
     """Self-contained page. Browsers shape Tamil correctly, so print it from there."""
     values = context(draft)
@@ -179,7 +260,10 @@ def worksheet(form: dict, title: str, draft: Draft, problems: list[dict]) -> str
             head = "".join(f"<th>{escape(f['label']['en'])}</th>" for f in fields)
             body = "".join(
                 "<tr>"
-                + "".join(f"<td>{escape(r.get(f['key'], ''))}</td>" for f in fields)
+                + "".join(
+                    f"<td>{escape(r.get(f['key'], '') if applies(f, r | values) else '')}</td>"
+                    for f in fields
+                )
                 + "</tr>"
                 for r in draft.rows.get(section["key"], [])
             )
@@ -404,7 +488,10 @@ def install_workspace(app: FastAPI, owned, catalogue, store: Workspace) -> None:
         }
         seen: dict[str, int] = {}
         for upload in draft.uploads.values():
-            if upload.prepared is None:
+            if upload.prepared is None or not any(
+                d["key"] == upload.requirement and applies(d, context(draft))
+                for d in form["documents"]
+            ):
                 continue
             seen[upload.requirement] = seen.get(upload.requirement, 0) + 1
             files[f"{upload.requirement}-{seen[upload.requirement]}.{upload.extension}"] = (
@@ -414,6 +501,7 @@ def install_workspace(app: FastAPI, owned, catalogue, store: Workspace) -> None:
         paper = add_b3(files, form, draft.values)
         if paper:
             open_items.append("B3.manual_review")
+        reports(files, form, draft, problems)
         files["manifest.json"] = json.dumps(
             {
                 "status": "draft_incomplete" if open_items else "ready_for_portal_review",

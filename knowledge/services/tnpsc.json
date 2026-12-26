@@ -8,11 +8,13 @@
   "support_level": "unverified",
   "portal_mode": "link_only",
   "source_ids": [
-    "tnpsc"
+    "tnpsc",
+    "tnpsc-paper",
+    "group4-7c"
   ],
   "note": {
-    "ta": "புகைப்படம், கையொப்ப விதிகளைப் பயன்படுத்தும் முன் தேர்வு அறிவிப்பையும் திருத்தங்களையும் சரிபார்க்கவும்.",
-    "en": "Select a notification and check amendments before using photo or signature rules."
+    "en": "Archived Group IV · 07/2025 · practice only. Original application window 25 Apr – 24 May 2025. Use a colour studio portrait showing both ears and part of the neck. Check the printed name and real photo date.",
+    "ta": "முடிந்த தொகுதி IV · 07/2025 · பயிற்சி மட்டும். அசல் விண்ணப்ப காலம் 25 ஏப் – 24 மே 2025. இரு காதுகளும் கழுத்தின் பகுதியும் தெரியும் வண்ண ஸ்டுடியோ படத்தைப் பயன்படுத்தவும். பெயரையும் படம் எடுத்த தேதியையும் சரிபார்க்கவும்."
   },
   "rules": []
 }

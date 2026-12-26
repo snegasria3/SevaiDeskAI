@@ -20,9 +20,10 @@ def anyio_backend():
     return "asyncio"
 
 
-def browser(cap=0):
+def browser(cap=0, **extra):
     cfg = Settings(
         sarvam_api_key=SecretStr("test-only"),
+        **extra,
         permitted_origin=ORIGIN,
         sarvam_max_calls_per_turn=1,
         sarvam_process_call_limit=cap,
@@ -77,7 +78,7 @@ async def test_local_fallback():
 
 
 @pytest.mark.anyio
-async def test_provider_adapter_and_budget(monkeypatch):
+async def test_provider_adapter_and_budget(monkeypatch, tmp_path):
     paths = []
 
     def respond(req):
@@ -121,7 +122,7 @@ async def test_provider_adapter_and_budget(monkeypatch):
     monkeypatch.setattr(
         httpx, "Client", lambda **kw: original(transport=httpx.MockTransport(respond), **kw)
     )
-    async with browser(3) as c:
+    async with browser(3, sarvam_usage_file=tmp_path / "usage.sqlite") as c:
         for text, consent in [("test", False), ("test 1234", True)]:
             assert (
                 await c.post(

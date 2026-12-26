@@ -40,7 +40,7 @@ async def start(http, service):
 
 def test_every_service_has_sourced_form():
     forms = load_forms()
-    assert len(forms) == 7
+    assert len(forms) == 10
     assert all(f["sections"] and f["documents"] and f["source"]["pages"] for f in forms.values())
 
 
@@ -79,7 +79,13 @@ async def test_draft_upload_and_package():
             base + "/package", json={"version": added["version"], "confirmed": True}
         )
         with ZipFile(BytesIO(packed.content)) as archive:
-            assert set(archive.namelist()) == {"worksheet.html", "photo-1.jpg", "manifest.json"}
+            assert set(archive.namelist()) == {
+                "worksheet.html",
+                "photo-1.jpg",
+                "manifest.json",
+                "application.json",
+                "readiness.json",
+            }
             page = archive.read("worksheet.html").decode()
             assert "மாதிரி" in page and "Sample &lt;b&gt;" in page and "INCOMPLETE" in page
 

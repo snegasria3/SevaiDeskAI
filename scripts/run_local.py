@@ -36,6 +36,11 @@ def main():
                 raise SystemExit(
                     "Port 8172 is in use by another server. Leave it running and check your port settings."
                 )
+            if client.get("api/assistant/usage").status_code == 404:
+                raise SystemExit(
+                    "An older SevaiDesk backend is running on 8172. Stop it in its "
+                    "original terminal with Ctrl+C, then rerun this command."
+                )
             running = True
     subprocess.run([node, str(vite), "build"], cwd=web, check=True)
     if running:

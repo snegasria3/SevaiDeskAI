@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import re
+import ssl
 import wave
 from collections.abc import Callable
 from io import BytesIO
@@ -18,6 +19,7 @@ from sarvamai.core.api_error import ApiError
 from .catalogue import Service
 from .providers.sarvam import SarvamChat
 from .settings import Settings
+from .spending import Ledger
 
 ALIASES = {
     "tn-rev-103": ("income", "வருமான", "varumanam"),
@@ -25,7 +27,10 @@ ALIASES = {
     "tn-rev-102": ("nativity", "பிறப்பிட", "இருப்பிட பூர்வீக"),
     "tn-rev-104": ("first graduate", "பட்டதாரி"),
     "tn-rev-114": ("legal heir", "வாரிசு", "வாரிசுச்"),
-    "tnpsc": ("tnpsc", "தேர்வாணையம்", "டிஎன்பிஎஸ்சி"),
+    "tn-rev-201": ("old age pension", "முதியோர்", "முதியோா்", "ignoaps", "muthiyor"),
+    "tn-rev-501": ("full field patta", "patta transfer", "பட்டா மாற்ற", "பட்டா மாறுதல்"),
+    "tn-emp-503": ("employment exchange", "employment registration", "வேலைவாய்ப்பு", "velaivaippu"),
+    "tnpsc": ("group iv", "group 4", "குரூப் 4", "tnpsc", "தேர்வாணையம்", "டிஎன்பிஎஸ்சி"),
     "dge-sslc": ("sslc", "marksheet", "மதிப்பெண்", "பத்தாம் வகுப்பு"),
 }
 
@@ -45,6 +50,9 @@ class Selection(BaseModel):
         "tn-rev-102",
         "tn-rev-104",
         "tn-rev-114",
+        "tn-rev-201",
+        "tn-rev-501",
+        "tn-emp-503",
         "tnpsc",
         "dge-sslc",
         "unknown",
@@ -138,6 +146,8 @@ class LocalCalls:
     def __init__(self, settings: Settings):
         self.settings = settings
         self.remaining = settings.sarvam_process_call_limit
+        self.ledger = Ledger(settings)
+        self.audio: bytes | None = None
         self.limit = asyncio.Semaphore(2)
 
     def available(self, request: Request) -> bool:
@@ -151,9 +161,12 @@ class LocalCalls:
             and request.url.hostname in {"localhost", "127.0.0.1"}
         )
 
-    async def invoke(self, request: Request, fn: Callable[[], T]) -> T:
+    async def invoke(
+        self, request: Request, fn: Callable[[], T], operation: str = "chat", units: int = 1
+    ) -> T:
         if not self.available(request):
             raise HTTPException(403, "Local AI disabled or budget exhausted")
+        self.ledger.reserve(operation, units)
         self.remaining -= 1
         async with self.limit:
             try:
@@ -180,6 +193,12 @@ def assistant_router(
         enabled = budget.available(request)
         return {"enabled": enabled, "documents": enabled and budget.remaining >= 10}
 
+    @router.get("/usage")
+    def usage(request: Request):
+        if not request.client or request.client.host not in {"127.0.0.1", "::1"}:
+            raise HTTPException(403, "Local only")
+        return budget.ledger.status()
+
     @router.post("/route")
     async def route(body: Intent, request: Request):
         if not body.text.strip():
@@ -192,7 +211,9 @@ def assistant_router(
                 )
 
             def infer():
-                with httpx.Client(timeout=16, follow_redirects=False) as client:
+                with httpx.Client(
+                    verify=ssl.create_default_context(), timeout=16, follow_redirects=False
+                ) as client:
                     return select_service(
                         SarvamChat(settings, client, max_calls=1), body.text, catalogue
                     )
@@ -201,7 +222,9 @@ def assistant_router(
         return {"candidates": matches, "source": "sarvam" if body.use_ai else "local"}
 
     @router.post("/transcribe")
-    async def transcribe(request: Request, consent: bool = False):
+    async def transcribe(
+        request: Request, consent: bool = False, language: Literal["ta-IN", "en-IN"] = "ta-IN"
+    ):
         if not consent or request.headers.get("content-type") != "audio/wav":
             raise HTTPException(400, "Consent and WAV required")
         if not budget.available(request):
@@ -217,7 +240,9 @@ def assistant_router(
             raise HTTPException(422, "Record a new clip") from error
 
         def recognize():
-            with httpx.Client(timeout=16, follow_redirects=False) as client:
+            with httpx.Client(
+                verify=ssl.create_default_context(), timeout=16, follow_redirects=False
+            ) as client:
                 sdk = SarvamAI(
                     api_subscription_key=settings.sarvam_api_key.get_secret_value(),
                     httpx_client=client,
@@ -225,7 +250,7 @@ def assistant_router(
                 transcript = sdk.speech_to_text.transcribe(
                     file=("command.wav", bytes(data), "audio/wav"),
                     model=settings.sarvam_stt_model,
-                    language_code="ta-IN",
+                    language_code=language,
                     mode="transcribe",
                     request_options={"max_retries": 0},
                 ).transcript.strip()
@@ -233,7 +258,7 @@ def assistant_router(
                     raise ValueError("Review manually")
                 return transcript
 
-        return {"transcript": await budget.invoke(request, recognize)}
+        return {"transcript": await budget.invoke(request, recognize, "stt")}
 
     @router.post("/speak")
     async def speak(request: Request, consent: bool = False):
@@ -241,7 +266,9 @@ def assistant_router(
             raise HTTPException(400, "Consent required")
 
         def prompt():
-            with httpx.Client(timeout=16, follow_redirects=False) as client:
+            with httpx.Client(
+                verify=ssl.create_default_context(), timeout=16, follow_redirects=False
+            ) as client:
                 sdk = SarvamAI(
                     api_subscription_key=settings.sarvam_api_key.get_secret_value(),
                     httpx_client=client,
@@ -259,6 +286,10 @@ def assistant_router(
                     raise ValueError("Invalid audio")
                 return audio
 
-        return Response(await budget.invoke(request, prompt), media_type="audio/wav")
+        if not budget.available(request):
+            raise HTTPException(403, "Voice disabled")
+        if budget.audio is None:
+            budget.audio = await budget.invoke(request, prompt, "tts")
+        return Response(budget.audio, media_type="audio/wav")
 
     return router

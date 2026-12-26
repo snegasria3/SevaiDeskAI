@@ -37,7 +37,13 @@ export type Doc = {
   label: string;
   name: string;
   version: number;
-  info: { bytes: number; pages?: number; type: string; warnings: string[] };
+  info: {
+    bytes: number;
+    pages?: number;
+    suggested_type?: string;
+    type: string;
+    warnings: string[];
+  };
   retention: string;
   delete_after: number;
   stored: boolean;

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SevaiDesk • Local training",
   "version": "0.1.0",
-  "description": "Fill one reviewed synthetic name on the SevaiDesk training form only.",
+  "description": "Fill reviewed synthetic fields on the SevaiDesk training form only.",
   "permissions": [
     "activeTab",
     "scripting",

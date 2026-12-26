@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+import ssl
 from datetime import date
 from functools import partial
 from io import BytesIO
@@ -44,6 +45,7 @@ TYPES = {
     "employment": "Employment document",
     "salary": "Salary certificate",
     "pan": "PAN card",
+    "possession": "Possession evidence",
     "land": "Property / land document",
     "business": "Business document",
     "welfare": "Welfare document",
@@ -323,8 +325,12 @@ async def extract(sdk: SarvamAI, data: bytes, kind: str, call, delay: float = 2)
     for _ in range(8):
         await asyncio.sleep(delay)
         state = await call(partial(sdk.doc_ai.get_status, job_id=job, request_options=options))
+        if state.job_id != job:
+            raise ValueError("Unrelated response")
         if state.status in {"pending", "running"}:
             continue
+        if state.status != "completed":
+            raise ValueError("Incomplete result")
         out = await call(partial(sdk.doc_ai.get_results, job_id=job, request_options=options))
         if out.job_id != job or out.status != "completed" or not isinstance(out.result, dict):
             raise ValueError("Incomplete result")
@@ -482,12 +488,28 @@ def router(centre: core.Centre, budget: LocalCalls) -> APIRouter:
         )
 
     @api.post("/documents/{document_id}/extract")
-    async def read_values(document_id: str, request: Request, ctx: core.Context = auth):
+    async def read_values(
+        document_id: str,
+        request: Request,
+        reviewed_version: int,
+        synthetic: bool = False,
+        ctx: core.Context = auth,
+    ):
         document, customer = owned(ctx, document_id)
         consent = consent_for(ctx, customer, document.consent_id)
         if customer.status != "active" or not consent.external_ai:
             raise HTTPException(403, "The customer has not agreed to AI reading")
         version = versions(ctx, document)[-1]
+        info = meta(ctx, document, version)["info"]
+        if (
+            not synthetic
+            or not document.reviewed_by
+            or version.number != reviewed_version
+            or info.get("suggested_type") == "marksheet"
+        ):
+            raise HTTPException(
+                403, "Review this version and confirm it is a synthetic, non-sensitive sample first"
+            )
         if version.storage_key is None:
             raise HTTPException(404, "No stored file to read")
         if not budget.available(request) or budget.remaining < 10:
@@ -495,11 +517,24 @@ def router(centre: core.Centre, budget: LocalCalls) -> APIRouter:
         data = ctx.vault.get(version.storage_key, context_for(document, version.id))
         kind = meta(ctx, document, version)["info"]["type"]
 
+        if document.type in {"marksheet", "pan", "signature", "declaration", "spouse_declaration"}:
+            raise HTTPException(403, "Sensitive evidence must stay local")
+        pages = meta(ctx, document, version)["info"].get("pages", 1)
+        if not 1 <= pages <= 5:
+            raise HTTPException(422, "Select one to five synthetic pages first")
+        first = True
+
         async def call(fn):
-            return await budget.invoke(request, fn)
+            nonlocal first
+            initial, first = first, False
+            return await budget.invoke(
+                request, fn, "document" if initial else "poll", 5 * pages if initial else 1
+            )
 
         try:
-            with httpx.Client(timeout=15, follow_redirects=False) as client:
+            with httpx.Client(
+                verify=ssl.create_default_context(), timeout=15, follow_redirects=False
+            ) as client:
                 sdk = SarvamAI(
                     api_subscription_key=budget.settings.sarvam_api_key.get_secret_value(),
                     httpx_client=client,

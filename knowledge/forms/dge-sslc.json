@@ -8,8 +8,8 @@
   "checked": "2026-12-25"
  },
  "note": {
-  "en": "Field names come from the DGE online form, which does not show which are mandatory. All are treated as needed. No fee or size limit is published there. The page says you can apply only once.",
-  "ta": "DGE இணையப் படிவத்தின் விவரங்கள். கட்டணம், கோப்பு அளவு குறிப்பிடப்படவில்லை."
+  "en": "DGE lists these online fields without identifying mandatory entries. Confirm which apply before proceeding. This worksheet cannot determine eligibility, fees or upload limits.",
+  "ta": "DGE இணையப் படிவத்தில் கட்டாயப் புலங்கள் தெளிவாக இல்லை. பொருந்தும் விவரங்களையும் கட்டணத்தையும் தளத்தில் சரிபார்க்கவும்."
  },
  "paper": {
   "url": "https://www.dge.tn.gov.in/docs/services/Duplicate_Certificate_form_for_sslc.pdf",
@@ -48,13 +48,14 @@
       "ta": "ஆவண வகை"
      },
      "type": "select",
-     "required": true,
+     "required": false,
      "options": [
       "Duplicate Certificate",
       "Certificate Copy of Mark Sheet",
       "Migration Certificate",
       "Triplicate Certificate"
-     ]
+     ],
+     "verification": "mandatory_status_unknown"
     },
     {
      "key": "class",
@@ -63,11 +64,12 @@
       "ta": "வகுப்பு"
      },
      "type": "select",
-     "required": true,
+     "required": false,
      "options": [
       "SSLC",
       "HSE-XII"
-     ]
+     ],
+     "verification": "mandatory_status_unknown"
     },
     {
      "key": "roll",
@@ -76,7 +78,8 @@
       "ta": "தேர்வுப் பதிவெண்"
      },
      "type": "text",
-     "required": true
+     "required": false,
+     "verification": "mandatory_status_unknown"
     },
     {
      "key": "year",
@@ -85,7 +88,8 @@
       "ta": "தேர்வு ஆண்டு"
      },
      "type": "number",
-     "required": true
+     "required": false,
+     "verification": "mandatory_status_unknown"
     },
     {
      "key": "session",
@@ -94,7 +98,8 @@
       "ta": "தேர்வு மாதம்"
      },
      "type": "text",
-     "required": true
+     "required": false,
+     "verification": "mandatory_status_unknown"
     },
     {
      "key": "name",
@@ -103,7 +108,8 @@
       "ta": "தேர்வர் பெயர்"
      },
      "type": "text",
-     "required": true
+     "required": false,
+     "verification": "mandatory_status_unknown"
     },
     {
      "key": "mobile",
@@ -112,7 +118,8 @@
       "ta": "கைபேசி"
      },
      "type": "mobile",
-     "required": true
+     "required": false,
+     "verification": "mandatory_status_unknown"
     },
     {
      "key": "email",
@@ -121,7 +128,8 @@
       "ta": "மின்னஞ்சல்"
      },
      "type": "email",
-     "required": true
+     "required": false,
+     "verification": "mandatory_status_unknown"
     },
     {
      "key": "dispatch",
@@ -130,7 +138,8 @@
       "ta": "அனுப்ப வேண்டிய முகவரி"
      },
      "type": "text",
-     "required": true
+     "required": false,
+     "verification": "mandatory_status_unknown"
     },
     {
      "key": "case",
@@ -139,11 +148,12 @@
       "ta": "அசல் சான்றிதழுக்கு என்ன ஆனது?"
      },
      "type": "select",
-     "required": true,
+     "required": false,
      "options": [
       "Lost",
       "Damaged"
-     ]
+     ],
+     "verification": "mandatory_status_unknown"
     }
    ]
   }
@@ -191,5 +201,6 @@
     "equals": "Damaged"
    }
   }
- ]
+ ],
+ "portal_check": true
 }

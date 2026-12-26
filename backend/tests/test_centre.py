@@ -41,6 +41,7 @@ def place(tmp_path):
     settings = Settings(
         permitted_origin=ORIGIN,
         vault_enabled=True,
+        sarvam_usage_file=tmp_path / "usage.sqlite",
         data_dir=tmp_path / "data",
         vault_key_file=tmp_path / "key" / "vault.key",
     )
@@ -274,7 +275,7 @@ async def test_extraction_keeps_only_allowed_profile_values():
 
     doc_ai = SimpleNamespace(
         extract=lambda **_: reply(job_id="job_1"),
-        get_status=lambda **_: reply(status="completed"),
+        get_status=lambda **_: reply(status="completed", job_id="job_1"),
         get_results=lambda **_: reply(
             job_id="job_1",
             status="completed",
@@ -424,7 +425,11 @@ def test_extraction_review_and_scoped_agent_without_network(place, monkeypatch):
 
     monkeypatch.setattr(vault, "SarvamAI", lambda **kwargs: object())
     monkeypatch.setattr(vault, "extract", stub_read)
-    fields = a.post("/api/v1/documents/" + document["id"] + "/extract").json()
+    path = "/api/v1/documents/" + document["id"]
+    assert a.post(path + "/extract?synthetic=true&reviewed_version=1").status_code == 403
+    assert a.patch(path, json={"type": "other", "reviewed": True}).status_code == 200
+    assert a.post(path + "/extract?reviewed_version=1").status_code == 403
+    fields = a.post(path + "/extract?synthetic=true&reviewed_version=1").json()
     assert all(f["status"] == "proposed" for f in fields)
     assert next(f for f in fields if f["key"] == "name")["conflicts_with"] == "Sample Kavin"
     mother = next(f for f in fields if f["key"] == "mother")
