@@ -427,3 +427,174 @@ test("no sideways scrolling @phone", async ({ page }) => {
     ).toBeLessThanOrEqual(0);
   }
 });
+
+/** An invented page photographed at an angle on a dark table, with a shadow across it. */
+async function phonePhoto(page: Page, type = "image/jpeg") {
+  const url = await page.evaluate((t) => {
+    const c = Object.assign(document.createElement("canvas"), {
+      width: 1500,
+      height: 2000,
+    });
+    const x = c.getContext("2d")!;
+    x.fillStyle = "#3b3029";
+    x.fillRect(0, 0, 1500, 2000);
+    x.translate(750, 1000);
+    x.rotate(-0.1);
+    const light = x.createLinearGradient(-500, -700, 500, 700);
+    light.addColorStop(0, "#ece8e0");
+    light.addColorStop(1, "#99948a");
+    x.fillStyle = light;
+    x.fillRect(-500, -700, 1000, 1400);
+    x.fillStyle = "#222";
+    x.font = "44px Arial";
+    for (let i = 0; i < 16; i++)
+      x.fillText("Invented practice text for testing", -400, -560 + i * 70);
+    return c.toDataURL(t, 0.95);
+  }, type);
+  const buffer = Buffer.from(url.split(",")[1], "base64");
+  return { name: "phone." + type.split("/")[1], mimeType: type, buffer };
+}
+
+test("dropping a crooked photo at home gives a straight, bright, small page @phone", async ({
+  page,
+}) => {
+  await english(page);
+  await page
+    .locator(".quick-fix input")
+    .setInputFiles([
+      await phonePhoto(page),
+      await phonePhoto(page, "image/webp"),
+    ]);
+  await expect(page.locator(".fix.done")).toHaveCount(2, { timeout: 30_000 });
+  const first = page.locator(".fix").first();
+  await expect(first).toContainText("Page edges found and straightened.");
+  await expect(first).toContainText("Shadows removed");
+  await page.getByLabel("50 KB", { exact: true }).check();
+  await expect(first.locator(".sizes strong")).toHaveText(/^[34]\d\.?\d* KB/, {
+    timeout: 30_000,
+  });
+  await expect(page.locator(".fix.done")).toHaveCount(2, { timeout: 30_000 });
+  const files = unzipSync(await saved(page, "Download all 2"));
+  expect(Object.keys(files)).toHaveLength(2);
+  for (const f of Object.values(files)) {
+    expect([f[0], f[1]]).toEqual([0xff, 0xd8]);
+    expect(f.length).toBeLessThanOrEqual(50_000);
+  }
+  // The table is gone and the shadowed corner is now light.
+  const corner = await page.evaluate(async () => {
+    const img = document.querySelector<HTMLImageElement>(".compare img")!;
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const x = c.getContext("2d")!;
+    x.drawImage(img, 0, 0);
+    const p = x.getImageData(c.width - 30, c.height - 30, 1, 1).data;
+    return { light: p[0], ratio: c.height / c.width };
+  });
+  expect(corner.light).toBeGreaterThan(200);
+  expect(corner.ratio).toBeGreaterThan(1.3);
+  expect(corner.ratio).toBeLessThan(1.5);
+});
+
+test("fixer refuses what it cannot open and keeps small PDFs unchanged", async ({
+  page,
+}) => {
+  await english(page, "/tools/fix");
+  await page.locator(".drop input").setInputFiles([
+    await pdf("one"),
+    {
+      name: "photo.heic",
+      mimeType: "image/heic",
+      buffer: Buffer.from("\0\0\0\x18ftypheic00000000"),
+    },
+  ]);
+  await expect(page.getByRole("alert")).toContainText("HEIC");
+  await expect(page.locator(".fix.done")).toContainText("unchanged");
+});
+
+test("official fees and the full e-Sevai list", async ({ page }) => {
+  await open(page, "REV-103");
+  await expect(page.locator(".official .amounts")).toContainText("₹60");
+  await expect(page.locator(".official .live")).toContainText(
+    /Saved copy|Live/,
+  );
+  await page.getByRole("link", { name: "Services" }).click();
+  await page.getByRole("link", { name: "Full official e-Sevai list" }).click();
+  await expect
+    .poll(() => page.locator(".official-list > li").count())
+    .toBeGreaterThan(100);
+  await page.getByRole("searchbox").fill("ration card");
+  await expect(page.locator(".official-list > li").first()).toContainText(
+    "Ration Card",
+  );
+});
+
+test("warns when an official page has changed", async ({ page }) => {
+  await page.route("**/api/official/income", (r) =>
+    r.fulfill({
+      json: {
+        live: true,
+        list_url: "https://example.gov.in/",
+        page_updated: null,
+        checked_at: new Date().toISOString(),
+        rows: [],
+        sources: [{ id: "man-103", state: "changed" }],
+        notices: [],
+        site: "ok",
+      },
+    }),
+  );
+  await open(page, "REV-103");
+  await expect(page.locator(".official .notice")).toContainText(
+    "has changed since we reviewed",
+  );
+  await expect(page.locator(".official .live")).toContainText("Live");
+});
+
+test("replies are spoken in the language of the screen and can be silenced", async ({
+  page,
+}) => {
+  const spoken: { text: string; lang: string }[] = [];
+  await page.route("**/api/health", (r) =>
+    r.fulfill({ json: { ok: true, ai: "live", services: 50 } }),
+  );
+  await page.route("**/api/agent", (r) =>
+    r.fulfill({
+      json: { reply: "சரி. OK.", actions: [], log: [], source: "sarvam" },
+    }),
+  );
+  await page.route("**/api/say", async (r) => {
+    spoken.push(r.request().postDataJSON());
+    await r.fulfill({ body: Buffer.from("ID3"), contentType: "audio/mpeg" });
+  });
+  await page.goto("/");
+  await expect(page.locator(".hero .hint")).toBeVisible();
+  const send = async () => {
+    await page.locator(".hero input").fill("hello");
+    await page.locator(".hero input").press("Enter");
+  };
+  await send();
+  await expect.poll(() => spoken.length).toBe(1);
+  expect(spoken[0]).toEqual({ text: "சரி. OK.", lang: "ta" });
+  await page.getByRole("button", { name: "English" }).click();
+  await send();
+  await expect.poll(() => spoken.length).toBe(2);
+  expect(spoken[1].lang).toBe("en");
+  await page.getByRole("button", { name: "Speaks replies" }).click();
+  await send();
+  await expect(page.locator(".say.ai:not(.typing)")).toHaveCount(3);
+  expect(spoken).toHaveLength(2);
+});
+
+test("nothing moves when the device asks for less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator(".card")).toHaveCount(8);
+  expect(
+    await page.evaluate(
+      () =>
+        document.getAnimations().filter((a) => a.playState === "running")
+          .length,
+    ),
+  ).toBe(0);
+});

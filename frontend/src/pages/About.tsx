@@ -25,8 +25,8 @@ export function About() {
         </li>
         <li>
           {L(
-            "Add the customer's photo and documents.",
-            "வாடிக்கையாளரின் புகைப்படம், ஆவணங்களைச் சேர்க்கவும்.",
+            "Add the customer's photo and documents as they are. Tilted or dark pages are cleaned for you.",
+            "வாடிக்கையாளரின் புகைப்படம், ஆவணங்களை அப்படியே சேர்க்கவும். சாய்ந்த, இருண்ட பக்கங்கள் தானாகச் சீராகும்.",
           )}
         </li>
         <li>
@@ -63,8 +63,8 @@ export function About() {
       <h2>{L("What the lists are based on", "பட்டியல்களின் ஆதாரம்")}</h2>
       <p>
         {L(
-          `${checked} of ${catalogue.length} services have a document list taken from official pages. The others only link to the official site, because we have not verified their documents. Each list shows its source and date.`,
-          `${catalogue.length} சேவைகளில் ${checked}-க்கு அதிகாரப்பூர்வ பக்கங்களிலிருந்து எடுத்த ஆவணப் பட்டியல் உள்ளது. மற்றவற்றின் ஆவணங்களை நாங்கள் சரிபார்க்கவில்லை; அதிகாரப்பூர்வ இணைப்பு மட்டும் உள்ளது. ஒவ்வொரு பட்டியலிலும் ஆதாரமும் தேதியும் உள்ளன.`,
+          `${checked} of ${catalogue.length} services have a document list taken from official pages. The others only link to the official site, because we have not verified their documents. Each list shows its source and date. Fees and notices are read from the official sites while you work, and you see a warning if a page has changed since we reviewed it.`,
+          `${catalogue.length} சேவைகளில் ${checked}-க்கு அதிகாரப்பூர்வ பக்கங்களிலிருந்து எடுத்த ஆவணப் பட்டியல் உள்ளது. மற்றவற்றின் ஆவணங்களை நாங்கள் சரிபார்க்கவில்லை; அதிகாரப்பூர்வ இணைப்பு மட்டும் உள்ளது. ஒவ்வொரு பட்டியலிலும் ஆதாரமும் தேதியும் உள்ளன. கட்டணமும் அறிவிப்புகளும் அதிகாரப்பூர்வ தளங்களிலிருந்து உடனடியாகப் படிக்கப்படும்; நாங்கள் சரிபார்த்த பிறகு பக்கம் மாறியிருந்தால் எச்சரிக்கை வரும்.`,
         )}
       </p>
       <h2>{L("Sarvam AI on this server", "இந்தச் சேவையகத்தில் Sarvam AI")}</h2>

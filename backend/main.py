@@ -18,6 +18,7 @@ from .agent import Turn, run_turn
 from .catalogue import categories, services
 from .config import ROOT, Settings
 from .ledger import BudgetReached, Ledger
+from .official import Official
 from .rules import PreparedFile, evaluate, missing_message
 from .sarvam import ProviderError, Sarvam, wav_seconds
 from .search import find_services, find_tool
@@ -36,6 +37,15 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "Permissions-Policy": "camera=(), geolocation=(), microphone=(self)",
 }
+
+
+def spoken(text: str, limit: int = 420) -> str:
+    """Whole sentences up to a limit, because speech is charged by the letter."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    cut = max(text.rfind(mark, 0, limit) for mark in (". ", "? ", "! "))
+    return text[: cut + 1] if cut > 60 else text[:limit].rsplit(" ", 1)[0]
 
 
 class Body(BaseModel):
@@ -62,12 +72,22 @@ class SpeakBody(Body):
     lang: Literal["ta", "en"] = "ta"
 
 
+class SayBody(Body):
+    text: str = Field(min_length=1, max_length=900)
+    lang: Literal["ta", "en"] = "ta"
+
+
 class TokenBody(Body):
     token: str = Field(max_length=300)
 
 
-def create_app(settings: Settings | None = None, sarvam: Sarvam | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    sarvam: Sarvam | None = None,
+    official: Official | None = None,
+) -> FastAPI:
     settings = settings or Settings()
+    official = official or Official(settings.live_sources)
     ledger = sarvam.ledger if sarvam else Ledger(settings)
     has_key = bool(settings.sarvam_api_key.get_secret_value().strip())
     client = sarvam or (Sarvam(settings, ledger) if has_key else None)
@@ -138,7 +158,7 @@ def create_app(settings: Settings | None = None, sarvam: Sarvam | None = None) -
         response = await call_next(request)
         for name, value in SECURITY_HEADERS.items():
             response.headers[name] = value
-        if api:
+        if api and "cache-control" not in response.headers:
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -156,6 +176,26 @@ def create_app(settings: Settings | None = None, sarvam: Sarvam | None = None) -
         if not service:
             raise HTTPException(404, {"code": "unknown_service"})
         return service
+
+    def shared(response: Response, live: bool) -> None:
+        # Official pages are the same for everyone, so the host may keep them for a while.
+        seconds = 1800 if live else 60
+        response.headers["Cache-Control"] = f"public, max-age=0, s-maxage={seconds}"
+
+    @app.get("/api/official")
+    async def official_list(response: Response):
+        listing = await asyncio.to_thread(official.full_list)
+        shared(response, listing["live"])
+        return listing
+
+    @app.get("/api/official/{service_id}")
+    async def official_service(service_id: str, response: Response):
+        service = services().get(service_id)
+        if not service:
+            raise HTTPException(404, {"code": "unknown_service"})
+        found = await asyncio.to_thread(official.for_service, service)
+        shared(response, found["live"])
+        return found
 
     @app.post("/api/search")
     async def search(body: SearchBody):
@@ -176,10 +216,12 @@ def create_app(settings: Settings | None = None, sarvam: Sarvam | None = None) -
     async def agent(body: Turn, request: Request):
         provider = live(request)
         no_identity_numbers(body.text)
-        return await call(run_turn, body, provider)
+        return await call(run_turn, body, provider, official)
 
     @app.post("/api/transcribe")
-    async def transcribe(request: Request, language: Literal["ta-IN", "en-IN"] = "ta-IN"):
+    async def transcribe(
+        request: Request, language: Literal["ta-IN", "en-IN", "unknown"] = "unknown"
+    ):
         provider = live(request)
         clip = await request.body()
         try:
@@ -197,6 +239,14 @@ def create_app(settings: Settings | None = None, sarvam: Sarvam | None = None) -
         states = evaluate(service, body.answers, body.files, body.done)["requirements"]
         text = missing_message(service, states, body.lang)
         audio = await call(provider.speak, text, "ta-IN" if body.lang == "ta" else "en-IN")
+        return Response(audio, media_type="audio/mpeg")
+
+    @app.post("/api/say")
+    async def say(body: SayBody, request: Request):
+        """Reads an assistant reply aloud in the language of the screen."""
+        provider = live(request)
+        no_identity_numbers(body.text)
+        audio = await call(provider.speak, spoken(body.text), f"{body.lang}-IN")
         return Response(audio, media_type="audio/mpeg")
 
     @app.post("/api/extract")

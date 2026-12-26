@@ -16,6 +16,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/anek-tamil": "^6.0.0",
     "@fontsource-variable/noto-sans-tamil": "6.0.0",
     "fflate": "0.8.4",
     "lucide-react": "1.96.0",

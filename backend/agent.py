@@ -5,11 +5,13 @@ that the browser carries out and measures. The model never sees file names or co
 """
 
 import json
+import re
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .catalogue import Service, services
+from .official import Official
 from .rules import PreparedFile, evaluate, missing_message, valid_answers
 from .sarvam import Sarvam
 from .search import find_services, normalize
@@ -58,10 +60,18 @@ class PrepareFile(Args):
 
 
 class OpenTool(Args):
-    """Open a photo or PDF tool for work that is not tied to a service."""
+    """Open a photo or PDF tool for work that is not tied to a service.
+    fix cleans, straightens and shrinks any file in one step."""
 
-    tool: Literal["photo", "sheet", "idcard", "scan", "merge", "split", "compress", "images"]
+    tool: Literal["fix", "photo", "sheet", "idcard", "scan", "merge", "split", "compress", "images"]
     target_kb: Annotated[int, Field(ge=1, le=5000)] | None = None
+
+
+class OfficialInfo(Args):
+    """Read fees, time and papers for a service from the official e-Sevai list right now.
+    Use it for any question about fees or charges, and for services not in the catalogue."""
+
+    query: str = Field(max_length=120, description="Service name in English")
 
 
 class ClearWorkspace(Args):
@@ -75,6 +85,7 @@ TOOLS: dict[str, type[Args]] = {
     "check_readiness": CheckReadiness,
     "prepare_file": PrepareFile,
     "open_tool": OpenTool,
+    "official_info": OfficialInfo,
     "clear_workspace": ClearWorkspace,
 }
 
@@ -123,14 +134,17 @@ Rules:
 - Record an answer only if the operator said it. Never assume one. Ask about the first
   unanswered question instead.
 - "missing" means the operator has not added that file here yet.
+- Fees and official time limits come only from official_info. If it has none, say so.
 - You prepare files only. You cannot submit, pay, log in, or change facts on a document.
 - When names or dates differ between documents, ask the operator to check the originals.
-Reply in {language}, in at most three short sentences, plain text without markdown."""
+Your reply is read aloud. Always write it in {language}, even when the operator uses another
+language. At most three short sentences, plain text without markdown."""
 
 
 class Runner:
-    def __init__(self, turn: Turn):
+    def __init__(self, turn: Turn, official: Official):
         self.turn = turn
+        self.official = official
         self.service: Service | None = services().get(turn.service_id or "")
         self.answers = valid_answers(self.service, turn.answers) if self.service else {}
         self.actions: list[dict[str, Any]] = []
@@ -245,13 +259,36 @@ class Runner:
         self.actions.append({"type": "open_tool", "tool": a.tool, "target_kb": a.target_kb})
         return {"opened": a.tool}
 
+    def official_info(self, a: OfficialInfo) -> dict[str, Any]:
+        listing = self.official.full_list()
+        rows = self.official.search(a.query)
+        if self.service and a.query.casefold() in self.service.label_en.casefold():
+            rows = self.official.rows_for(self.service.id)[1] or rows
+        fields = ("name", "department", "days", "application_fee", "service_charge", "documents")
+        return {
+            "source": "official e-Sevai service list",
+            "read_live": listing["live"],
+            "official_page_updated": listing["page_updated"],
+            "currency": "rupees",
+            "matches": [{k: r[k] for k in fields} for r in rows],
+        }
+
     def clear_workspace(self, a: ClearWorkspace) -> dict[str, Any]:
         self.actions.append({"type": "confirm_clear"})
         return {"asked": "The operator now sees a confirmation button."}
 
 
-def run_turn(turn: Turn, sarvam: Sarvam) -> dict[str, Any]:
-    runner = Runner(turn)
+TAMIL = re.compile(r"[\u0b80-\u0bff]")
+
+
+def wrong_language(text: str, lang: str) -> bool:
+    letters = sum(c.isalpha() for c in text)
+    tamil = len(TAMIL.findall(text))
+    return letters > 12 and (tamil < letters * 0.3 if lang == "ta" else tamil > letters * 0.3)
+
+
+def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> dict[str, Any]:
+    runner = Runner(turn, official)
     context = {
         "state": runner.describe(),
         "uploads": [u.model_dump() for u in turn.uploads],
@@ -296,6 +333,12 @@ def run_turn(turn: Turn, sarvam: Sarvam) -> dict[str, Any]:
                 result = runner.run(c.function.name, c.function.arguments)
             content = json.dumps(result, ensure_ascii=False)
             messages.append({"role": "tool", "tool_call_id": c.id, "content": content})
+    if wrong_language(reply, turn.lang):
+        messages.append({"role": "assistant", "content": reply})
+        messages.append({"role": "user", "content": f"Say only that again, in {language}."})
+        again = sarvam.chat(messages, tool_schemas(), "none").message.content or ""
+        if again.strip() and not wrong_language(again, turn.lang):
+            reply = again.strip()[:900]
     if not reply and runner.service:
         # The model sometimes ends without text. The rules can still say what is left.
         states = runner.readiness()["requirements"]

@@ -78,6 +78,7 @@ export interface JobFacts {
 }
 
 export type ToolName =
+  | "fix"
   | "photo"
   | "sheet"
   | "idcard"
@@ -100,7 +101,51 @@ export interface AgentResult {
   log: { tool: string; ok: boolean }[];
 }
 
+export interface OfficialRow {
+  department: string;
+  name: string;
+  days: string;
+  application_fee: string;
+  service_charge: string;
+  documents: string[];
+  changed?: boolean;
+}
+
+export interface OfficialList {
+  live: boolean;
+  url: string;
+  page_updated: string | null;
+  checked_at: string;
+  rows: OfficialRow[];
+}
+
+export interface OfficialService {
+  live: boolean;
+  list_url: string;
+  page_updated: string | null;
+  checked_at: string;
+  rows: OfficialRow[];
+  sources: {
+    id: string;
+    state: "same" | "changed" | "unreachable" | "unknown";
+  }[];
+  notices: { text: string; url: string }[];
+  site: "ok" | "unreachable" | "unknown";
+}
+
 export const api = {
+  official: async (): Promise<OfficialList> =>
+    (await request("/official")).json(),
+  officialService: async (id: string): Promise<OfficialService> =>
+    (await request("/official/" + encodeURIComponent(id))).json(),
+  say: async (text: string, lang: Lang) =>
+    (
+      await request("/say", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, lang }),
+      })
+    ).blob(),
   health: async (): Promise<{ ai: AiMode }> =>
     (await request("/health")).json(),
   services: async (): Promise<{
@@ -127,10 +172,10 @@ export const api = {
         body: JSON.stringify({ ...job, lang }),
       })
     ).blob(),
-  transcribe: async (clip: Blob, lang: Lang): Promise<string> =>
+  transcribe: async (clip: Blob): Promise<string> =>
     (
       await (
-        await request(`/transcribe?language=${lang}-IN`, {
+        await request("/transcribe", {
           method: "POST",
           body: clip,
         })

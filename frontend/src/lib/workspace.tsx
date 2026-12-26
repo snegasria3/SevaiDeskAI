@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import {
   createContext,
   useCallback,
@@ -12,7 +13,12 @@ import { api, ApiError, type AgentAction, type FileFacts } from "./api";
 import { findConflicts } from "./compare";
 import { kb } from "./export";
 import { FileProblem } from "./image";
-import { prepare, readUpload, type PrepareOptions } from "./prepare";
+import {
+  forgetPictures,
+  prepare,
+  readUpload,
+  type PrepareOptions,
+} from "./prepare";
 import type {
   AiMode,
   Answer,
@@ -44,8 +50,16 @@ export function useRoute() {
 
 export function go(path: string) {
   if (path !== location.pathname) history.pushState(null, "", path);
-  dispatchEvent(new PopStateEvent("popstate"));
-  scrollTo(0, 0);
+  const show = () => {
+    dispatchEvent(new PopStateEvent("popstate"));
+    scrollTo(0, 0);
+  };
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (still || !("startViewTransition" in document)) return show();
+  const change = document.startViewTransition(() => flushSync(show));
+  // A quicker second click skips the first animation. That is not an error.
+  for (const p of [change.ready, change.finished, change.updateCallbackDone])
+    p.catch(() => undefined);
 }
 
 export interface Message {
@@ -107,6 +121,13 @@ function useWorkspaceValue() {
   const [preparing, setPreparing] = useState<string[]>([]);
   const [askClear, setAskClear] = useState(false);
   const [toolTarget, setToolTarget] = useState<number | null>(null);
+  /** Files dropped on the home page, waiting for the fixer to open. */
+  const [incoming, setIncoming] = useState<File[]>([]);
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [voice, setVoice] = useState<"quiet" | "loading" | "speaking">("quiet");
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const sound = useRef<{ audio: HTMLAudioElement; url: string } | null>(null);
+  const turn = useRef(0);
 
   // The ref always holds the newest job, so slow file work never writes over newer edits.
   const latest = useRef(job);
@@ -125,6 +146,44 @@ function useWorkspaceValue() {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  const hush = useCallback(() => {
+    turn.current++;
+    if (sound.current) {
+      sound.current.audio.pause();
+      URL.revokeObjectURL(sound.current.url);
+      sound.current = null;
+    }
+    setVoice("quiet");
+  }, []);
+  useEffect(() => hush, [hush, lang]);
+
+  /** Speaks a reply in the language of the screen. A newer reply replaces an older one. */
+  const say = useCallback(
+    async (text: string) => {
+      hush();
+      const mine = turn.current;
+      setVoice("loading");
+      setVoiceError(null);
+      try {
+        const url = URL.createObjectURL(await api.say(text, lang));
+        if (mine !== turn.current) return URL.revokeObjectURL(url);
+        const audio = new Audio(url);
+        sound.current = { audio, url };
+        audio.onended = audio.onerror = () => {
+          if (mine === turn.current) hush();
+        };
+        await audio.play();
+        if (mine === turn.current) setVoice("speaking");
+      } catch (error) {
+        if (mine !== turn.current) return;
+        hush();
+        // The browser may refuse sound until the page is clicked. The replay button still works.
+        if (!(error instanceof DOMException)) setVoiceError(errorCode(error));
+      }
+    },
+    [hush, lang],
+  );
 
   const refreshAi = useCallback(async () => {
     const mode = await api.health().then(
@@ -202,7 +261,10 @@ function useWorkspaceValue() {
     setThinking(false);
     setAskClear(false);
     setToolTarget(null);
-  }, [setJob]);
+    setIncoming([]);
+    forgetPictures();
+    hush();
+  }, [hush, setJob]);
 
   const openService = useCallback(
     async (id: string) => {
@@ -471,6 +533,7 @@ function useWorkspaceValue() {
     async (text: string): Promise<string | null> => {
       const current = run.current;
       const { service, docs, outputs, answers, done } = latest.current;
+      hush();
       setMessages((m) => [...m, { who: "you", text }]);
       setThinking(true);
       try {
@@ -496,8 +559,10 @@ function useWorkspaceValue() {
           const line = await perform(action);
           if (line) setMessages((m) => [...m, line]);
         }
-        if (current === run.current && result.reply)
+        if (current === run.current && result.reply) {
           setMessages((m) => [...m, { who: "ai", text: result.reply }]);
+          if (voiceOn) void say(result.reply);
+        }
         return null;
       } catch (error) {
         const code = errorCode(error);
@@ -513,7 +578,7 @@ function useWorkspaceValue() {
         if (current === run.current) setThinking(false);
       }
     },
-    [lang, messages, openCount, perform, refreshAi],
+    [hush, lang, messages, openCount, perform, refreshAi, say, voiceOn],
   );
 
   return {
@@ -551,6 +616,14 @@ function useWorkspaceValue() {
     resolve,
     toolTarget,
     setToolTarget,
+    incoming,
+    setIncoming,
+    voiceOn,
+    setVoiceOn,
+    voice,
+    voiceError,
+    say,
+    hush,
     isCurrent: (n: number) => n === run.current,
     currentRun: () => run.current,
   };

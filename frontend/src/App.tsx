@@ -1,5 +1,13 @@
-import { FileCheck2, Trash2 } from "lucide-react";
+import {
+  CircleHelp,
+  FolderOpen,
+  Languages,
+  LayoutList,
+  Trash2,
+  WandSparkles,
+} from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
+import { Kolam } from "./components/Kolam";
 import { go, useRoute, useWorkspace } from "./lib/workspace";
 import { ERROR } from "./lib/words";
 import { About } from "./pages/About";
@@ -99,21 +107,25 @@ export function App() {
       <header className="top">
         <div className="wrap top-in">
           <Link to="/" className="brand">
-            <FileCheck2 aria-hidden size={24} />
+            <Kolam n={2} />
             <span>SevaiDesk AI</span>
           </Link>
           <nav aria-label={L("Main", "முதன்மை")}>
             <Link to="/services" current={path.startsWith("/services")}>
+              <LayoutList aria-hidden size={19} />
               {L("Services", "சேவைகள்")}
             </Link>
             <Link to="/tools" current={path.startsWith("/tools")}>
+              <WandSparkles aria-hidden size={19} />
               {L("Photo & PDF", "போட்டோ & PDF")}
             </Link>
             <Link to="/about" current={path.startsWith("/about")}>
+              <CircleHelp aria-hidden size={19} />
               {L("Help", "உதவி")}
             </Link>
             {job.service && (
               <Link to="/prepare" current={path.startsWith("/prepare")}>
+                <FolderOpen aria-hidden size={19} />
                 {L("Current work", "நடப்பு வேலை")}
               </Link>
             )}
@@ -130,6 +142,7 @@ export function App() {
               lang={lang === "ta" ? "en" : "ta"}
               onClick={() => setLang(lang === "ta" ? "en" : "ta")}
             >
+              <Languages aria-hidden size={18} />
               {lang === "ta" ? "English" : "தமிழ்"}
             </button>
           </div>
@@ -146,7 +159,7 @@ export function App() {
         )}
         {page}
       </main>
-      <footer>
+      <footer className="foot">
         <div className="wrap">
           {L(
             "An independent preparation tool, not a government website. Always confirm on the official site.",

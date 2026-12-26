@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     # Estimated rupees this server may spend before AI switches itself off.
     ai_budget_inr: float = Field(default=10, ge=0, le=200)
     usage_file: Path | None = None
+    # Read official pages when asked. Off in tests, which use the saved copy.
+    live_sources: bool = True
     chat_model: str = "sarvam-105b"
     stt_model: str = "saaras:v4"
     tts_model: str = "bulbul:v4-flash"

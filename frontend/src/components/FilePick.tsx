@@ -2,9 +2,12 @@ import { Upload } from "lucide-react";
 import { useId, useState } from "react";
 import { useWorkspace } from "../lib/workspace";
 
+export const PICTURES =
+  "image/jpeg,image/png,image/webp,image/avif,image/bmp,image/gif";
+
 export function FilePick({
   onFiles,
-  accept = "image/jpeg,image/png,application/pdf",
+  accept = PICTURES + ",application/pdf",
   multiple = true,
   label,
   small = false,

@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from backend.config import Settings
 from backend.ledger import Ledger
 from backend.main import create_app
+from backend.official import Official
 from backend.sarvam import Sarvam
 
 BASE = "http://localhost"
@@ -61,7 +62,7 @@ def make(tmp_path, monkeypatch):
         )
         fake = FakeSarvam(*replies)
         sarvam = Sarvam(config, Ledger(config), httpx.MockTransport(fake)) if key else None
-        app = create_app(config, sarvam)
+        app = create_app(config, sarvam, Official(False))
         return TestClient(app, base_url=BASE, headers=HEADERS, client=(address, 5000)), fake
 
     return build
@@ -170,7 +171,7 @@ def test_agent_refuses_bad_tool_calls(make):
 
 def test_agent_always_ends_with_an_answer(make):
     client, fake = make(*[chat("", ("check_readiness", {}))] * 4, chat("Three papers are missing."))
-    r = client.post("/api/agent", json={"text": "loop", "service_id": "income"})
+    r = client.post("/api/agent", json={"text": "loop", "service_id": "income", "lang": "en"})
     assert r.json()["reply"] == "Three papers are missing."
     assert [json.loads(x.content)["tool_choice"] for x in fake.sent] == ["auto"] * 4 + ["none"]
 
@@ -252,3 +253,45 @@ def test_ledger_never_records_text(make, tmp_path):
     client.post("/api/agent", json={"text": "private words"})
     row = json.loads((tmp_path / "usage.jsonl").read_text())
     assert set(row) == {"at", "op", "inr"} and row["inr"] > 0
+
+
+def test_fees_come_from_the_official_list(make):
+    client, fake = make(
+        chat("", ("official_info", {"query": "income certificate"})),
+        chat("The charge is 60 rupees."),
+    )
+    out = client.post("/api/agent", json={"text": "What is the fee for income?", "lang": "en"})
+    assert out.json()["reply"] == "The charge is 60 rupees."
+    result = json.loads(json.loads(fake.sent[1].content)["messages"][-1]["content"])
+    assert result["matches"][0]["service_charge"] == "60"
+    assert result["read_live"] is False
+
+
+def test_reply_is_put_back_into_the_screen_language(make):
+    client, _ = make(
+        chat("Please bring the salary certificate."), chat("சம்பளச் சான்றிதழ் கொண்டு வரவும்.")
+    )
+    out = client.post("/api/agent", json={"text": "what next", "lang": "ta"}).json()
+    assert out["reply"] == "சம்பளச் சான்றிதழ் கொண்டு வரவும்."
+
+
+def test_say_speaks_whole_sentences_and_no_id_numbers(make):
+    audio = {"request_id": "r", "audios": ["SUQz"]}
+    client, fake = make(audio)
+    long = "This is one sentence. " * 30
+    assert client.post("/api/say", json={"text": long, "lang": "en"}).content == b"ID3"
+    sent = json.loads(fake.sent[0].content)
+    assert len(sent["text"]) <= 420 and sent["text"].endswith(".")
+    bad = client.post("/api/say", json={"text": "1234 5678 9012", "lang": "en"})
+    assert bad.status_code == 422
+    locked, _ = make(address="10.0.0.9", demo_access_code="x")
+    assert locked.post("/api/say", json={"text": "hi"}).status_code == 403
+
+
+def test_official_endpoints_use_the_dated_copy_when_offline(make):
+    client, _ = make()
+    income = client.get("/api/official/income")
+    assert income.headers["cache-control"].startswith("public")
+    assert income.json()["live"] is False and income.json()["rows"][0]["service_charge"] == "60"
+    assert len(client.get("/api/official").json()["rows"]) > 200
+    assert client.get("/api/official/nope").status_code == 404

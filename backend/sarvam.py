@@ -111,14 +111,14 @@ class Sarvam:
             raise ProviderError("unavailable")
         return result.choices[0]
 
-    def transcribe(self, clip: bytes, language: Literal["ta-IN", "en-IN"]) -> str:
+    def transcribe(self, clip: bytes, language: Literal["ta-IN", "en-IN", "unknown"]) -> str:
         self.ledger.reserve("speech_to_text", speech_cost(wav_seconds(clip)))
         result = self._call(
             self.sdk.speech_to_text.transcribe,
             file=("request.wav", clip, "audio/wav"),
             model=self.settings.stt_model,
             language_code=language,
-            mode="codemix" if language == "ta-IN" else "transcribe",
+            mode="transcribe" if language == "en-IN" else "codemix",
         )
         return result.transcript.strip()[:500]
 

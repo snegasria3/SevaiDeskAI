@@ -4,10 +4,10 @@ Last full run: 27 December 2026, Windows 11.
 
 | Check | Result |
 |---|---|
-| Backend tests | 41 passed |
-| Unit tests | 19 passed |
-| Browser tests, 1440×900 and 390×844 | 17 passed |
-| The same browser tests against the [live app](https://sevaidesk-ai.vercel.app) | 17 passed |
+| Backend tests | 54 passed |
+| Unit tests | 28 passed |
+| Browser tests, 1440×900 and 390×844 | 24 passed |
+| The same browser tests against the [live app](https://sevaidesk-ai.vercel.app) | 17 passed, on the version before the redesign |
 | Type checks and lint | No errors |
 | Hosted mode from a clean install | API started, AI stayed off |
 
@@ -32,6 +32,12 @@ Live runs found three problems that the fake service could not show. All are fix
 3. A bare "இல்லை" had no context. The previous reply is now sent with each message.
 
 After fixes 2 and 3, chat was checked live again, but speech and Document AI were not, because their code did not change.
+
+**Spoken replies, 27 December.** English words on the Tamil screen were answered in spoken Tamil with the fee from the official list. Tamil words on the English screen were answered in spoken English. Saaras, with automatic language detection, understood both recordings. This added about ₹2.
+
+## Official pages
+
+Read for real from India: the e-Sevai list loaded in 2 to 3 seconds, and 23 of 24 source pages answered. Once, the list did not load and the dated copy was shown; a failed page is now tried twice, then again after a minute. The same check from the Vercel server has not been done yet.
 
 To repeat the live check (about ₹2), start the server and run:
 

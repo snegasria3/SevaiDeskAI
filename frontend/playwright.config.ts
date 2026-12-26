@@ -32,7 +32,7 @@ export default defineConfig({
         command: `${python} -m scripts.serve 8201`,
         cwd: "..",
         url: "http://127.0.0.1:8201/api/health",
-        env: { SARVAM_API_KEY: "" },
+        env: { SARVAM_API_KEY: "", LIVE_SOURCES: "false" },
         reuseExistingServer: false,
       },
 });

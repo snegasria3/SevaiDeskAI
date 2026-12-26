@@ -9,6 +9,7 @@ export class FileProblem extends Error {
       | "damaged"
       | "locked"
       | "impossible"
+      | "heic"
       | "pages",
   ) {
     super(code);

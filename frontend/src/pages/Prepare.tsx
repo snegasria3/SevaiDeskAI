@@ -16,7 +16,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "../App";
 import { Assistant } from "../components/Assistant";
 import { AdjustPicture } from "../components/AdjustPicture";
-import { FilePick } from "../components/FilePick";
+import { FilePick, PICTURES } from "../components/FilePick";
+import { Kolam } from "../components/Kolam";
+import { OfficialPanel } from "../components/Official";
 import { api } from "../lib/api";
 import {
   customerList,
@@ -110,58 +112,86 @@ export function Prepare() {
     <>
       <ServiceHeader service={service} />
       {!has ? (
-        <DirectoryOnly service={service} />
-      ) : (
         <div className="bench">
-          <div className="bench-main">
-            <ol className="steps">
-              {STEPS.map((s, i) => (
-                <li key={s}>
-                  <button
-                    aria-current={s === step ? "step" : undefined}
-                    onClick={() => move(s)}
-                  >
-                    <span className="n">{i + 1}</span>
-                    {names[s]}
-                    {s === "check" && openConflicts.length > 0 && (
-                      <span className="count">{openConflicts.length}</span>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ol>
-            <h2 ref={heading} tabIndex={-1} className="step-title">
-              {names[step]}
-              {evaluation && (
-                <span className="progress">
-                  {L(
-                    `${evaluation.done} of ${evaluation.total} ready`,
-                    `${evaluation.total}-இல் ${evaluation.done} தயார்`,
-                  )}
-                </span>
-              )}
-            </h2>
-            {evaluationError && (
-              <div className="notice bad" role="alert">
-                <p>{ERROR[evaluationError][lang]}</p>
-                <button className="btn" onClick={retryEvaluation}>
-                  {L("Try again", "மீண்டும் முயல்க")}
-                </button>
-              </div>
-            )}
-            {step === "list" && <Checklist service={service} />}
-            {step === "files" && <Files service={service} />}
-            {step === "check" && <Review />}
-            {step === "download" && <Finish service={service} />}
-            {next && (
-              <div className="row end step-next">
-                <button className="btn main" onClick={() => move(next)}>
-                  {nextText[next]}
-                </button>
-              </div>
-            )}
+          <div className="stack">
+            <DirectoryOnly service={service} />
+            <OfficialPanel service={service} />
           </div>
           <aside>
+            <Assistant />
+          </aside>
+        </div>
+      ) : (
+        <div className="bench">
+          <div className="stack">
+            <OfficialPanel service={service} />
+            <div className="bench-main">
+              <ol className="steps">
+                {STEPS.map((s, i) => (
+                  <li key={s}>
+                    <button
+                      aria-current={s === step ? "step" : undefined}
+                      onClick={() => move(s)}
+                    >
+                      <span className="n">{i + 1}</span>
+                      {names[s]}
+                      {s === "check" && openConflicts.length > 0 && (
+                        <span className="count">{openConflicts.length}</span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <h2 ref={heading} tabIndex={-1} className="step-title">
+                {names[step]}
+                {evaluation && (
+                  <span className="progress">
+                    {L(
+                      `${evaluation.done} of ${evaluation.total} ready`,
+                      `${evaluation.total}-இல் ${evaluation.done} தயார்`,
+                    )}
+                  </span>
+                )}
+              </h2>
+              {evaluationError && (
+                <div className="notice bad" role="alert">
+                  <p>{ERROR[evaluationError][lang]}</p>
+                  <button className="btn" onClick={retryEvaluation}>
+                    {L("Try again", "மீண்டும் முயல்க")}
+                  </button>
+                </div>
+              )}
+              <div key={step} className="step-body">
+                {step === "list" && <Checklist service={service} />}
+                {step === "files" && <Files service={service} />}
+                {step === "check" && <Review />}
+                {step === "download" && <Finish service={service} />}
+              </div>
+              {next && (
+                <div className="row end step-next">
+                  <button className="btn main" onClick={() => move(next)}>
+                    {nextText[next]}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+          <aside>
+            {evaluation && evaluation.total > 0 && (
+              <div className="whole">
+                <Kolam progress={evaluation.done / evaluation.total} />
+                <p>
+                  <strong>
+                    {evaluation.done === evaluation.total
+                      ? L("Every paper is ready", "எல்லா ஆவணங்களும் தயார்")
+                      : L(
+                          `${evaluation.total - evaluation.done} still to go`,
+                          `இன்னும் ${evaluation.total - evaluation.done} மீதம்`,
+                        )}
+                  </strong>
+                </p>
+              </div>
+            )}
             <Assistant />
           </aside>
         </div>
@@ -458,6 +488,7 @@ function Files({ service }: { service: Service }) {
     removeDoc,
     preparing,
     patchDoc,
+    adjust,
   } = useWorkspace();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<{ name: string; code: string }[]>([]);
@@ -519,8 +550,8 @@ function Files({ service }: { service: Service }) {
       <div className="row">
         <p className="hint grow">
           {L(
-            "Files stay in this browser tab. JPG, PNG or PDF, up to 25 MB each.",
-            "கோப்புகள் இந்தப் பக்கத்திலேயே இருக்கும். JPG, PNG, PDF; ஒவ்வொன்றும் 25 MB வரை.",
+            "Drop photos or PDFs as they are. Pages are straightened, brightened and sized for you, inside this tab.",
+            "போட்டோ, PDF எதுவாக இருந்தாலும் சேர்க்கவும். நேராக்கி, வெளிச்சம் கூட்டி, சரியான அளவில் இந்தப் பக்கத்திலேயே தயாராகும்.",
           )}
         </p>
         {["income", "tnpsc-group4"].includes(service.id) &&
@@ -586,9 +617,7 @@ function Files({ service }: { service: Service }) {
                 <FilePick
                   small
                   multiple={r.media === "document"}
-                  accept={
-                    r.media === "document" ? undefined : "image/jpeg,image/png"
-                  }
+                  accept={r.media === "document" ? undefined : PICTURES}
                   disabled={busy}
                   label={
                     !docs.length
@@ -688,6 +717,20 @@ function Files({ service }: { service: Service }) {
                             {NOTE[n][lang]}
                           </p>
                         ))}
+                        {(job.options[r.id]?.plain ||
+                          out.notes.includes("straightened") ||
+                          out.notes.includes("brightened")) && (
+                          <label className="check">
+                            <input
+                              type="checkbox"
+                              checked={!job.options[r.id]?.plain}
+                              onChange={(e) =>
+                                void adjust(r.id, { plain: !e.target.checked })
+                              }
+                            />
+                            {L("Clean this scan", "ஸ்கேனைச் சீராக்கு")}
+                          </label>
+                        )}
                         {state?.issues
                           .filter(
                             (i) =>

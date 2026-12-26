@@ -7,6 +7,7 @@ import {
   IdCard,
   ScanLine,
   Scissors,
+  WandSparkles,
   type LucideIcon,
 } from "lucide-react";
 import type { ToolName } from "../lib/api";
@@ -17,6 +18,12 @@ export const TOOL_LIST: {
   en: string;
   ta: string;
 }[] = [
+  {
+    id: "fix",
+    icon: WandSparkles,
+    en: "Fix any file",
+    ta: "எந்தக் கோப்பையும் சரிசெய்",
+  },
   {
     id: "photo",
     icon: Crop,

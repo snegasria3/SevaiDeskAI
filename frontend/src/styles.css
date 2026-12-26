@@ -1,18 +1,20 @@
 :root {
-  --paper: #f5f3ed;
+  --paper: #f3f7f6;
   --card: #fff;
-  --ink: #1d2524;
-  --soft: #55605e;
-  --line: #dcd8cd;
-  --line-strong: #8d958f;
-  --teal: #0f5a57;
-  --teal-dark: #0a4341;
-  --teal-pale: #e4efec;
+  --ink: #10231f;
+  --soft: #4b5c58;
+  --line: #d8e2df;
+  --line-strong: #7d8f8a;
+  --teal: #00655f;
+  --teal-dark: #00423e;
+  --teal-pale: #dff1ed;
   --amber: #7a4b00;
   --amber-pale: #fbf0d9;
-  --red: #a3291f;
-  --red-pale: #fbe9e5;
-  --radius: 8px;
+  --red: #ab2430;
+  --red-pale: #fdebec;
+  --radius: 14px;
+  --gold: #f0b429;
+  --display: "Anek Tamil Variable", "Noto Sans Tamil Variable", sans-serif;
   font:
     16px/1.6 "Noto Sans Tamil Variable",
     "Nirmala UI",
@@ -104,53 +106,6 @@ main {
   padding: 8px 14px;
 }
 
-.top {
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
-}
-.top-in {
-  min-height: 62px;
-  display: flex;
-  align-items: center;
-  gap: 12px 28px;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-weight: 700;
-  font-size: 1.1rem;
-  color: var(--teal);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.top nav {
-  display: flex;
-  gap: 4px;
-  margin-right: auto;
-}
-.top nav a {
-  color: var(--ink);
-  text-decoration: none;
-  padding: 8px 12px;
-  border-radius: 6px;
-  white-space: nowrap;
-}
-.top nav a:hover {
-  background: var(--paper);
-}
-.top nav a[aria-current] {
-  color: var(--teal);
-  font-weight: 650;
-  background: var(--teal-pale);
-}
-footer {
-  border-top: 1px solid var(--line);
-  padding-block: 18px;
-  font-size: 0.875rem;
-  color: var(--soft);
-}
-
 .btn {
   font: inherit;
   font-size: 0.95rem;
@@ -161,7 +116,7 @@ footer {
   justify-content: center;
   gap: 7px;
   padding: 7px 14px;
-  border-radius: 6px;
+  border-radius: 10px;
   border: 1px solid var(--line-strong);
   background: var(--card);
   color: var(--ink);
@@ -222,7 +177,7 @@ select {
   min-height: 42px;
   padding: 7px 10px;
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--card);
 }
 input[type="checkbox"],
@@ -287,7 +242,7 @@ input[type="radio"] {
   line-height: 1.5;
   padding: 1px 8px;
   border-radius: 4px;
-  background: #eceae2;
+  background: #e6eeec;
   color: #434d4b;
   white-space: nowrap;
   font-weight: 500;
@@ -333,12 +288,6 @@ input[type="radio"] {
   padding-left: 22px;
 }
 
-.hero {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding-block: 12px 4px;
-}
 .ask {
   display: flex;
   flex-direction: column;
@@ -370,17 +319,6 @@ input[type="radio"] {
   border-color: transparent;
   color: var(--teal);
 }
-.hero .ask-line {
-  max-width: 780px;
-}
-.hero .ask-line input {
-  font-size: 1.1rem;
-  min-height: 50px;
-  padding-inline: 12px;
-}
-.hero .assistant {
-  max-width: 780px;
-}
 .results {
   display: grid;
   gap: 10px;
@@ -403,13 +341,6 @@ input[type="radio"] {
   border-bottom: 1px solid var(--line);
   margin-bottom: -1px;
 }
-.service-list.two {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-.service-list.two li:nth-child(odd):not(:last-child) {
-  border-right: 1px solid var(--line);
-}
 .service {
   width: 100%;
   height: 100%;
@@ -425,7 +356,7 @@ input[type="radio"] {
   padding: 12px 14px;
 }
 .service:hover {
-  background: #f9f8f4;
+  background: #f3f9f7;
 }
 .service:focus-visible {
   outline-offset: -3px;
@@ -473,11 +404,6 @@ input[type="radio"] {
   color: var(--teal);
   flex: none;
 }
-.areas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-}
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -495,7 +421,7 @@ input[type="radio"] {
 .chips a {
   padding: 5px 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: 10px;
   text-decoration: none;
   color: var(--ink);
   background: var(--card);
@@ -643,7 +569,7 @@ legend {
   padding: 6px 13px;
   background: var(--card);
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: 10px;
   cursor: pointer;
   font-size: 0.95rem;
 }
@@ -681,7 +607,7 @@ legend {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #eceae2;
+  background: #e6eeec;
   color: var(--soft);
 }
 .dot.done {
@@ -755,7 +681,7 @@ audio {
 .file-input:focus-visible + label {
   outline: 3px solid #d9861b;
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 10px;
 }
 .file-input:disabled + label {
   opacity: 0.5;
@@ -849,7 +775,7 @@ audio {
 .warnline {
   background: var(--amber-pale);
   color: #55370a;
-  border-radius: 6px;
+  border-radius: 10px;
   padding: 8px 11px;
   margin-top: 8px;
   font-size: 0.92rem;
@@ -888,7 +814,7 @@ audio {
 .conflicts dl > div {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
   padding: 8px 12px;
 }
 .conflicts dt {
@@ -1033,7 +959,7 @@ aside .btn.main span {
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
-  border-radius: 6px;
+  border-radius: 10px;
   color: var(--ink);
   text-decoration: none;
   line-height: 1.45;
@@ -1043,7 +969,7 @@ aside .btn.main span {
   flex: none;
 }
 .tools > nav a:hover {
-  background: #ebe8df;
+  background: #e6eeec;
 }
 .tools > nav a[aria-current] {
   background: var(--teal-pale);
@@ -1125,7 +1051,7 @@ aside .btn.main span {
   height: 100%;
 }
 .cropper polygon {
-  fill: rgb(15 90 87 / 0.2);
+  fill: rgb(0 101 95 / 0.2);
   stroke: #fff;
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
@@ -1207,28 +1133,6 @@ dialog[open] {
     padding-block: 18px 48px;
     gap: 26px;
   }
-  .top-in {
-    flex-wrap: wrap;
-    justify-content: space-between;
-    padding-block: 8px;
-    gap: 4px 10px;
-  }
-  .top nav {
-    order: 3;
-    width: 100%;
-    overflow-x: auto;
-    margin-inline: -8px;
-  }
-  .top nav a {
-    padding: 6px 9px;
-    font-size: 0.94rem;
-  }
-  .service-list.two {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .service-list.two li:nth-child(odd):not(:last-child) {
-    border-right: 0;
-  }
   .service {
     flex-wrap: wrap;
     gap: 4px 10px;
@@ -1241,9 +1145,6 @@ dialog[open] {
   }
   .service .tag {
     order: 3;
-  }
-  .hero .btn.main span {
-    display: none;
   }
   .bench-main {
     padding: 14px;

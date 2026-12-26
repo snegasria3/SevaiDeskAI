@@ -12,6 +12,7 @@ import {
   toBlob,
 } from "./image";
 import { compressPdf, pdfInfo, pdfText, renderPages, scansToPdf } from "./pdf";
+import { cleanScan, toPortalType } from "./enhance";
 import { fieldsFromText } from "./compare";
 import type { Crop, Doc, Output, Requirement } from "./types";
 
@@ -19,6 +20,8 @@ export interface PrepareOptions {
   crop?: Crop;
   /** Name and date printed under an exam photo. */
   strip?: [string, string];
+  /** Keep the picture as it came: no straightening or brightening. */
+  plain?: boolean;
 }
 
 const WORDS: [RegExp, RegExp][] = [
@@ -54,10 +57,11 @@ export function suggest(text: string, wanted: Requirement[]): string | null {
 
 export async function readUpload(
   id: string,
-  file: File,
+  original: File,
   wanted: Requirement[],
 ): Promise<Doc> {
-  if (file.size > MAX_FILE || !file.size) throw new FileProblem("size");
+  if (original.size > MAX_FILE || !original.size) throw new FileProblem("size");
+  const file = await toPortalType(original);
   const mime = sniff(await bytesOf(file));
   if (!mime) throw new FileProblem("type");
   const blob = file.slice(0, file.size, mime);
@@ -106,7 +110,11 @@ export async function readUpload(
     doc.width = bitmap.width;
     doc.height = bitmap.height;
     const media = wanted.find((r) => r.id === guess)?.media ?? "document";
-    doc.quality = inspect(bitmap, media);
+    // Judge the cleaned page, because that is what will be used.
+    doc.quality = inspect(
+      media === "document" ? clean(blob, bitmap).canvas : bitmap,
+      media,
+    );
     doc.thumb = await thumbnail(bitmap);
     bitmap.close();
   }
@@ -156,6 +164,9 @@ export async function prepare(
   }
   const max = spec?.max_bytes ?? null;
   if (docs.length > 1) {
+    const steps = new Set<string>();
+    if (!options.plain)
+      docs = await Promise.all(docs.map((d) => cleanDoc(d, steps)));
     if (docs.some((d) => d.mime === "application/pdf")) {
       const { buildPdf } = await import("./pdf");
       const joined = await buildPdf(
@@ -173,7 +184,7 @@ export async function prepare(
         : { blob: joined, flattened: false };
       return pdfResult(
         out.blob,
-        ["joined", ...(out.flattened ? ["flattened"] : [])],
+        [...steps, "joined", ...(out.flattened ? ["flattened"] : [])],
         docs,
       );
     }
@@ -182,7 +193,7 @@ export async function prepare(
         docs.map((d) => d.file),
         max,
       ),
-      ["joined"],
+      [...steps, "joined"],
       docs,
     );
   }
@@ -196,15 +207,60 @@ export async function prepare(
   }
   const bitmap = await decode(first.file);
   try {
-    const fit = await fitScan(bitmap, max, { crop: options.crop });
+    const cleaned =
+      options.crop || options.plain
+        ? { canvas: bitmap, steps: [] }
+        : clean(first.file, bitmap);
+    const fit = await fitScan(cleaned.canvas, max, { crop: options.crop });
     return {
       blob: fit.blob,
       mime: "image/jpeg",
       width: fit.width,
       height: fit.height,
       pages: 1,
-      notes: [fit.blob.size < first.file.size ? "compressed" : "converted"],
+      notes: [
+        ...cleaned.steps,
+        fit.blob.size < first.file.size ? "compressed" : "converted",
+      ],
     };
+  } finally {
+    bitmap.close();
+  }
+}
+
+/** The last cleaned picture. Checking a new upload and preparing it need the same work. */
+let recent: { file: Blob; cleaned: ReturnType<typeof cleanScan> } | null = null;
+export function forgetPictures() {
+  recent = null;
+}
+function clean(file: Blob, bitmap: ImageBitmap) {
+  if (recent?.file !== file) {
+    const cleaned = cleanScan(bitmap);
+    // The bitmap is closed after use, so keep a drawing of it instead.
+    if (cleaned.canvas === bitmap)
+      cleaned.canvas = render(bitmap, {
+        width: bitmap.width,
+        height: bitmap.height,
+      });
+    recent = { file, cleaned };
+  }
+  return recent.cleaned;
+}
+
+/** A cleaned copy of a picture page. PDFs and already clean pages pass through. */
+async function cleanDoc(doc: Doc, steps: Set<string>): Promise<Doc> {
+  if (doc.mime === "application/pdf") return doc;
+  const bitmap = await decode(doc.file);
+  try {
+    const cleaned = clean(doc.file, bitmap);
+    if (!cleaned.steps.length) return doc;
+    cleaned.steps.forEach((s) => steps.add(s));
+    const page = render(cleaned.canvas, {
+      width: cleaned.canvas.width,
+      height: cleaned.canvas.height,
+    });
+    const fit = await encodeWithin(page, {});
+    return { ...doc, file: fit!.blob, mime: "image/jpeg" };
   } finally {
     bitmap.close();
   }

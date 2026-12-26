@@ -65,6 +65,8 @@ Open [/api/health](https://sevaidesk-ai.vercel.app/api/health). `services` shoul
 | `live` | Working, and the code was accepted |
 | `budget` | The spending limit was reached |
 
+On the income certificate page, the official panel should say "Live". The server runs in Mumbai (`bom1` in `vercel.json`) because some government sites refuse visitors from abroad.
+
 For errors, run `npx.cmd vercel@latest logs`. To publish without GitHub, run `npx.cmd vercel@latest deploy --prod --yes`.
 
 ## Deploy your own copy

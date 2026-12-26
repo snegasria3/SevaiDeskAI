@@ -2,7 +2,8 @@ import { ArrowDown, ArrowUp, Download, RotateCw, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "../App";
 import { Corners, Cropper, type Corner } from "../components/Cropper";
-import { FilePick } from "../components/FilePick";
+import { FilePick, PICTURES } from "../components/FilePick";
+import { findCorners, toPortalType } from "../lib/enhance";
 import { download, kb } from "../lib/export";
 import {
   bytesOf,
@@ -30,6 +31,7 @@ import { parsePages } from "../lib/pages";
 import type { Crop } from "../lib/types";
 import { errorCode, useWorkspace } from "../lib/workspace";
 import { ERROR, NOTE } from "../lib/words";
+import { FixTool } from "./Fix";
 import { TOOL_LIST } from "./toolList";
 
 interface Made {
@@ -112,9 +114,10 @@ function usePicture(onError: (code: string | null) => void) {
     () => () => void (picture && URL.revokeObjectURL(picture.url)),
     [picture],
   );
-  async function open(file: File): Promise<Picture | null> {
+  async function open(original: File): Promise<Picture | null> {
     onError(null);
     try {
+      const file = await toPortalType(original);
       const bitmap = await decode(file);
       const p = {
         file,
@@ -168,7 +171,7 @@ function Num({
   );
 }
 
-const IMAGES = "image/jpeg,image/png";
+const IMAGES = PICTURES;
 
 function PhotoTool() {
   const { L, toolTarget } = useWorkspace();
@@ -695,14 +698,18 @@ function ScanTool() {
         multiple={false}
         accept={IMAGES}
         label={L("Choose a scan or photo of a page", "ஸ்கேன் அல்லது பக்கத்தின் படம்")}
-        onFiles={([f]) => void open(f).then(() => setCorners(start))}
+        onFiles={([f]) =>
+          void open(f).then(async (p) => {
+            setCorners((p && (await findCorners(p.file))) ?? start);
+          })
+        }
       />
       {picture && (
         <>
           <p className="hint">
             {L(
-              "Drag the four dots to the corners of the page. Keep seals and QR codes inside.",
-              "நான்கு புள்ளிகளையும் பக்கத்தின் மூலைகளுக்கு நகர்த்தவும். முத்திரை, QR உள்ளே இருக்க வேண்டும்.",
+              "The page corners are found for you. Drag a dot if one is wrong, and keep seals and QR codes inside.",
+              "பக்கத்தின் மூலைகள் தானாகக் கண்டறியப்படும். தவறாக இருந்தால் புள்ளியை நகர்த்தவும். முத்திரை, QR உள்ளே இருக்க வேண்டும்.",
             )}
           </p>
           <Corners src={picture.url} corners={corners} onChange={setCorners} />
@@ -842,6 +849,7 @@ function ImagesTool() {
 }
 
 const VIEWS: Record<string, () => ReactNode> = {
+  fix: FixTool,
   photo: PhotoTool,
   sheet: SheetTool,
   merge: MergeTool,

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "../App";
+import { OfficialServices } from "../components/Official";
 import { ServiceRow } from "../components/ServiceRow";
 import { useRoute, useWorkspace } from "../lib/workspace";
 
@@ -32,9 +33,30 @@ export function Services() {
       );
     });
   }, [catalogue, query, area, only]);
-  return (
+  const official = area === "official";
+  const head = (
     <>
       <h1>{L("Services", "சேவைகள்")}</h1>
+      <nav className="tabs" aria-label={L("Lists", "பட்டியல்கள்")}>
+        <Link to="/services" current={!official}>
+          {L("Prepared here", "இங்கு தயாரிப்பவை")}
+        </Link>
+        <Link to="/services/official" current={official}>
+          {L("Full official e-Sevai list", "முழு இ-சேவை பட்டியல்")}
+        </Link>
+      </nav>
+    </>
+  );
+  if (official)
+    return (
+      <>
+        {head}
+        <OfficialServices />
+      </>
+    );
+  return (
+    <>
+      {head}
       <div className="filters">
         <input
           type="search"

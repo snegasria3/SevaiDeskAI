@@ -1,0 +1,2602 @@
+{
+ "saved_at": "2026-12-26T19:17:37+00:00",
+ "page_updated": "10/04/2023",
+ "rows": [
+  {
+   "department": "Animal Husbandry, Dairying and Fisheries",
+   "name": "National Fishermen Savings cum Relief Scheme",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant’s Recent Photo",
+    "Smart Ration Card No",
+    "First page of bank pass book",
+    "Fishermen Cooperative Society Passbook with photo",
+    "Voter Card",
+    "Bio Metric Identity Card",
+    "Address Proof (If the given residential address is different from Aadhaar)"
+   ]
+  },
+  {
+   "department": "Animal Husbandry, Dairying and Fisheries",
+   "name": "Tamil Nadu Marine Fisherwomen Savings cum Relief Scheme",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant’s Recent Photo",
+    "Smart Ration Card No",
+    "First page of bank pass book",
+    "Fishermen Cooperative Society Passbook with photo",
+    "Voter Card",
+    "Bio Metric Identity Card",
+    "Address Proof (If the given residential address is different from Aadhaar)"
+   ]
+  },
+  {
+   "department": "Animal Husbandry, Dairying and Fisheries",
+   "name": "Relief Assistance to marine Fishermen families during Fishing Ban period",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant’s Recent Photo",
+    "Smart Ration Card No",
+    "First page of bank pass book",
+    "Fishermen Cooperative Society Passbook with photo",
+    "Voter Card",
+    "Bio Metric Identity Card",
+    "Address Proof (If the given residential address is different from Aadhaar)"
+   ]
+  },
+  {
+   "department": "Animal Husbandry, Dairying and Fisheries",
+   "name": "Special Allowance to marine Fishermen families during Fishing lean period",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant’s Recent Photo",
+    "Smart Ration Card No",
+    "First page of bank pass book",
+    "Fishermen Cooperative Society Passbook with photo",
+    "Voter Card",
+    "Bio Metric Identity Card",
+    "Address Proof (If the given residential address is different from Aadhaar)"
+   ]
+  },
+  {
+   "department": "Animal Husbandry, Dairying and Fisheries",
+   "name": "Renewal of Relief Assistance to Marine Fishermen Families during BAN period",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant’s Recent Photo",
+    "Smart Ration Card No",
+    "First page of bank pass book",
+    "Fishermen Cooperative Society Passbook with photo",
+    "Voter Card",
+    "Bio Metric Identity Card",
+    "Address Proof (If the given residential address is different from Aadhaar)"
+   ]
+  },
+  {
+   "department": "Animal Husbandry, Dairying and Fisheries",
+   "name": "Renewal of Special Allowance to Marine Fishermen during Fishing LEAN period",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant’s Recent Photo",
+    "Smart Ration Card No",
+    "First page of bank pass book",
+    "Fishermen Cooperative Society Passbook with photo",
+    "Voter Card",
+    "Bio Metric Identity Card",
+    "Address Proof (If the given residential address is different from Aadhaar)"
+   ]
+  },
+  {
+   "department": "Anna University",
+   "name": "TNEA 2016 BE/ BTech Online registration",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Chennai Traffic Police",
+   "name": "Challan Payment",
+   "days": "",
+   "application_fee": "upto 250, more than 250 of fine amount",
+   "service_charge": "5, 5%",
+   "documents": []
+  },
+  {
+   "department": "Civil Supplies and Consumer Protection department",
+   "name": "Application for New Ration Card",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Civil Supplies and Consumer Protection department",
+   "name": "Addition of New Family Member in Ration Card",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "30",
+   "documents": []
+  },
+  {
+   "department": "Civil Supplies and Consumer Protection department",
+   "name": "Family Head Member Change",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "30",
+   "documents": []
+  },
+  {
+   "department": "Civil Supplies and Consumer Protection department",
+   "name": "Removal of Family Member in Ration Card",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "30",
+   "documents": []
+  },
+  {
+   "department": "Civil Supplies and Consumer Protection department",
+   "name": "Change of Address in Ration Card",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "30",
+   "documents": []
+  },
+  {
+   "department": "Civil Supplies and Consumer Protection department",
+   "name": "Re-Print of Smartcard Application",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "30",
+   "documents": []
+  },
+  {
+   "department": "Commisionerate Municipal Administration",
+   "name": "Collection of Non Tax",
+   "days": "",
+   "application_fee": "Upto 1000 1001 - 3000 3001 - 5000 5001 – 10000 10001 above",
+   "service_charge": "15 25 40 50 60",
+   "documents": []
+  },
+  {
+   "department": "Commisionerate Municipal Administration",
+   "name": "Collection of Professional Tax",
+   "days": "",
+   "application_fee": "Upto 1000 1001 - 3000 3001 - 5000 5001 – 10000 10001 above",
+   "service_charge": "15 25 40 50 60",
+   "documents": []
+  },
+  {
+   "department": "Commisionerate Municipal Administration",
+   "name": "Collection of Property tax",
+   "days": "",
+   "application_fee": "Upto 1000 1001 - 3000 3001 - 5000 5001 – 10000 10001 above",
+   "service_charge": "15 25 40 50 60",
+   "documents": []
+  },
+  {
+   "department": "Commisionerate Municipal Administration",
+   "name": "Collection of Underground Drainage Charge",
+   "days": "",
+   "application_fee": "Upto 1000 1001 - 3000 3001 - 5000 5001 – 10000 10001 above",
+   "service_charge": "15 25 40 50 60",
+   "documents": []
+  },
+  {
+   "department": "Commisionerate Municipal Administration",
+   "name": "Collection of Water Charges",
+   "days": "",
+   "application_fee": "Upto 1000 1001 - 3000 3001 - 5000 5001 – 10000 10001 above",
+   "service_charge": "15 25 40 50 60",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of School Education",
+   "name": "Issuance of PSTM Certificate for Govt Schools",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Commisionerate of Transport",
+   "name": "eChallan Payment",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "5- upto 250 5% of fine amount above 250",
+   "documents": []
+  },
+  {
+   "department": "Directorate of Boilers",
+   "name": "Registration of Boiler under boilers act",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "200",
+   "documents": [
+    "Form No. II or Form No. XVII",
+    "Form No. III",
+    "Form No. IIIA",
+    "Form No. IIIB",
+    "Form No. IIIC",
+    "Form No. IV or IV A",
+    "Drawings",
+    "Other Documents"
+   ]
+  },
+  {
+   "department": "Directorate of Boilers",
+   "name": "Renewal of License under boilers act",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "200",
+   "documents": [
+    "Previous Licence copy Other Documents"
+   ]
+  },
+  {
+   "department": "Directorate of Boilers",
+   "name": "Application for Approval of Manufacturer/Erector of Boilers",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "200",
+   "documents": []
+  },
+  {
+   "department": "Directorate of Boilers",
+   "name": "Application for Renewal of Manufacturer/Erector of Boilers",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "200",
+   "documents": []
+  },
+  {
+   "department": "Directorate of Boilers",
+   "name": "Steam Test For Boilers",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "200",
+   "documents": []
+  },
+  {
+   "department": "Directorate of Fire & Rescue",
+   "name": "MSB Compliance Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Planning Permission NOC from Fire Department",
+    "Planning Permission from Competent Authority (Local Body, DTCP, CMDA, etc.)",
+    "Approved Plan from Competent Authority (Local Body, DTCP, CMDA, etc.)",
+    "Ownership Proof or Rental or Lease Agreement",
+    "ID Proof",
+    "Address Proof",
+    "Covering Letter"
+   ]
+  },
+  {
+   "department": "Directorate of Fire & Rescue",
+   "name": "NOC for MSB Planning Permission",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Proposed Building Plan (Certified by Approved Panel Engineer from the Local Body)",
+    "Proposed Fire Plan (Certified by Approved Panel Engineer from the Local Body)",
+    "Ownership Proof or Rental or Lease Agreement",
+    "ID Proof",
+    "Address Proof",
+    "Covering Letter"
+   ]
+  },
+  {
+   "department": "Directorate of Fire & Rescue",
+   "name": "NOC for Non - MSB Planning Permission",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Proposed Building Plan (Certified by Approved Panel Engineer from the Local Body)",
+    "Proposed Fire Plan (Certified by Approved Panel Engineer from the Local Body)",
+    "Ownership Proof or Rental or Lease Agreement",
+    "ID Proof",
+    "Address Proof",
+    "Covering Letter"
+   ]
+  },
+  {
+   "department": "Directorate of Fire & Rescue",
+   "name": "MSB Fire License Registration and Renewal",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Compliance Certification from Fire Department",
+    "Planning Permission from Competent Authority (Local Body, DTCP, CMDA, etc.)",
+    "Approved Plan from Competent Authority (Local Body, DTCP, CMDA, etc.)",
+    "Ownership Proof or Rental or Lease Agreement",
+    "ID Proof",
+    "Address Proof",
+    "Covering Letter"
+   ]
+  },
+  {
+   "department": "Directorate of Fire & Rescue",
+   "name": "Non - MSB Fire License Registration and Renewal",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Planning Permission from Competent Authority (Local Body, DTCP, CMDA, etc.)",
+    "Approved Plan from Competent Authority (Local Body, DTCP, CMDA, etc.)",
+    "Ownership Proof or Rental or Lease Agreement",
+    "ID Proof",
+    "Address Proof",
+    "Covering Letter"
+   ]
+  },
+  {
+   "department": "Directorate of Handlooms & Textiles",
+   "name": "Application for Scholarship Under Dr.MGR Handloom Weavers Welfare Trust",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant Photo",
+    "Bonafide Certificate",
+    "First page of Bank Passbook",
+    "Mark sheet",
+    "Member ID Card and Other Documents"
+   ]
+  },
+  {
+   "department": "Directorate of Handlooms & Textiles",
+   "name": "Application for Tamil Nadu Co-operative Handloom Weavers Savings and Security Scheme – Enrolment",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant Photo",
+    "First page of Bank Passbook",
+    "Other Document",
+    "Ration Card",
+    "Society Membership ID card",
+    "Voter ID"
+   ]
+  },
+  {
+   "department": "Directorate of Handlooms & Textiles",
+   "name": "Application for Tamil Nadu Co-operative Handloom Old Age Pension Scheme",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant Photo",
+    "First page of Bank Passbook",
+    "Member Passbook and Other Documents",
+    "Membership ID card",
+    "OAP Scheme Member Admission Order Copy",
+    "Ration Card",
+    "Voter ID"
+   ]
+  },
+  {
+   "department": "Directorate of Handlooms & Textiles",
+   "name": "Application for Tamil Nadu Co-operative Handloom Weavers Family Pension Scheme",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant Photo",
+    "Death Certificate of the Weaver",
+    "First page of Bank Passbook",
+    "Legal Heir Certificate",
+    "Member Passbook and Other Documents",
+    "Membership ID card",
+    "Ration Card",
+    "Voter ID",
+    "Family Pension Scheme Member Admission Order Copy",
+    "Death Certificate of Nominee"
+   ]
+  },
+  {
+   "department": "Directorate of Handlooms & Textiles",
+   "name": "Application for Life Insurance Schemes for Handlooms Weavers and Ancillary Workers - Enrolment",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant Photo",
+    "First page of the Bank Passbook",
+    "Proof of Weaver / Ancillary Worker",
+    "Ration Card",
+    "Voter ID",
+    "Member ID Card",
+    "Member Passbook and Other Documents"
+   ]
+  },
+  {
+   "department": "Directorate of Handlooms & Textiles",
+   "name": "Application for Enrolment Shiksha Sahayog Yojana Scheme under Mahatma Gandhi Bunkar Bima Yojana",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant Photo",
+    "Bonafide Certificate",
+    "ECS Mandate",
+    "First page of the Bank Passbook",
+    "Mark Sheet",
+    "Previous Installment Utilization Certificate",
+    "Ration Card",
+    "Voter ID Card",
+    "Member ID Card",
+    "Member Passbook and Other Documents",
+    "MGBBY Member Admission Order Copy"
+   ]
+  },
+  {
+   "department": "Directorate of Handlooms & Textiles",
+   "name": "Application for Tamil Nadu Co-operative Handlooms Weavers Savings and Security Scheme – Claim (Weaver)",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant Photo",
+    "First page of Bank Passbook",
+    "Member Passbook and other Documents",
+    "Membership ID card",
+    "Ration Card",
+    "Voter ID"
+   ]
+  },
+  {
+   "department": "Directorate of Handlooms & Textiles",
+   "name": "Application for Tamil Nadu Co-operative Handlooms Weavers Savings and Security Scheme – Claim (Nominee)",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant Photo",
+    "Death Certificate of the Weaver",
+    "First page of Bank Passbook",
+    "Legal Heir Certificate if Nominee is Death",
+    "Member Passbook and other Documents",
+    "Membership ID card",
+    "Ration Card",
+    "Voter ID"
+   ]
+  },
+  {
+   "department": "Directorate of Handlooms & Textiles",
+   "name": "Application for Life Insurance Schemes for Handlooms Weavers and Ancillary Workers – Claim (Disability)",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant Photo",
+    "Disability Certificate issued by appropriate Authority",
+    "ECS Mandate",
+    "FIR Copy",
+    "First page of the Bank Passbook",
+    "Police Investigation Report",
+    "Ration Card",
+    "Voter ID",
+    "LIC Annexure III",
+    "Member ID Card",
+    "Member Passbook and Other Document",
+    "MGBBY Member Admission Order Copy",
+    "Discharge Receipt"
+   ]
+  },
+  {
+   "department": "Directorate of Handlooms & Textiles",
+   "name": "Application for Life Insurance Schemes for Handlooms Weavers and Ancillary Workers – Claim (Death)",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Aadhaar Card",
+    "Applicant Photo",
+    "Death Certificate of Weaver",
+    "ECS Mandate",
+    "First Page of Bank Passbook",
+    "Legal Heir Certificate (If Nominee is Death)",
+    "LIC Annexure III",
+    "Member Passbook",
+    "Membership ID Card",
+    "MGBBY Member Admission Order Copy",
+    "Other Documents",
+    "Police Investigation Report (Mandatory for Accidental Death)",
+    "Post Mortem Report (Mandatory for Accidental Death)",
+    "Ration Card",
+    "Voter ID",
+    "Employer Statement",
+    "FIR Copy (Mandatory for Accidental Death)",
+    "Declaration Form",
+    "Discharge Receipt",
+    "Claim Form",
+    "Claimant's Statement"
+   ]
+  },
+  {
+   "department": "Directorate of Handlooms & Textiles",
+   "name": "Application for Scholarships under Dr.MGR Handloom Weavers Welfare Trust Renewal",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Bonafide Certificate"
+   ]
+  },
+  {
+   "department": "Directorate of Public Health",
+   "name": "CRS-Death Registration",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "100",
+   "documents": []
+  },
+  {
+   "department": "Directorate of Public Health",
+   "name": "Printing of Birth Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "100",
+   "documents": []
+  },
+  {
+   "department": "Directorate of Public Health",
+   "name": "Printing of Death Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "100",
+   "documents": []
+  },
+  {
+   "department": "Employment & Training",
+   "name": "Printing of registration ID",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Employment & Training",
+   "name": "Application for Renewal",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "15",
+   "documents": []
+  },
+  {
+   "department": "Employment & Training",
+   "name": "Application for profile updation",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": []
+  },
+  {
+   "department": "Employment & Training",
+   "name": "Application for Registration",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": []
+  },
+  {
+   "department": "Greater Chennai Corporation",
+   "name": "Printing of Birth Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "40",
+   "documents": []
+  },
+  {
+   "department": "Greater Chennai Corporation",
+   "name": "Printing of Death Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "40",
+   "documents": []
+  },
+  {
+   "department": "Greater Chennai Corporation",
+   "name": "Collection of property tax",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "40",
+   "documents": []
+  },
+  {
+   "department": "Greater Chennai Corporation",
+   "name": "Renewal of trade license",
+   "days": "",
+   "application_fee": "Upto 1000 1001 - 3000 3001 - 5000 5001 – 10000 10001 above",
+   "service_charge": "15 25 40 50 60",
+   "documents": []
+  },
+  {
+   "department": "Greater Chennai Corporation",
+   "name": "Collection of company tax",
+   "days": "",
+   "application_fee": "Upto 1000 1001 - 3000 3001 - 5000 5001 – 10000 10001 above",
+   "service_charge": "15 25 40 50 60",
+   "documents": []
+  },
+  {
+   "department": "Greater Chennai Corporation",
+   "name": "Collection of professional tax",
+   "days": "",
+   "application_fee": "Upto 1000 1001 - 3000 3001 - 5000 5001 – 10000 10001 above",
+   "service_charge": "15 25 40 50 60",
+   "documents": []
+  },
+  {
+   "department": "Inspectorate General of Registration",
+   "name": "Issuance of Encumbrance Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": []
+  },
+  {
+   "department": "Inspectorate General of Registration",
+   "name": "Issuance of Certified Copies",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": []
+  },
+  {
+   "department": "Inspectorate General of Registration",
+   "name": "EC Download",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "2",
+   "documents": []
+  },
+  {
+   "department": "Inspectorate General of Registration",
+   "name": "CC Download",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "2",
+   "documents": []
+  },
+  {
+   "department": "Integrated Financial and Human Resource Management System",
+   "name": "Generation of Challan with online payment",
+   "days": "",
+   "application_fee": "Upto 5000 5001 to 10000 10001 above",
+   "service_charge": "50 75 100",
+   "documents": []
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "e-Adangal Extract Download",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Community Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Any Address Proof",
+    "Community Certificate of Father or Community Certificate of Mother or Community Certificate of Siblings",
+    "Self-Declaration of Applicant",
+    "DNC Certificate"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Nativity Certificate",
+   "days": "07 Days",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Any Address Proof",
+    "Birth Certificate",
+    "School Education Certificate(or) Employment Details(or)other proof to prove continuous residence of 5 years",
+    "Self-Declaration of Applicant"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Income Certificate",
+   "days": "15 days",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Applicant Photo",
+    "Any Address Proof",
+    "TIN Number and the Trade",
+    "Details of Land Holdings",
+    "Details of houses owned ward wise",
+    "Family or Smart Card",
+    "Self-Declaration of Applicant",
+    "Salary Certificate(Latest Copy)",
+    "PAN card"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "First Graduate Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Any Address Proof",
+    "Applicant Transfer Certificate",
+    "Self-Declaration of Father",
+    "Self-Declaration of Mother",
+    "Father Transfer Certificate",
+    "Mother Transfer Certificate",
+    "Family or Smart Card",
+    "Self-Declaration of Applicant",
+    "Current Academic year Certificates"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Deserted Woman Certificate",
+   "days": "15 Days",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Proof of Residence",
+    "Proof of Marriage",
+    "Self-Declaration of Applicant",
+    "Proof of Desertion or FIR Details"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Agricultural Income Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Any Address Proof",
+    "Last One Year Adangal",
+    "Self-Declaration of Applicant",
+    "Chitta",
+    "Proof of Lease (NOC from the Landholder)",
+    "Other Documents"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Family Migration Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Any Address Proof",
+    "Self-Declaration of Applicant",
+    "Marriage Invitation or Marriage Certificate",
+    "Previous Residence Address Proof Document",
+    "Other Documents"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Unemployment Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Any Address Proof",
+    "Educational Qualification Proof",
+    "Transfer Certificate",
+    "Family Income Certificate",
+    "Self-Declaration of Applicant",
+    "Employment Card",
+    "Other Documents"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Widow Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Any Address Proof",
+    "Death Certificate of Husband",
+    "Marriage Registration certificate or any other documents to prove marriage",
+    "Self Declaration of Applicant",
+    "Other Documents"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Certificate for Loss of Educational Records due to disasters",
+   "days": "15 Days",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Supporting Documents",
+    "Photo",
+    "Residence Proof",
+    "Self-Declaration of Applicant",
+    "Damage Certificate Xerox Copy"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Inter Caste Marriage Certificate",
+   "days": "15 Days",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Combined Photo of Husband and Wife",
+    "Permanent Community Certificate of the Groom",
+    "Permanent Community Certificate of the Bride",
+    "Marriage Registration Certificate",
+    "Self-Declaration of Applicant",
+    "Any Address Proof"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Legal Heir Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Address of the deceased where he ordinarily resided before death (any one from the below document list)",
+    "Divorce Copy",
+    "Death Certificate of First Wife",
+    "Evidence for second marriage",
+    "Self-Declaration of the spouse indicating all other legal heirs (including Mother in law)",
+    "Marriage Registration Certificate or Passport or Voter ID or Aadhaar Cards or NPR data to establish relationship",
+    "Birth Certificate of all the children or T.C of all the children",
+    "Death Certificate of the deceased",
+    "Death Certificate of both the parents",
+    "Birth Certificate or Community Certificate or Passport or Aadhaar (all eligible heirs) or TC or NPR or Employee Service Board",
+    "Birth Certificate or TC or NPR or Employee Service Record or Community Certificate or Passport or Voter ID or Aadhaar of all eligible heirs",
+    "Guardianship order issued by Honble Civil court to prove relationship to the heirs",
+    "Self-declaration of the parents",
+    "Self-Declaration of Applicant",
+    "Document Proof for Legally Adoption"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Other Backward Classes (OBC) Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Supporting Documents",
+    "Photo",
+    "Any Address Proof",
+    "Proof of Income (Payslip, Income Certificate, etc)",
+    "Community Certificate",
+    "Income Tax Return",
+    "Self-Declaration of Applicant",
+    "Income Tax Return",
+    "Other Documents",
+    "Proof of Income (Payslip, Income Certificate, etc)"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Residence Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Current Address Proof",
+    "Self-Declaration of Applicant",
+    "Passport",
+    "Driving Licence",
+    "PAN Card",
+    "Passbooks with photograph issued by Bank/Post Office",
+    "Smart Card issued by RGI under NPR",
+    "Health Insurance Smart Card issued under the scheme of Ministry of Labour",
+    "Pension Document with Photograph",
+    "Service Identity Cards with Photograph issued to employees by Central/State Govt",
+    "Officials Identity cards issued to MPs/MLAs/MLCs",
+    "Authenticated Photo Voter Slip issued by the election machinery"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Small / Marginal Farmer Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Chitta",
+    "Self-Declaration of Applicant",
+    "Adangal",
+    "Encumbrance",
+    "Any Address Proof",
+    "Sale Deeds",
+    "Other Documents"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Solvency Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Solvency proof of the Applicant",
+    "Encumbrance Certificate",
+    "Latest Guideline Value Statement",
+    "Liability Amount Certificate",
+    "Mortgage Certificate",
+    "Property Tax",
+    "Challan Copy",
+    "Chitta or Patta",
+    "Self-Declaration of Applicant",
+    "Lease Agreement",
+    "Building Value",
+    "Other Documents"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "No Male Child Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Combined Photo of Parents",
+    "Residence Proof",
+    "Sterilization Certificate of Parents",
+    "Birth certificate of First Children",
+    "Birth certificate of Second Children",
+    "Birth certificate of Third Children",
+    "Birth certificate of Fourth Children",
+    "Birth certificate of Fifth Children",
+    "Birth certificate of Sixth Children",
+    "Birth certificate of Seventh Children",
+    "Birth certificate of Eighth Children",
+    "Birth certificate of Ninth Children",
+    "Birth certificate of Tenth Children",
+    "Family or Smart Card",
+    "Self-Declaration of Applicant",
+    "Other documents"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Unmarried Certificate",
+   "days": "15 Days",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Any Address Proof",
+    "Age Proof",
+    "Self-Declaration of Applicant",
+    "Other Documents"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Economically Weaker Sections(Income & Assets)",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Applicant Photo",
+    "Any Address Proof",
+    "TIN Number and the Trade",
+    "Details of Land Holdings",
+    "Details of houses owned ward wise",
+    "Smart or Ration Card",
+    "Self-Declaration of Applicant",
+    "Affidavit",
+    "Salary Certificate(Latest)",
+    "PAN card"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Issuance of Jain Religious Minority Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Applicant Photo",
+    "Address Proof (Aadhaar Card or Voter ID Card or Passport or Driving Licence or Bank Passbookor Pension Payment order)",
+    "Copy of Jain Religious Minority Certificate of Parents of the applicant",
+    "Jain Certificate obtained from an authorised signatory of a Jain Temple or Jain Sthanak or Jain Bhavan The Trusts or Societies should have been enrolled with District Collector",
+    "Religion of Father & Mother",
+    "Self Declaration of the Applicant"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Destitute Widow Certificate",
+   "days": "30 Days",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Applicant Photo",
+    "Smart or Ration Card",
+    "Death Certificate of husband",
+    "Legal Heir Certificate",
+    "Aadhar Card",
+    "Income Certificate",
+    "Self Declaration of the Applicant",
+    "Address proof"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Indira Gandhi National Old Age Pension Scheme (IGNOPS)",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Applicant Photo",
+    "Aadhaar Card",
+    "Aadhaar Consent Form",
+    "Smart or Ration Card or Any Address Proof",
+    "Self-declaration of Applicant",
+    "Any Identity Proof(Voter ID Card,Passport,PAN Card,Driving License)",
+    "Bank Passbook"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Destitute Widow Pension Scheme (DWPS)",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Applicant Photo",
+    "Aadhaar Card",
+    "Aadhaar Consent Form",
+    "Smart or Ration Card or Any Address Proof",
+    "Husband Death Certificate",
+    "Self-declaration of Applicant",
+    "Widow Certificate",
+    "Any Identity Proof(Voter ID Card,Passport,PAN Card,Driving License)",
+    "Bank Passbook"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Destitute Deserted Woman Pension Scheme (DDWPS)",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Applicant Photo",
+    "Aadhaar Card",
+    "Aadhaar Consent Form",
+    "Smart or Ration Card or Any Address Proof",
+    "Court order copy",
+    "Self-declaration of Applicant",
+    "Any Identity Proof(Voter ID Card,Passport,PAN Card,Driving License)",
+    "Bank Passbook"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Unmarried Women Pension Scheme (UWPS)",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Applicant Photo",
+    "Aadhaar Card",
+    "Aadhaar Consent Form",
+    "Smart or Ration Card or Any Address Proof",
+    "Self-declaration of Applicant",
+    "Bank Passbook",
+    "Any Identity Proof(Voter ID Card,Passport,PAN Card,Driving License)"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Chief Minister Uzhavar Pathukapu Thittam (CMUPT)",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Applicant Photo",
+    "Aadhaar Card",
+    "Aadhaar Consent Form",
+    "Smart or Ration Card or Any Address Proof",
+    "CMUPT Card",
+    "Self-declaration of Applicant",
+    "Bank Passbook",
+    "Any Identity Proof(Voter ID Card,Passport,PAN Card,Driving License)"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Differently Abled Pension Scheme (DAPS)",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Applicant Photo",
+    "Aadhar Card",
+    "Aadhaar Consent Form",
+    "Smart or Ration Card or Any Address Proof",
+    "National Disability ID Card",
+    "Self-declaration of Applicant",
+    "Any Identity Proof Voter ID Card, Passport, PAN Card, Driving License(Optional)",
+    "Bank Passbook"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Licence under Pawn Broker Act",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Residence Proof",
+    "Solvency Certificate of the Applicant",
+    "Shop Address Proof",
+    "Property Document Proof or Patta or Chitta",
+    "Previous Licence",
+    "Challan",
+    "Form A",
+    "Nominee character certificate",
+    "Nominee solvency proof",
+    "Nominee residence proof",
+    "Building Licence document",
+    "Building Blue Print",
+    "PAN Card",
+    "Self-Declaration of Applicant",
+    "Lease Agreement",
+    "IT Return document"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Money Lender's Licence",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Residence Proof",
+    "Solvency Certificate of the Applicant",
+    "Shop Address Proof",
+    "Property Document Proof or Patta or Chitta",
+    "Previous Licence",
+    "Challan",
+    "Form A",
+    "Building Licence document",
+    "Building Blue Print",
+    "PAN Card",
+    "Self-Declaration of Applicant",
+    "Lease Agreement",
+    "IT Return document"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Issuance of Public Building Licence",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "500",
+   "documents": [
+    "Copy of Building License",
+    "Building Stability Certificate",
+    "NOC from fire and Rescue Department",
+    "Sanitary Certificate from Local Body",
+    "Building Plan as aaproved by Competent Authority",
+    "Ownership Deed",
+    "Legal Document for Lease",
+    "Legal Document for Mortage in Possession",
+    "Legal Document for Auhtority Signatory",
+    "Self-Declaration of Applicant",
+    "Challan Copy",
+    "Address Proof",
+    "Other Documents"
+   ]
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "Temporary Crackers Licence",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "500",
+   "documents": [
+    "Applicant Photo",
+    "Proof of Address",
+    "Identity Proof (PAN Card or Aadhaar Card or EPIC Card or Driving Licence or Passport, etc.)",
+    "Fee Challan Copy",
+    "Registered Lease Document",
+    "Rental Agreement",
+    "NOC from Concern Department",
+    "Legal title documents(Patta or Title Deed etc.)",
+    "Local body receipt",
+    "Self Declaration",
+    "Site Map (A4 size) or Buliding Plan Approval",
+    "Any other supporting documents (if any)",
+    "Application form details"
+   ]
+  },
+  {
+   "department": "Tamil Nadu Civil Supplies Corporation",
+   "name": "Farmer Registration Form",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "20",
+   "documents": []
+  },
+  {
+   "department": "TN Electrical Inspectorate",
+   "name": "Issuance of Drawing Approval",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "300",
+   "documents": []
+  },
+  {
+   "department": "TN Electrical Inspectorate",
+   "name": "Issuance of Safety Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "300",
+   "documents": []
+  },
+  {
+   "department": "TNHUD",
+   "name": "Application for Registration of Tenancy Agreement",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "100",
+   "documents": []
+  },
+  {
+   "department": "Public Works Department",
+   "name": "User Registration",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "0",
+   "documents": []
+  },
+  {
+   "department": "Public Works Department",
+   "name": "Online Sand Booking",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "100",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Registration",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Renewal",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Updation",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board Accident Death at worksite",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board-Compensation for accidental death and disability",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board-Disability Pension",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board-Education Assistance for 10th /12th Standard pass",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board-Educational Assistance for girl children studying 10th / 11th / 12th",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board-Educational Assistance for Higher Education",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board-Educational Assistance for studying in 6th/7th/8th/9th",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board-Family pension",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board-Funeral Expenses / Natural Death",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board-Marriage Assistance",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board-Maternity / Miscarriage / Termination of Pregnancy",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board-Pension",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Construction Board-Reimbursement of purchase of spectacles",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Manual Board-Compensation for accidental death and disability",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Manual Board-Disability Pension",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Manual Board-Education Assistance for 10th /12th Standard pass",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Manual Board-Educational Assistance for girl children studying 10th / 11th / 12th",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Manual Board-Educational Assistance for Higher Education",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Manual Board-Educational Assistance for studying in 6th/7th/8th/9th",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Manual Board-Funeral Expenses / Natural Death",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Manual Board-Marriage Assistance",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Manual Board-Maternity / Miscarriage / Termination of Pregnancy",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Manual Board-Pension",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Manual Board-Reimbursement of purchase of spectacles",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Driver Board-Compensation for accidental death and disability",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Driver Board-Disability Pension",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Driver Board-Education Assistance for 10th /12th Standard pass",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Driver Board-Educational Assistance for girl children studying 10th / 11th / 12th",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Driver Board-Educational Assistance for Higher Education",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Driver Board-Educational Assistance for studying in 6th/7th/8th/9th",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Driver Board-Funeral Expenses / Natural Death",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Driver Board-Marriage Assistance",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Driver Board-Maternity / Miscarriage / Termination of Pregnancy",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Driver Board-Pension",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application-Driver Board-Reimbursement of purchase of spectacles",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application - Return",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "ID Card Download",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application - Amendment",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Claim Application - Transfer",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Housing Scheme",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Unorganised Workers Welfare Board",
+   "name": "Live certificate for Pensioners",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "TANGEDCO",
+   "name": "Electricity Bill Payment",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "30",
+   "documents": []
+  },
+  {
+   "department": "TANGEDCO",
+   "name": "Registration of New LT Connection",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "30",
+   "documents": []
+  },
+  {
+   "department": "TANGEDCO",
+   "name": "Payment of New LT connection",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "30",
+   "documents": []
+  },
+  {
+   "department": "TNEGA",
+   "name": "PDS - Aadhaar enrollement",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "30",
+   "documents": []
+  },
+  {
+   "department": "Treasuries And Accounts",
+   "name": "Jeevan Pramaan – Digital Life Certificate Generation",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": []
+  },
+  {
+   "department": "WAQF Board",
+   "name": "Ulema Pension Scheme",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "\"1. Age proof (Doctor Certificate from authorised government doctor, Not below the rank of Assistant Civil Surgeon or Birth Certificate or Other Age Proof)",
+    "Photo of Applicant",
+    "Service Certificate",
+    "National Disability ID Card(In case of Physically challenged)",
+    "Aadhaar Card Copy"
+   ]
+  },
+  {
+   "department": "Water Resource Department",
+   "name": "No objection certificate to extract ground water",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "300",
+   "documents": [
+    "Attested copy (Notary public) of registered land ownership document in the name of Applicant or registered lease agreement for a minimum period of 5 years in the name Of applicant",
+    "FMB Sketch (for well and industry locations)",
+    "Patta copy",
+    "Latest Encumbrance Certificate (EC) for last 3 years minimum or more",
+    "Annexure I - Items (1) to (4) obtained from the concerned Revenue Inspector (RI)",
+    "Annexure II - Obtained from concerned Panchayat President or Municipal or Corporation Commissioner",
+    "Annexure III - Certificate of Assurance or Undertaking letter duly signed by the applicant",
+    "Undertaking (Rs.20 stamp paper) of the applicant regarding the pumping test for issuing NOC",
+    "Indemnity Bond (Rs.100 stamp paper) duly attested by Notary Public",
+    "Details of Required Quantity of Ground Water",
+    "Not to scale topo sketch showing the location of the applicant wells and the industry, surrounding wells with the spacing",
+    "Land-use Certificate or Undertaking for conversion of land in Ayacut or Residential area",
+    "Copy of EB card with tariff paid details (Commercial connection)"
+   ]
+  },
+  {
+   "department": "Differently Abled",
+   "name": "Marriage Assistance",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Spouse Aadhar Card",
+    "Family Ration Card",
+    "Aadhaar Card or Proof of Address",
+    "Bank Passbook Front Page",
+    "SSLC Certificate",
+    "UDID/State ID card",
+    "Degree or Diploma Certificate (Only for Diploma / Degree Holder)",
+    "Marriage Invitation",
+    "Marriage Registration Certificate Xerox",
+    "Photo taken during marriage",
+    "Spouse Photo Card",
+    "N.O.C from the Social Welfare Department",
+    "Marriage certificate for both husband and wife from (V.A.O) Village administrative officer"
+   ]
+  },
+  {
+   "department": "Differently Abled",
+   "name": "Maintance Allownces",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Aadhaar Card",
+    "Any ID Proof of Parents/Guardian",
+    "Bank Pass Book ( Front Page)",
+    "Family Card(Ration Card)",
+    "Differently Abled Certificate / National Identity Card for Differently Abled",
+    "Photo of Applicant",
+    "Photo of the Parent / Guardian",
+    "UDID",
+    "Others"
+   ]
+  },
+  {
+   "department": "Differently Abled",
+   "name": "Loan Asistance",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Aadhar Card / Proof of Address",
+    "Differently Abled Certificate",
+    "First page of bank pass book",
+    "Photo of Applicant",
+    "UDID/State ID card",
+    "Family Ration Card"
+   ]
+  },
+  {
+   "department": "Differently Abled",
+   "name": "Educational Training",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "National ID card",
+    "Family Ration Card (Front & back side)",
+    "Adhaar Card Copy",
+    "Unique Disability ID Card",
+    "If Vocational training, Previous Education Qualification Certificate",
+    "Doctor certificate for Percentage of Disability",
+    "Community Certificate",
+    "Birth Certificate",
+    "Applicant Photo"
+   ]
+  },
+  {
+   "department": "Differently Abled",
+   "name": "Special Education",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "National ID card",
+    "Family Ration Card (Front & back side)/Adhaar Card Copy",
+    "Adhaar Card Copy",
+    "Unique Disability ID Card (UDID) 15 days",
+    "Doctor certificate for Percentage of Disability",
+    "Community Certificate",
+    "Birth Certificate",
+    "Applicant Photo",
+    "If Vocational training, Previous Education Qualification Certificate"
+   ]
+  },
+  {
+   "department": "Differently Abled",
+   "name": "Application For Assistive Devices",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Applicant Photo",
+    "National ID card",
+    "Family Ration Card (Front & back side)",
+    "Adhaar Card Copy",
+    "Unique Disability ID Card (UDID)",
+    "Tailoring Course Completion Certificate",
+    "Doctor certificate for Percentage of Disability"
+   ]
+  },
+  {
+   "department": "Differently Abled",
+   "name": "Application For Scholarship",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "10",
+   "documents": [
+    "Applicant Photo",
+    "National ID card",
+    "Family Ration Card (Front & back side)",
+    "Adhaar Card Copy",
+    "Unique Disability ID Card (UDID)",
+    "Statement of marks of previous year Annual Examination",
+    "Bank Pass Book",
+    "Certificate from currently studying institution",
+    "Doctor certificate for Percentage of Disability"
+   ]
+  },
+  {
+   "department": "Chennai Metro Water Supply & Sewerage Board",
+   "name": "Payment of water tax & charges",
+   "days": "",
+   "application_fee": "Upto 100 100 – 1000 1001 - 3000 3001 - 5000 5001 – 10000 10001 and above",
+   "service_charge": "5 15 25 40 50 60",
+   "documents": []
+  },
+  {
+   "department": "Employment and Training",
+   "name": "EMP - 502 Printing of Registration ID",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Employment and Training",
+   "name": "EMP - 504 Application for Renewal",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Backward classes and Most Backward Classes Welfare department",
+   "name": "BCM - 202 Distribution of Iron Box",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Backward classes and Most Backward Classes Welfare department",
+   "name": "BCM-203 Distribution of Sewing Machine",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of Transport",
+   "name": "COT-602 Filing of Application For Learning Licence",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of Transport",
+   "name": "COT-604 Verify Payment Status",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of Survey & Settlement",
+   "name": "CSS-701 Patta Appeal",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Department of Government Examination",
+   "name": "DEG-101 Migration certificate",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Department of Government Examination",
+   "name": "DEG-102 Duplicate certificate",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Department of Government Examination",
+   "name": "DEG-103 Certified copy of mark list",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of School Education",
+   "name": "DSE-103 Issuance of PSTM SCERT DIET",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of School Education",
+   "name": "DSE-111 Evaluation of D.EL.Ed of Other States Karnataka and Kerala and Andhra",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of School Education",
+   "name": "DSE-112 Duplicate TC and Triplicate TC",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of School Education",
+   "name": "DSE-116 Issuance of Duplicate Certificates for TET Paper I and Paper II",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of School Education",
+   "name": "DSE-117 Genuiness of Sports Certificate",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of School Education",
+   "name": "DSE-119 Conduct Certificate",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of School Education",
+   "name": "DSE-120 Form 4 Application",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of School Education",
+   "name": "DSE-201 NOC for Schools",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of School Education",
+   "name": "DSE-202 APPLICATION FOR PERMISSION TO ESTABLISH A SELF FINANACING PRIVATE SCHOOL",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Commissionerate of School Education",
+   "name": "DSE-203 Genuineness of Mark certificates",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Treasuries And Accounts",
+   "name": "IFH-502 Pensioners Annual Mustering",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Kalaignar Magalir Urimai Thittam Scheme",
+   "name": "KMU - 103 KMUT Check Status",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Labour Welfare Board",
+   "name": "LWB-101 Pensioners – Life Certificate",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Minority Welfare",
+   "name": "MWL-101 Christian Womens Aid Society",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Minority Welfare",
+   "name": "MWL-102 Financial Assistance to Jerusalem Pilgrimage",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Minority Welfare",
+   "name": "MWL-103 Muslim Women Aid Society",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Minority Welfare",
+   "name": "MWL-104 Financial Assistance for Repair/Renovation of the church",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "REV-126 Community Certificate for Converted BC Muslim",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Online Community Certificate already obtained(Father or Mother or Siblings)",
+    "Certificate issued by some designated authority",
+    "Any Address Proof",
+    "Conversion Proof Document",
+    "Self-Declaration of Applicant"
+   ]
+  },
+  {
+   "department": "Social Welfare",
+   "name": "SWL-101 Application for Sathiyavanimuthu Ammaiyar Ninaivu free supply of sewing machine",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Social Welfare",
+   "name": "SWL-102 Chief Ministers Girl Child Protection Scheme - I",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Social Welfare",
+   "name": "SWL-103 Chief Ministers Girl Child Protection Scheme - II",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Social Welfare",
+   "name": "SWL-104 Annai Terasa Ammaiyar Ninaivu Orphan Girl Marriage Scheme",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Social Welfare",
+   "name": "SWL-105 Dharmambal Ammaiyar Ninaivu Widow Re-Marriage Assistance scheme",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Social Welfare",
+   "name": "SWL-106 Dr.Muthulakshmi Reddy Ninaivu Inter caste Marriage Assistance Scheme",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Social Welfare",
+   "name": "SWL-107 EVR Maniammaiyar Ninaivu Widow Daughter Marriage Assistance Scheme",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Electrical Inspectorate",
+   "name": "TEI-403 User Registration",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Electrical Inspectorate",
+   "name": "TEI-404 Apply Lift Erection Permission (Form A)",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Electrical Inspectorate",
+   "name": "TEI-405 View Lift Erection Permission Status (Form B)",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Electrical Inspectorate",
+   "name": "TEI-406 Lift Erection Completion Report Form (C) & (D) & (E) - Form D",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Electrical Inspectorate",
+   "name": "TEI-407 Lift Erection Completion Report Form (C) & (D) & (E) - Form E",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Electrical Inspectorate",
+   "name": "TEI-408 Lift Erection Completion Report Form (C) & (D) & (E) - Form C",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Electrical Inspectorate",
+   "name": "TEI-409 Lift Intimate Completion",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Electrical Inspectorate",
+   "name": "TEI-410 Lift Licence Status (Form F)",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Electrical Inspectorate",
+   "name": "TEI-411 Lift Licence Renewal (Form G)",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Electrical Inspectorate",
+   "name": "TEI-412 Payment Details Updation",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Fishermen Welfare Board",
+   "name": "TFW-201 Fishermen Enrollment",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Fishermen Welfare Board",
+   "name": "TFW-202 Education Assistance",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Fishermen Welfare Board",
+   "name": "TFW-203 Marriage Assistance",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Fishermen Welfare Board",
+   "name": "TFW-204 Pregnancy Assistance",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Fishermen Welfare Board",
+   "name": "TFW-205 Natural Death Assistance",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Fishermen Welfare Board",
+   "name": "TFW-206 Funeral Assistance",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Fishermen Welfare Board",
+   "name": "TFW-207 Accident Death Assistance",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Fishermen Welfare Board",
+   "name": "TFW-208 Disability Assistance",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Fishermen Welfare Board",
+   "name": "TFW-209 Missing while Fishing Assistance",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Fishermen Welfare Board",
+   "name": "TFW-210 Death while Fishing Assistance",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Housing and Urban Development",
+   "name": "THB-401 Application for Registration of Tenancy Agreement",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "TN State Transport Undertakings(STU’s)",
+   "name": "TNS-103 Pensioners–Life Certificate",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu State Transport Corporation (TNSTC)",
+   "name": "TNS-401 Application of Bus Pass for Differently abled Person/Mentally Retared/Locomotor Disorder/Vision Persons",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu State Transport Corporation (TNSTC)",
+   "name": "TNS-402 Application of Bus Pass for Freedom Fighter, Tamil Ariynargar, Tamil Award Winner",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "TN Transport",
+   "name": "TPD-601 eChallan Payment",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "TN Transport",
+   "name": "TPD-601 eChallan Payment",
+   "days": "",
+   "application_fee": "NA",
+   "service_charge": "NA",
+   "documents": []
+  },
+  {
+   "department": "Revenue Administration",
+   "name": "REV-112 First Graduate Certificate for Employment",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "60",
+   "documents": [
+    "Photo",
+    "Any Address Proof",
+    "Applicant Transfer Certificate",
+    "Father Transfer Certificate",
+    "Mother Transfer Certificate",
+    "Self Declaration of Applicant",
+    "Family Card",
+    "Self Declaration of father",
+    "Self Declaration of Mother",
+    "Educational Certificate of the applicant",
+    "First Graduate certificate on scholarship",
+    "Others"
+   ]
+  },
+  {
+   "department": "Econtractors Registration for ALL",
+   "name": "FIN -101 Application for CMWSSB eContractor",
+   "days": "",
+   "application_fee": "Based on class of Service",
+   "service_charge": "500",
+   "documents": []
+  },
+  {
+   "department": "Econtractors Registration for ALL",
+   "name": "FIN -102 Application for PWD eContractor",
+   "days": "",
+   "application_fee": "Based on class of Service",
+   "service_charge": "500",
+   "documents": []
+  },
+  {
+   "department": "Econtractors Registration for ALL",
+   "name": "FIN -103 Application for TWAD eContractor",
+   "days": "",
+   "application_fee": "Based on class of Service",
+   "service_charge": "500",
+   "documents": []
+  },
+  {
+   "department": "Econtractors Registration for ALL",
+   "name": "FIN -104 Application for Highways eContractor",
+   "days": "",
+   "application_fee": "Based on class of Service",
+   "service_charge": "500",
+   "documents": []
+  },
+  {
+   "department": "Econtractors Registration for ALL",
+   "name": "FIN -106 Application for GCC eContractor",
+   "days": "",
+   "application_fee": "Based on class of Service",
+   "service_charge": "500",
+   "documents": []
+  },
+  {
+   "department": "Econtractors Registration for ALL",
+   "name": "FIN-107 Application for WRD eContractor",
+   "days": "",
+   "application_fee": "Based on class of Service",
+   "service_charge": "500",
+   "documents": []
+  },
+  {
+   "department": "Econtractors Registration for ALL",
+   "name": "FIN-108 Application for RD eContractor",
+   "days": "",
+   "application_fee": "Based on class of Service",
+   "service_charge": "500",
+   "documents": []
+  },
+  {
+   "department": "Econtractors Registration for ALL",
+   "name": "FIN-109 Application for DMA eContractor",
+   "days": "",
+   "application_fee": "Based on class of Service",
+   "service_charge": "500",
+   "documents": []
+  },
+  {
+   "department": "Tamil Nadu Public Works Department",
+   "name": "PWD-403 Empanelment of Engineers under TN Public Buildings Licensing Rules",
+   "days": "",
+   "application_fee": "500",
+   "service_charge": "200",
+   "documents": [
+    "Aadhaar Card",
+    "Diploma/ Degree/ PG/Ph.D Certificate",
+    "Experience Certificate",
+    "Professional Certifications",
+    "Empanelment Certificate (if already empanelled in the districts)"
+   ]
+  },
+  {
+   "department": "Directorate of Fire & Rescue",
+   "name": "DFR-001 Fire Service for Category C",
+   "days": "",
+   "application_fee": "500",
+   "service_charge": "200",
+   "documents": [
+    "PAN",
+    "Ownership document/ Patta with QR/ Rental or Lease agreement",
+    "Building plan",
+    "Self-certified fire safety protocol (Download and fill the Protocol Template and upload in the portal in pdf format)",
+    "Public buildings license",
+    "Signature of the Owner/Manager (in Jpeg format)",
+    "Proof of Maintenance of Fire Equipment (Document related to the regular maintenance of the fire equipment in the premised)"
+   ]
+  },
+  {
+   "department": "Department of Social Welfare and Women Empowerment",
+   "name": "SWE-201 License for Working Women’s Hostel",
+   "days": "",
+   "application_fee": "1000",
+   "service_charge": "200",
+   "documents": [
+    "PAN",
+    "Public Buildings License",
+    "Fire Safety Document",
+    "Sanitation Certificate",
+    "Ownership or Rental / Lease Agreements",
+    "Self-Attested security protocol",
+    "Self- attested kitchen / food protocol",
+    "Annual report (Every Year)"
+   ]
+  },
+  {
+   "department": "Department of Municipal Administration and Water Supply",
+   "name": "MAW-402 Public Buildings License",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "500",
+   "documents": [
+    "PAN",
+    "Ownership Deed/ Rental or Lease Agreement",
+    "Form B (Structural Soundness Certificate) issued by empanelled structural engineer."
+   ]
+  },
+  {
+   "department": "Department of Social Welfare and Women Empowerment",
+   "name": "SWE-203 License for Homes for Women",
+   "days": "",
+   "application_fee": "3000",
+   "service_charge": "200",
+   "documents": [
+    "PAN",
+    "Property Ownership Document / Rental/Lease Agreement",
+    "Public Building License",
+    "Fire Safety Document",
+    "Sanitation Certificate",
+    "Self-attested Security Protocol",
+    "Self-attested Kitchen Protocol",
+    "Annual Report (Every Year)"
+   ]
+  },
+  {
+   "department": "Department of Social Welfare and Women Empowerment",
+   "name": "SWE-202 Registration of Old Age Homes",
+   "days": "",
+   "application_fee": "3000",
+   "service_charge": "200",
+   "documents": [
+    "PAN",
+    "Public Building License",
+    "Fire Safety Document",
+    "Sanitation Certificate",
+    "Ownership or Rental / Lease Agreements",
+    "Self-attested Security Protocol",
+    "Self-Attested Health protocol",
+    "Self- attested kitchen / food protocol",
+    "Annual Report (Every Year)"
+   ]
+  },
+  {
+   "department": "Directorate of Public Health and Preventive Medicine",
+   "name": "DPH-403 Sanitation Certificate",
+   "days": "",
+   "application_fee": "500",
+   "service_charge": "200",
+   "documents": [
+    "PAN",
+    "Signature of owner/manager",
+    "Self attested Sanitation Protocol being followed on the premises"
+   ]
+  },
+  {
+   "department": "Department of Municipal Administration and Water Supply",
+   "name": "MAW-401 Structural Soundness Certificate",
+   "days": "",
+   "application_fee": "0",
+   "service_charge": "200",
+   "documents": [
+    "Inspection Report of the Building by the engineer",
+    "Signature of engineer",
+    "Any other supporting documents related to the structural soundness of the building"
+   ]
+  }
+ ],
+ "sources": {
+  "https://apply1.tndge.org/en/services": "text:8b939ae7f739a1e7fa72",
+  "https://apply1.tndge.org/online-public-service": "text:56dc151bae27e1d2c5c5",
+  "https://employmentexchange.tn.gov.in/": "text:9d2df25d651e0092f0df",
+  "https://eshram.gov.in/faqs": "text:e12bd7564dd8a89392b2",
+  "https://tinpan.proteantech.in/downloads/pan/Additional-Documents.pdf": "file:b9629ff262559302d1ee",
+  "https://tinpan.proteantech.in/services/pan/documents-form_93-form_94.html": "text:fe0ea682391f4f6290e0",
+  "https://tnpsc.gov.in/Document/english/Group%20IV%20Addendum%2011C.pdf": "file:23f45220e1beda04a310",
+  "https://tnpsc.gov.in/document/english/group_english.pdf": "file:ff1c5b5e73ef1b6e0c9e",
+  "https://udyamregistration.gov.in/": "text:7f6a32093b5aa7b67f3c",
+  "https://voters.eci.gov.in/formspdf/Form_6_English.pdf": "file:032f383d5849d0fa361c",
+  "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-101_CommunityCertificate.pdf": "file:b2ab6bcf27b6eaa175e1",
+  "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-102_NativityCertificate.pdf": "file:e56ca34bf4beef19eb9f",
+  "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-103_IncomeCertificate.pdf": "file:ccc97d75532fffc0203a",
+  "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-104_FirstGraduateCertificate.pdf": "file:e551e3f90c8830e26bdf",
+  "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-106_AgriculturalIncomeCertificate.pdf": "file:1d7e71b6fad04ea5b15a",
+  "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-114_LegalHeirCertificate.pdf": "file:ed552ee0e456ceef782c",
+  "https://www.tnesevai.tn.gov.in/Pages/PPT/EMP_503_Application_For_Registration.pdf": "file:1856923a901dbed9aa85",
+  "https://www.tnesevai.tn.gov.in/Pages/PPT/User%20Manual(CSCOperator)_REV-201%20Indira%20Gandhi%20National%20Old%20Age%20Pension%20Scheme%20(IGNOPS).pdf": "file:8385e4da28919d7d98da",
+  "https://www.tnesevai.tn.gov.in/Pages/PPT/User%20Manual(CSCOperator)_REV-202%20Destitute%20Widow%20Pension%20Scheme%20(DWPS).pdf": "file:e2fdf1c481cd56366f59",
+  "https://www.tnesevai.tn.gov.in/Pages/PPT/User%20Manual(CSCOperator)_REV-203%20Destitute%20Deserted%20Woman%20Pension%20Scheme%20(DDWPS).pdf": "file:e9087b6fc5bc58e7a353",
+  "https://www.tnesevai.tn.gov.in/Pages/PPT/User%20Manual(CSCOperator)_REV-204%20Unmarried%20Women%20Pension%20Scheme%20(UWPS).pdf": "file:ee1f8d7bd61203bc1a75",
+  "https://www.tnesevai.tn.gov.in/Pages/PPT/User%20Manual(CSCOperator)_REV-206%20Differently%20Abled%20Pension%20Scheme%20(DAPS).pdf": "file:2a8cc7046bad9ec4de7d",
+  "https://www.tnpsc.gov.in/web/examdashboard/index.aspx?notid=7a880763-80dc-4c3a-bbbe-81b6a3a75a87": "text:666e6a88e90e77daacb3"
+ }
+}

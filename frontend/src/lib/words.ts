@@ -50,10 +50,22 @@ export const QUALITY: Record<string, Text> = {
 
 export const NOTE: Record<string, Text> = {
   cropped: t("Cropped to the required shape.", "தேவையான வடிவில் வெட்டப்பட்டது."),
+  straightened: t(
+    "Page edges found and straightened.",
+    "பக்கத்தின் ஓரங்கள் கண்டறியப்பட்டு நேராக்கப்பட்டது.",
+  ),
+  brightened: t(
+    "Shadows removed and page brightened.",
+    "நிழல் நீக்கப்பட்டு வெளிச்சம் கூட்டப்பட்டது.",
+  ),
   compressed: t("Made smaller to fit the limit.", "வரம்பிற்குள் சுருக்கப்பட்டது."),
   converted: t(
     "Saved as JPEG. Hidden photo data removed.",
     "JPEG ஆகச் சேமிக்கப்பட்டது. மறைந்த படத் தரவு நீக்கப்பட்டது.",
+  ),
+  tight: t(
+    "This limit is very small for a full page. Check that the text is readable.",
+    "முழுப் பக்கத்திற்கு இந்த வரம்பு மிகக் குறைவு. எழுத்து தெளிவாக உள்ளதா எனப் பார்க்கவும்.",
   ),
   unchanged: t("Original PDF, unchanged.", "மூல PDF, மாற்றமில்லை."),
   joined: t("Pages joined into one PDF.", "பக்கங்கள் ஒரே PDF ஆக இணைக்கப்பட்டன."),
@@ -77,8 +89,12 @@ export const NOTE: Record<string, Text> = {
 
 export const ERROR: Record<string, Text> = {
   type: t(
-    "Use a JPG, PNG or PDF file. Convert other formats first.",
-    "JPG, PNG அல்லது PDF கோப்பைப் பயன்படுத்தவும்.",
+    "Use a photo (JPG, PNG, WebP) or a PDF file.",
+    "போட்டோ (JPG, PNG, WebP) அல்லது PDF கோப்பைப் பயன்படுத்தவும்.",
+  ),
+  heic: t(
+    "This is an iPhone HEIC photo, which browsers cannot open. Send it again as JPG.",
+    "இது iPhone HEIC படம்; உலாவியால் திறக்க முடியாது. JPG ஆக மீண்டும் அனுப்பவும்.",
   ),
   size: t(
     "The file is empty or larger than 25 MB.",

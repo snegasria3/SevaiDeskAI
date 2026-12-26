@@ -1,11 +1,11 @@
-import { ArrowRight, Mic, Square, X } from "lucide-react";
+import { ArrowUp, LoaderCircle, Mic, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, setAccessCode } from "../lib/api";
 import { errorCode, useWorkspace } from "../lib/workspace";
 import { ERROR } from "../lib/words";
 import { toWav } from "../lib/wav";
 
-/** Microphone button. Nothing is recorded until it is pressed, and the text can be edited. */
+/** Microphone button. Nothing is recorded until it is pressed. */
 export function MicButton({
   onText,
   onError,
@@ -13,7 +13,7 @@ export function MicButton({
   onText: (t: string) => void;
   onError: (code: string) => void;
 }) {
-  const { L, lang, ai } = useWorkspace();
+  const { L, ai, hush } = useWorkspace();
   const [state, setState] = useState<"idle" | "recording" | "sending">("idle");
   const recorder = useRef<MediaRecorder | null>(null);
   const keep = useRef(true);
@@ -29,6 +29,7 @@ export function MicButton({
   if (ai !== "live" || !("MediaRecorder" in window)) return null;
 
   async function start() {
+    hush();
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -53,7 +54,6 @@ export function MicButton({
       try {
         const text = await api.transcribe(
           await toWav(new Blob(chunks, { type: r.mimeType })),
-          lang,
         );
         if (!alive.current) return;
         if (text) onText(text);
@@ -71,6 +71,13 @@ export function MicButton({
   if (state === "recording")
     return (
       <span className="row tight" role="status">
+        <span className="wave" aria-hidden>
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
         <button
           type="button"
           className="btn recording"
@@ -95,7 +102,7 @@ export function MicButton({
   return (
     <button
       type="button"
-      className="btn icon"
+      className="btn icon mic"
       disabled={state === "sending"}
       aria-label={
         state === "sending" ? L("Listening", "கேட்கிறது") : L("Speak", "பேசவும்")
@@ -103,7 +110,11 @@ export function MicButton({
       title={L("Speak in Tamil or English", "தமிழ் அல்லது ஆங்கிலத்தில் பேசவும்")}
       onClick={() => void start()}
     >
-      <Mic aria-hidden size={20} />
+      {state === "sending" ? (
+        <LoaderCircle aria-hidden size={20} className="spin" />
+      ) : (
+        <Mic aria-hidden size={20} />
+      )}
     </button>
   );
 }
@@ -148,13 +159,15 @@ export function AskBox({
         <MicButton
           onText={(t) => {
             setError(null);
-            setText(t);
+            // Speech goes straight in, like a conversation. While a reply is on its way it waits here.
+            if (busy) setText(t);
+            else onSubmit(t);
           }}
           onError={setError}
         />
         <button className="btn main" disabled={busy || !text.trim()}>
           <span>{submit}</span>
-          <ArrowRight aria-hidden size={18} />
+          <ArrowUp aria-hidden size={18} />
         </button>
       </div>
       {error && (
