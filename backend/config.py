@@ -1,0 +1,35 @@
+import os
+from pathlib import Path
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=ROOT / ".env", env_file_encoding="utf-8", extra="ignore", hide_input_in_errors=True
+    )
+
+    sarvam_api_key: SecretStr = SecretStr("")
+    # Anyone outside this computer must type this code before live AI is used.
+    demo_access_code: SecretStr = SecretStr("")
+    # Estimated rupees this server may spend before AI switches itself off.
+    ai_budget_inr: float = Field(default=10, ge=0, le=200)
+    usage_file: Path | None = None
+    chat_model: str = "sarvam-105b"
+    stt_model: str = "saaras:v4"
+    tts_model: str = "bulbul:v4-flash"
+    tts_speaker_ta: str = "vijay_ta_narration"
+    tts_speaker_en: str = "ishita_en_customer"
+
+    @property
+    def hosted(self) -> bool:
+        return bool(os.environ.get("VERCEL"))
+
+    @property
+    def ledger_path(self) -> Path:
+        if self.usage_file:
+            return self.usage_file
+        return Path("/tmp/usage.jsonl") if self.hosted else ROOT / "data" / "usage.jsonl"

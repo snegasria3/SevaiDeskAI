@@ -1,0 +1,32 @@
+{
+ "id": "neet",
+ "category": "education",
+ "label_en": "NEET UG",
+ "label_ta": "நீட் தேர்வு",
+ "aliases": [
+  "neet",
+  "நீட்"
+ ],
+ "official_code": null,
+ "priority": "P1",
+ "authority": "National Testing Agency",
+ "official_url": "https://neet.nta.nic.in/",
+ "link_checked": true,
+ "version": "Not researched",
+ "coverage": "directory_only",
+ "window_status": "unknown",
+ "opens_at": null,
+ "closes_at": null,
+ "last_checked": "2026-12-26",
+ "sources": [],
+ "questions": [],
+ "requirements": [],
+ "summary_en": "",
+ "summary_ta": "",
+ "open_issues": [
+  "We have not verified the documents for this service. Check the official site."
+ ],
+ "open_issues_ta": [
+  "இந்தச் சேவைக்கான ஆவணங்களை நாங்கள் சரிபார்க்கவில்லை. அதிகாரப்பூர்வ தளத்தைப் பார்க்கவும்."
+ ]
+}

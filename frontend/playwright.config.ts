@@ -1,39 +1,38 @@
 import { defineConfig } from "@playwright/test";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-const baseURL = "http://127.0.0.1:8173";
-// A throwaway vault and a made-up operator that exist only for these tests.
-const vault = join(tmpdir(), "sevaidesk-e2e-" + Date.now());
+
+const url = process.env.E2E_URL;
+const python =
+  process.platform === "win32"
+    ? ".venv\\Scripts\\python.exe"
+    : ".venv/bin/python";
+
+// The test server has no provider key, so these tests can never spend credits.
 export default defineConfig({
-  testDir: "./tests",
-  testMatch: "**/*.spec.ts",
-  workers: 1,
-  use: { baseURL },
-  webServer: [
+  testDir: "tests/e2e",
+  fullyParallel: true,
+  workers: 4,
+  timeout: 45_000,
+  reporter: "list",
+  use: {
+    baseURL: url ?? "http://127.0.0.1:8201",
+    locale: "en-IN",
+    trace: "retain-on-failure",
+  },
+  projects: [
+    { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
     {
-      command:
-        "python -m scripts.provision_operator --username e2e --password-env E2E_PASSWORD && " +
-        "python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8173 --no-access-log",
-      cwd: "..",
-      url: baseURL + "/api/health",
-      env: {
-        PERMITTED_ORIGIN: baseURL,
-        DEMO_MODE: "true",
-        LOCAL_UPLOADS: "true",
-        VAULT_ENABLED: "true",
-        DATA_DIR: join(vault, "data"),
-        VAULT_KEY_FILE: join(vault, "key"),
-        E2E_PASSWORD: "synthetic-e2e-password",
-        SARVAM_API_KEY: "",
-      },
-      timeout: 90000,
-    },
-    {
-      command: "python -m scripts.fixture",
-      cwd: "..",
-      url: "http://127.0.0.1:4174/browser-form.html",
-      timeout: 60000,
-      reuseExistingServer: !process.env.CI,
+      name: "phone",
+      use: { viewport: { width: 390, height: 844 }, hasTouch: true },
+      grep: /@phone/,
     },
   ],
+  webServer: url
+    ? undefined
+    : {
+        command: `${python} -m scripts.serve 8201`,
+        cwd: "..",
+        url: "http://127.0.0.1:8201/api/health",
+        env: { SARVAM_API_KEY: "" },
+        reuseExistingServer: false,
+      },
 });

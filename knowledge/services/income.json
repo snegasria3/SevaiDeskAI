@@ -1,0 +1,418 @@
+{
+ "id": "income",
+ "category": "certificates",
+ "label_en": "Income Certificate",
+ "label_ta": "வருமானச் சான்றிதழ்",
+ "aliases": [
+  "income certificate",
+  "income",
+  "varumana",
+  "varumanam",
+  "வருமான",
+  "வருமானம்",
+  "rev-103"
+ ],
+ "official_code": "REV-103",
+ "priority": "P0",
+ "coverage": "preparation_supported",
+ "questions": [
+  {
+   "id": "salaried",
+   "label_en": "Does anyone in the family earn a salary?",
+   "label_ta": "குடும்பத்தில் யாராவது சம்பளம் வாங்குகிறார்களா?",
+   "answer_type": "boolean",
+   "options": []
+  },
+  {
+   "id": "land",
+   "label_en": "Does the family own land or earn from farming?",
+   "label_ta": "குடும்பத்திற்கு நிலம் அல்லது விவசாய வருமானம் உள்ளதா?",
+   "answer_type": "boolean",
+   "options": []
+  },
+  {
+   "id": "business",
+   "label_en": "Does anyone run a business or trade?",
+   "label_ta": "யாராவது தொழில் அல்லது வியாபாரம் செய்கிறார்களா?",
+   "answer_type": "boolean",
+   "options": []
+  }
+ ],
+ "requirements": [
+  {
+   "id": "photo",
+   "label_en": "Applicant photo",
+   "label_ta": "விண்ணப்பதாரர் புகைப்படம்",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "photo",
+   "verification": "verified",
+   "source_ids": [
+    "list-103",
+    "man-103"
+   ],
+   "accepted_types": [
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 50000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-103"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "address",
+   "label_en": "Ration card or address proof",
+   "label_ta": "குடும்ப அட்டை அல்லது முகவரிச் சான்று",
+   "kind": "one_of",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-103",
+    "man-103"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-103"
+    ]
+   },
+   "alternatives": [
+    {
+     "en": "Smart / ration card",
+     "ta": "ஸ்மார்ட் / குடும்ப அட்டை"
+    },
+    {
+     "en": "Voter ID",
+     "ta": "வாக்காளர் அட்டை"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    },
+    {
+     "en": "Driving licence",
+     "ta": "ஓட்டுநர் உரிமம்"
+    },
+    {
+     "en": "Aadhaar",
+     "ta": "ஆதார்"
+    }
+   ],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "salary",
+   "label_en": "Latest salary certificate",
+   "label_ta": "சமீபத்திய சம்பளச் சான்றிதழ்",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "earning_member",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-103",
+    "man-103"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "salaried",
+    "eq": true
+   },
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-103"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "The older manual marks this optional. Take it if a salary is declared.",
+   "notes_ta": "பழைய கையேட்டில் இது விருப்பத்திற்குரியது. சம்பளம் காட்டினால் எடுத்துச் செல்லவும்."
+  },
+  {
+   "id": "land-details",
+   "label_en": "Details of land holdings",
+   "label_ta": "நில உடைமை விவரங்கள்",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "land_owner",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-103",
+    "man-103"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "land",
+    "eq": true
+   },
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-103"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "trade",
+   "label_en": "Trade and TIN details",
+   "label_ta": "தொழில் மற்றும் TIN விவரங்கள்",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "business_owner",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-103"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "business",
+    "eq": true
+   },
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-103"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "pan",
+   "label_en": "PAN card of the head of the family",
+   "label_ta": "குடும்பத் தலைவரின் பான் அட்டை",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "family_head",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-103",
+    "man-103"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-103"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "This belongs to the family head, so the name can differ from the applicant.",
+   "notes_ta": "இது குடும்பத் தலைவருடையது. விண்ணப்பதாரர் பெயரிலிருந்து மாறலாம்."
+  },
+  {
+   "id": "declaration",
+   "label_en": "Signed self-declaration",
+   "label_ta": "கையொப்பமிட்ட சுய உறுதிமொழி",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-103",
+    "man-103"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-103"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "Download the form from the portal. The applicant must sign it personally.",
+   "notes_ta": "படிவத்தைத் தளத்தில் பதிவிறக்கவும். விண்ணப்பதாரரே கையொப்பமிட வேண்டும்."
+  },
+  {
+   "id": "houses",
+   "label_en": "Details of houses owned",
+   "label_ta": "சொந்த வீடுகளின் விவரம்",
+   "kind": "unknown",
+   "stage": "upload",
+   "subject_role": "family_head",
+   "media": "document",
+   "verification": "portal_confirmation_required",
+   "source_ids": [
+    "list-103"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "On the official list, but not in the manual example. Ask the portal whether it applies.",
+   "notes_ta": "அதிகாரப்பூர்வ பட்டியலில் உள்ளது; கையேட்டில் இல்லை. பொருந்துமா எனத் தளத்தில் பார்க்கவும்."
+  }
+ ],
+ "version": "Service list 2023 with operator manual 2017",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "open_issues": [
+  "Upload limits come from an older operator manual. Confirm them on the portal before uploading.",
+  "The current portal may ask for more documents or fewer."
+ ],
+ "open_issues_ta": [
+  "கோப்பு அளவு வரம்புகள் பழைய கையேட்டில் உள்ளவை. பதிவேற்றும் முன் தளத்தில் சரிபார்க்கவும்.",
+  "தற்போதைய தளம் கூடுதல் அல்லது குறைவான ஆவணங்களைக் கேட்கலாம்."
+ ],
+ "authority": "Revenue Department, Tamil Nadu",
+ "summary_en": "Certificate of family income from all sources, issued by the Revenue Department.",
+ "summary_ta": "குடும்பத்தின் மொத்த வருமானத்திற்கான வருவாய்த் துறைச் சான்றிதழ்.",
+ "official_url": "https://www.tnesevai.tn.gov.in/",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "list-103",
+   "url": "https://www.tnesevai.tn.gov.in/Pages/ServiceList.aspx",
+   "issuer": "Tamil Nadu e-Governance Agency (TNeGA)",
+   "anchor": "Services offered, row 64 (REV-103)",
+   "publication_date": "2023-04-10",
+   "retrieved_date": "2026-12-26",
+   "note": "Official list of documents for this service. The page does not say which entries are mandatory."
+  },
+  {
+   "id": "man-103",
+   "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-103_IncomeCertificate.pdf",
+   "issuer": "Tamil Nadu e-Governance Agency (TNeGA)",
+   "anchor": "Operator manual, page 15",
+   "publication_date": "2017",
+   "retrieved_date": "2026-12-26",
+   "note": "Upload screen in the manual: mandatory/optional marks, 200 KB per document, 50 KB per photo. Older portal version."
+  }
+ ]
+}

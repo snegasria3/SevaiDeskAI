@@ -1,0 +1,309 @@
+{
+ "id": "community",
+ "category": "certificates",
+ "label_en": "Community Certificate",
+ "label_ta": "சாதிச் சான்றிதழ்",
+ "aliases": [
+  "community certificate",
+  "caste certificate",
+  "community",
+  "caste",
+  "jathi",
+  "saathi",
+  "சாதி",
+  "ஜாதி",
+  "சமூக",
+  "rev-101"
+ ],
+ "official_code": "REV-101",
+ "priority": "P0",
+ "coverage": "preparation_supported",
+ "questions": [
+  {
+   "id": "dnc",
+   "label_en": "Does the applicant belong to a denotified community (DNC)?",
+   "label_ta": "விண்ணப்பதாரர் சீர்மரபினர் (DNC) பிரிவைச் சேர்ந்தவரா?",
+   "answer_type": "boolean",
+   "options": []
+  }
+ ],
+ "requirements": [
+  {
+   "id": "photo",
+   "label_en": "Applicant photo",
+   "label_ta": "விண்ணப்பதாரர் புகைப்படம்",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "photo",
+   "verification": "verified",
+   "source_ids": [
+    "list-101",
+    "man-101"
+   ],
+   "accepted_types": [
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 50000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-101"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "address",
+   "label_en": "Ration card or address proof",
+   "label_ta": "குடும்ப அட்டை அல்லது முகவரிச் சான்று",
+   "kind": "one_of",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-101",
+    "man-101"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-101"
+    ]
+   },
+   "alternatives": [
+    {
+     "en": "Smart / ration card",
+     "ta": "ஸ்மார்ட் / குடும்ப அட்டை"
+    },
+    {
+     "en": "Voter ID",
+     "ta": "வாக்காளர் அட்டை"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    },
+    {
+     "en": "Driving licence",
+     "ta": "ஓட்டுநர் உரிமம்"
+    },
+    {
+     "en": "Aadhaar",
+     "ta": "ஆதார்"
+    }
+   ],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "family-community",
+   "label_en": "Community certificate of a parent or sibling",
+   "label_ta": "பெற்றோர் அல்லது உடன்பிறந்தவரின் சாதிச் சான்றிதழ்",
+   "kind": "one_of",
+   "stage": "upload",
+   "subject_role": "parent_or_sibling",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-101",
+    "man-101"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-101"
+    ]
+   },
+   "alternatives": [
+    {
+     "en": "Father's certificate",
+     "ta": "தந்தையின் சான்றிதழ்"
+    },
+    {
+     "en": "Mother's certificate",
+     "ta": "தாயின் சான்றிதழ்"
+    },
+    {
+     "en": "Sibling's certificate",
+     "ta": "உடன்பிறந்தவரின் சான்றிதழ்"
+    }
+   ],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "declaration",
+   "label_en": "Signed self-declaration",
+   "label_ta": "கையொப்பமிட்ட சுய உறுதிமொழி",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-101",
+    "man-101"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-101"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "Download the form from the portal. The applicant must sign it personally.",
+   "notes_ta": "படிவத்தைத் தளத்தில் பதிவிறக்கவும். விண்ணப்பதாரரே கையொப்பமிட வேண்டும்."
+  },
+  {
+   "id": "dnc-cert",
+   "label_en": "DNC certificate",
+   "label_ta": "சீர்மரபினர் சான்றிதழ்",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-101"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "dnc",
+    "eq": true
+   },
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-101"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  }
+ ],
+ "version": "Service list 2023 with operator manual 2017",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "open_issues": [
+  "Upload limits come from an older operator manual. Confirm them on the portal before uploading.",
+  "The current portal may ask for more documents or fewer."
+ ],
+ "open_issues_ta": [
+  "கோப்பு அளவு வரம்புகள் பழைய கையேட்டில் உள்ளவை. பதிவேற்றும் முன் தளத்தில் சரிபார்க்கவும்.",
+  "தற்போதைய தளம் கூடுதல் அல்லது குறைவான ஆவணங்களைக் கேட்கலாம்."
+ ],
+ "authority": "Revenue Department, Tamil Nadu",
+ "summary_en": "Community certificate, issued by the Revenue Department.",
+ "summary_ta": "வருவாய்த் துறை வழங்கும் சாதிச் சான்றிதழ்.",
+ "official_url": "https://www.tnesevai.tn.gov.in/",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "list-101",
+   "url": "https://www.tnesevai.tn.gov.in/Pages/ServiceList.aspx",
+   "issuer": "Tamil Nadu e-Governance Agency (TNeGA)",
+   "anchor": "Services offered, row 62 (REV-101)",
+   "publication_date": "2023-04-10",
+   "retrieved_date": "2026-12-26",
+   "note": "Official list of documents for this service. The page does not say which entries are mandatory."
+  },
+  {
+   "id": "man-101",
+   "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-101_CommunityCertificate.pdf",
+   "issuer": "Tamil Nadu e-Governance Agency (TNeGA)",
+   "anchor": "Operator manual, page 13-14",
+   "publication_date": "2017",
+   "retrieved_date": "2026-12-26",
+   "note": "Upload screen in the manual: mandatory/optional marks, 200 KB per document, 50 KB per photo. Older portal version."
+  }
+ ]
+}

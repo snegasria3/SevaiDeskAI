@@ -1,5 +1,0 @@
--c requirements.txt
-pytest
-ruff
-pyyaml
-pypdfium2

@@ -2,12 +2,12 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "SevaiDesk: Run local demo",
+      "label": "SevaiDesk: Run on this computer",
       "type": "process",
       "command": "${workspaceFolder}/.venv/Scripts/python.exe",
       "args": [
         "-m",
-        "scripts.run_local"
+        "scripts.serve"
       ],
       "options": {
         "cwd": "${workspaceFolder}"

@@ -1,0 +1,140 @@
+{
+ "id": "pmkisan",
+ "category": "agriculture",
+ "label_en": "PM-KISAN",
+ "label_ta": "பிஎம் கிசான்",
+ "aliases": [
+  "pm kisan",
+  "pm-kisan",
+  "pmkisan",
+  "பிஎம் கிசான்",
+  "கிசான்"
+ ],
+ "official_code": null,
+ "priority": "P1",
+ "coverage": "checklist_verified",
+ "questions": [
+  {
+   "id": "own-name",
+   "label_en": "Is the cultivable land in the applicant’s own name?",
+   "label_ta": "விவசாய நிலம் விண்ணப்பதாரரின் சொந்தப் பெயரில் உள்ளதா?",
+   "answer_type": "boolean",
+   "options": []
+  }
+ ],
+ "requirements": [
+  {
+   "id": "land",
+   "label_en": "Land record in the farmer’s own name",
+   "label_ta": "விவசாயியின் சொந்தப் பெயரில் நில ஆவணம்",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pmkisan-faq"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "bank",
+   "label_en": "Bank account number and IFSC",
+   "label_ta": "வங்கிக் கணக்கு எண் மற்றும் IFSC",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pmkisan-faq"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "A passbook front page shows both.",
+   "notes_ta": "வங்கிப் புத்தக முதல் பக்கத்தில் இரண்டும் இருக்கும்."
+  },
+  {
+   "id": "aadhaar-number",
+   "label_en": "Aadhaar number for eKYC",
+   "label_ta": "eKYC-க்கு ஆதார் எண்",
+   "kind": "manual_action",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pmkisan-faq"
+   ],
+   "accepted_types": [],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "exclusion",
+   "label_en": "Check the exclusion list with the applicant",
+   "label_ta": "விலக்குப் பட்டியலை விண்ணப்பதாரருடன் சரிபார்க்கவும்",
+   "kind": "manual_action",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pmkisan-faq"
+   ],
+   "accepted_types": [],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "Income tax payers, serving or retired government staff and others are excluded.",
+   "notes_ta": "வருமான வரி செலுத்துவோர், அரசுப் பணியாளர் உள்ளிட்டோர் தகுதியற்றவர்கள்."
+  }
+ ],
+ "version": "Revised FAQ, checked 26.12.2026",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "open_issues": [
+  "If the land is not in the applicant’s own name, the FAQ says they are not eligible.",
+  "Upload limits are not stated publicly."
+ ],
+ "open_issues_ta": [
+  "நிலம் சொந்தப் பெயரில் இல்லையெனில் தகுதி இல்லை என FAQ கூறுகிறது.",
+  "பதிவேற்ற அளவு வரம்பு பொதுவில் இல்லை."
+ ],
+ "authority": "Ministry of Agriculture and Farmers Welfare",
+ "summary_en": "Income support for landholding farmer families.",
+ "summary_ta": "நிலம் உள்ள விவசாயக் குடும்பங்களுக்கான நிதியுதவி.",
+ "official_url": "https://pmkisan.gov.in/",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "pmkisan-faq",
+   "url": "https://pmkisan.gov.in/Documents/RevisedFAQ.pdf",
+   "issuer": "Ministry of Agriculture and Farmers Welfare",
+   "anchor": "Revised FAQ, questions 6, 16-20",
+   "publication_date": null,
+   "retrieved_date": "2026-12-26",
+   "note": "Land in own name, Aadhaar number, bank account and IFSC."
+  }
+ ]
+}

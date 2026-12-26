@@ -1,74 +1,70 @@
 # SevaiDesk AI
 
-A Tamil-first assistant for operators at Tamil Nadu e-Sevai centres. Start with a spoken request, review the supporting documents and save a draft that another visit can pick up. Operators can switch between Tamil and English.
+**Speak. Verify. Prepare. Apply.** A Tamil-first assistant for e-Sevai, CSC and print-shop operators in Tamil Nadu. It shows which documents an application needs, finds names and dates that do not match, and produces files in the right size. The operator then applies on the official site.
 
-**[Operator walkthrough](docs/demo.md) / [Test results](docs/testing.md) / [Government source registry](knowledge/sources.json)**
+![Reviewing documents whose dates of birth do not match](docs/review.png)
 
-![Tamil service dashboard with an empty job history](docs/dashboard-ta.png)
+## What it does
 
-## What to try
+- **Finds the service** from Tamil or English, typed or spoken. The catalogue has 50 services in 10 areas.
+- **Shows the checklist before any upload.** Short questions decide which documents apply. "Not sure" stays open and is never treated as "no".
+- **Prepares files to measured limits**: exact pixels, minimum and maximum KB, DPI, and the name and date strip some exams want.
+- **Compares names, dates of birth and father's names** by whose document it is, so a father's PAN is not compared with the applicant's.
+- **Packs the result**: numbered files, a printable report and a ZIP.
+- **Photo and PDF tools** on their own: resize, passport sheet, compress, join, split, straighten, card on A4, PDF to JPG.
 
-1. Create a sample customer and link a synthetic CAN. The internal customer reference stays separate.
-2. Start an income certificate draft. Review proposed details, correct mismatches and check missing evidence.
-3. Prepare photos and PDFs, then export the files with application data and a readiness report. Return later to resume the draft.
-4. Preview a reviewed transfer in the Chrome extension on the [local training form](fixtures/browser-form.html).
+21 services have a checklist taken from official pages. The other 29 only link to the official site, because their documents are not verified. [See the full list with sources](docs/coverage.md).
 
-This independent hackathon demo uses synthetic records only. The extension works on a local fixture. Government login, attachments, declarations, payment and submission remain manual.
+## Run it on Windows
 
-## Setup
-
-The offline demo needs no API key. Use Python 3.12 and Node.js 22.12+ (22.x).
-
-```sh
-git clone https://github.com/snegasria3/SevaiDeskAI.git
-cd SevaiDeskAI
-python -m venv .venv
-```
-
-Activate the environment:
+You need Python 3.12 and Node.js 22. In PowerShell, from this folder:
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+.venv\Scripts\python.exe -m scripts.serve
 ```
 
-On macOS or Linux, use `. .venv/bin/activate`.
+Open <http://localhost:8200>. Everything except AI works without a key. For AI, copy `.env.example` to `.env`, add `SARVAM_API_KEY`, and restart.
 
-```sh
-pip install -r backend/requirements.txt
-cd frontend
-npm ci
-cd ..
-python -m scripts.provision_operator --username demo
-python -m scripts.run_local
+To put it online, follow [the deployment guide](docs/deploy.md). For a five-minute demonstration, follow [the demo script](docs/demo.md).
+
+## How it works
+
+```text
+Browser tab                              Server (stateless)
+files, answers, crops, PDFs, ZIP   --->  checklist rules, search
+measured sizes only                      Sarvam calls, spending limit
 ```
 
-Open <http://127.0.0.1:8172/>, or <http://127.0.0.1:8172/#centre> for customer records.
+| Sarvam service | Used for |
+|---|---|
+| `sarvam-105b` with tools | The assistant: finds and opens services, records stated answers, prepares files, checks what is left |
+| `saaras:v4` | Tamil and mixed-language speech to text |
+| `bulbul:v4-flash` | Reading the missing-document list aloud |
+| Document AI Extract | Reading name and date from a scan, only after the customer agrees |
 
-## Service coverage
+The model chooses tools. It does not decide requirements, sizes or readiness; those come from reviewed files in `knowledge/` and code in `backend/rules.py`. An answer is recorded only if the model quotes the operator's own words, and the server checks the quote.
 
-| Preparation workflow | Scope |
-| --- | --- |
-| Income certificate (REV-103) | Reviewed fields and supporting evidence |
-| Old age pension (REV-201) | Public eligibility guidance and historical operator instructions |
-| Full field patta transfer (REV-501) | Partial public form prompts |
-| Employment registration (EMP-503) | Historical registration instructions |
-| Duplicate SSLC | Worksheet and optional partial DGE B3 draft |
-| TNPSC Group IV | Archived 07/2025 practice only |
+| Folder | Contents |
+|---|---|
+| `backend/` | API, rules, assistant, Sarvam client, spending limit |
+| `api/` | Entry point for Vercel |
+| `knowledge/` | One JSON file per service, with sources |
+| `frontend/src/lib/` | File preparation, comparison and workspace state |
+| `frontend/src/pages/`, `components/` | Screens |
 
-Four additional services provide guidance only. Verify current requirements and fees on the official portal.
+## Privacy
 
-## Inside the project
+Customer files stay in the browser tab. There is no login, database or saved history, and Clear removes everything in the tab. Three things leave it: text sent to the assistant, voice recordings, and a page the operator chooses to read with Document AI. Those go to Sarvam. Sarvam keeps documents for 45 days by default, and clearing the tab does not delete that copy.
 
-| Directory | Contents |
-| --- | --- |
-| [frontend](frontend/) | React, TypeScript and Vite operator workspace |
-| [backend](backend/) | FastAPI, encrypted local records, SQLite migrations, OpenCV and Pillow processing |
-| [knowledge](knowledge/) | Service descriptions, source links and field definitions |
-| [extension](extension/) and [fixtures](fixtures/) | Manifest V3 extension and synthetic training page |
-| [scripts](scripts/) | Local launch, operator setup and verification tools |
+## Limits
 
-With [optional provider access](docs/demo.md#optional-sarvam-ai), Saaras transcribes speech, Sarvam 105B proposes tool calls, Document AI extracts fields and Bulbul reads prompts aloud. The server validates proposed operations and keeps credentials out of the browser.
+- It does not log in, submit, pay, decide eligibility or check that a document is genuine.
+- The Tamil Nadu certificate limits come from operator manuals dated 2016 to 2019. Check the live portal.
+- The TNPSC Group 4 application window has closed. That list is for practice.
+- Reading a document can be wrong. The operator confirms every value.
 
-Read the [privacy and retention notes](docs/demo.md#architecture-and-privacy) before testing. Keep local keys, downloaded packages and records private.
-
-[MIT License](LICENSE)
+This is an independent project, not a government service. See [LICENSE](LICENSE). [How it was tested](docs/testing.md). [Documents needed for more testing](docs/test-documents.md).

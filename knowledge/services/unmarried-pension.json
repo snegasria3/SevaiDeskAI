@@ -1,0 +1,384 @@
+{
+ "id": "unmarried-pension",
+ "category": "welfare",
+ "label_en": "Unmarried Women Pension",
+ "label_ta": "திருமணமாகாத பெண்கள் ஓய்வூதியம்",
+ "aliases": [
+  "unmarried women pension",
+  "unmarried pension",
+  "திருமணமாகாத",
+  "rev-204",
+  "pension",
+  "பென்ஷன்",
+  "ஓய்வூதிய"
+ ],
+ "official_code": "REV-204",
+ "priority": "P1",
+ "coverage": "preparation_supported",
+ "questions": [],
+ "requirements": [
+  {
+   "id": "photo",
+   "label_en": "Applicant photo",
+   "label_ta": "விண்ணப்பதாரர் புகைப்படம்",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "photo",
+   "verification": "verified",
+   "source_ids": [
+    "list-204",
+    "man-204"
+   ],
+   "accepted_types": [
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 50000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-204"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "aadhaar",
+   "label_en": "Aadhaar card",
+   "label_ta": "ஆதார் அட்டை",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-204",
+    "man-204"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-204"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "aadhaar-consent",
+   "label_en": "Signed Aadhaar consent form",
+   "label_ta": "கையொப்பமிட்ட ஆதார் ஒப்புதல் படிவம்",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-204",
+    "man-204"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-204"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "The portal gives this form after the photo is uploaded.",
+   "notes_ta": "புகைப்படம் பதிவேற்றிய பின் இந்தப் படிவம் தளத்தில் கிடைக்கும்."
+  },
+  {
+   "id": "address",
+   "label_en": "Ration card or address proof",
+   "label_ta": "குடும்ப அட்டை அல்லது முகவரிச் சான்று",
+   "kind": "one_of",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-204",
+    "man-204"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-204"
+    ]
+   },
+   "alternatives": [
+    {
+     "en": "Smart / ration card",
+     "ta": "ஸ்மார்ட் / குடும்ப அட்டை"
+    },
+    {
+     "en": "Voter ID",
+     "ta": "வாக்காளர் அட்டை"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    },
+    {
+     "en": "Driving licence",
+     "ta": "ஓட்டுநர் உரிமம்"
+    },
+    {
+     "en": "Aadhaar",
+     "ta": "ஆதார்"
+    }
+   ],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "declaration",
+   "label_en": "Signed self-declaration",
+   "label_ta": "கையொப்பமிட்ட சுய உறுதிமொழி",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-204",
+    "man-204"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-204"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "Download the form from the portal. The applicant must sign it personally.",
+   "notes_ta": "படிவத்தைத் தளத்தில் பதிவிறக்கவும். விண்ணப்பதாரரே கையொப்பமிட வேண்டும்."
+  },
+  {
+   "id": "identity",
+   "label_en": "Another identity proof",
+   "label_ta": "வேறு அடையாளச் சான்று",
+   "kind": "optional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-204",
+    "man-204"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-204"
+    ]
+   },
+   "alternatives": [
+    {
+     "en": "Voter ID",
+     "ta": "வாக்காளர் அட்டை"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    },
+    {
+     "en": "PAN card",
+     "ta": "பான் அட்டை"
+    },
+    {
+     "en": "Driving licence",
+     "ta": "ஓட்டுநர் உரிமம்"
+    }
+   ],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "bank",
+   "label_en": "Bank passbook",
+   "label_ta": "வங்கிப் புத்தகம்",
+   "kind": "optional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-204",
+    "man-204"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-204"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  }
+ ],
+ "version": "Service list 2023 with operator manual 2019",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "open_issues": [
+  "Upload limits come from an older operator manual. Confirm them on the portal before uploading.",
+  "The current portal may ask for more documents or fewer.",
+  "This checklist does not decide eligibility."
+ ],
+ "open_issues_ta": [
+  "கோப்பு அளவு வரம்புகள் பழைய கையேட்டில் உள்ளவை. பதிவேற்றும் முன் தளத்தில் சரிபார்க்கவும்.",
+  "தற்போதைய தளம் கூடுதல் அல்லது குறைவான ஆவணங்களைக் கேட்கலாம்.",
+  "இந்தப் பட்டியல் தகுதியைத் தீர்மானிக்காது."
+ ],
+ "authority": "Revenue Department, Tamil Nadu (Social Security Schemes)",
+ "summary_en": "Monthly pension for destitute unmarried women.",
+ "summary_ta": "திருமணமாகாத ஆதரவற்ற பெண்களுக்கான மாத ஓய்வூதியம்.",
+ "official_url": "https://www.tnesevai.tn.gov.in/",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "list-204",
+   "url": "https://www.tnesevai.tn.gov.in/Pages/ServiceList.aspx",
+   "issuer": "Tamil Nadu e-Governance Agency (TNeGA)",
+   "anchor": "Services offered, row 86 (REV-204)",
+   "publication_date": "2023-04-10",
+   "retrieved_date": "2026-12-26",
+   "note": "Official list of documents for this service. The page does not say which entries are mandatory."
+  },
+  {
+   "id": "man-204",
+   "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/User%20Manual(CSCOperator)_REV-204%20Unmarried%20Women%20Pension%20Scheme%20(UWPS).pdf",
+   "issuer": "Tamil Nadu e-Governance Agency (TNeGA)",
+   "anchor": "Operator manual, page 16",
+   "publication_date": "2019",
+   "retrieved_date": "2026-12-26",
+   "note": "Upload screen in the manual: mandatory/optional marks, 200 KB per document, 50 KB per photo. Older portal version."
+  }
+ ]
+}

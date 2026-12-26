@@ -1,0 +1,36 @@
+{
+ "id": "rrb-ntpc",
+ "category": "exams",
+ "label_en": "RRB NTPC",
+ "label_ta": "ரயில்வே என்டிபிசி",
+ "aliases": [
+  "rrb",
+  "ntpc",
+  "railway",
+  "ரயில்வே"
+ ],
+ "official_code": null,
+ "priority": "P1",
+ "authority": "Railway Recruitment Board, Chennai",
+ "official_url": "https://www.rrbchennai.gov.in/",
+ "link_checked": false,
+ "version": "Not researched",
+ "coverage": "directory_only",
+ "window_status": "unknown",
+ "opens_at": null,
+ "closes_at": null,
+ "last_checked": "2026-12-26",
+ "sources": [],
+ "questions": [],
+ "requirements": [],
+ "summary_en": "",
+ "summary_ta": "",
+ "open_issues": [
+  "We have not verified the documents for this service. Check the official site.",
+  "The official site did not respond when we checked."
+ ],
+ "open_issues_ta": [
+  "இந்தச் சேவைக்கான ஆவணங்களை நாங்கள் சரிபார்க்கவில்லை. அதிகாரப்பூர்வ தளத்தைப் பார்க்கவும்.",
+  "நாங்கள் பார்த்தபோது அதிகாரப்பூர்வ தளம் திறக்கவில்லை."
+ ]
+}

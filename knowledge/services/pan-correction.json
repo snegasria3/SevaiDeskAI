@@ -1,0 +1,272 @@
+{
+ "id": "pan-correction",
+ "category": "identity",
+ "label_en": "PAN correction",
+ "label_ta": "பான் திருத்தம்",
+ "aliases": [
+  "pan correction",
+  "pan change",
+  "பான் திருத்தம்"
+ ],
+ "official_code": null,
+ "priority": "P1",
+ "coverage": "checklist_verified",
+ "questions": [
+  {
+   "id": "change",
+   "label_en": "What needs to change?",
+   "label_ta": "எதை மாற்ற வேண்டும்?",
+   "answer_type": "choice",
+   "options": [
+    {
+     "value": "name-marriage",
+     "en": "Name after marriage",
+     "ta": "திருமணத்திற்குப் பின் பெயர்"
+    },
+    {
+     "value": "name-other",
+     "en": "Name, for another reason",
+     "ta": "வேறு காரணத்திற்காகப் பெயர்"
+    },
+    {
+     "value": "minor",
+     "en": "Spelling, father name or date of birth",
+     "ta": "எழுத்துப் பிழை, தந்தை பெயர், பிறந்த தேதி"
+    },
+    {
+     "value": "address",
+     "en": "Address only",
+     "ta": "முகவரி மட்டும்"
+    }
+   ]
+  }
+ ],
+ "requirements": [
+  {
+   "id": "pan-proof",
+   "label_en": "Copy of the PAN card or allotment letter",
+   "label_ta": "பான் அட்டை / ஒதுக்கீட்டுக் கடித நகல்",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pan-change"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "If available.",
+   "notes_ta": "இருந்தால் மட்டும்."
+  },
+  {
+   "id": "marriage-proof",
+   "label_en": "Proof of name change after marriage",
+   "label_ta": "திருமணப் பெயர் மாற்றச் சான்று",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pan-change"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "change",
+    "eq": "name-marriage"
+   },
+   "file_spec": null,
+   "alternatives": [
+    {
+     "en": "Marriage certificate",
+     "ta": "திருமணச் சான்றிதழ்"
+    },
+    {
+     "en": "Marriage invitation",
+     "ta": "திருமண அழைப்பிதழ்"
+    },
+    {
+     "en": "Gazette notification",
+     "ta": "அரசிதழ் அறிவிப்பு"
+    },
+    {
+     "en": "Passport showing the husband name",
+     "ta": "கணவர் பெயருள்ள பாஸ்போர்ட்"
+    }
+   ],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "gazette",
+   "label_en": "Gazette notification or gazetted officer certificate",
+   "label_ta": "அரசிதழ் அறிவிப்பு அல்லது அரசிதழ் அலுவலர் சான்று",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pan-change"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "change",
+    "eq": "name-other"
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "correct-proof",
+   "label_en": "Identity proof that shows the correct details",
+   "label_ta": "சரியான விவரம் உள்ள அடையாளச் சான்று",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pan-change"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "change",
+    "eq": "minor"
+   },
+   "file_spec": null,
+   "alternatives": [
+    {
+     "en": "Aadhaar",
+     "ta": "ஆதார்"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    },
+    {
+     "en": "Driving licence",
+     "ta": "ஓட்டுநர் உரிமம்"
+    },
+    {
+     "en": "Voter ID",
+     "ta": "வாக்காளர் அட்டை"
+    },
+    {
+     "en": "Ration card with photo",
+     "ta": "புகைப்படத்துடன் குடும்ப அட்டை"
+    }
+   ],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "address",
+   "label_en": "Proof of address",
+   "label_ta": "முகவரிச் சான்று",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pan-docs"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "change",
+    "eq": "address"
+   },
+   "file_spec": null,
+   "alternatives": [
+    {
+     "en": "Aadhaar",
+     "ta": "ஆதார்"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    },
+    {
+     "en": "Driving licence",
+     "ta": "ஓட்டுநர் உரிமம்"
+    },
+    {
+     "en": "Voter ID",
+     "ta": "வாக்காளர் அட்டை"
+    },
+    {
+     "en": "Electricity, water, gas or phone bill (up to 3 months old)",
+     "ta": "மின், குடிநீர், எரிவாயு, தொலைபேசி ரசீது (3 மாதத்திற்குள்)"
+    },
+    {
+     "en": "Bank statement (up to 3 months old)",
+     "ta": "வங்கி அறிக்கை (3 மாதத்திற்குள்)"
+    }
+   ],
+   "notes_en": "",
+   "notes_ta": ""
+  }
+ ],
+ "version": "Additional documents sheet, checked 26.12.2026",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "open_issues": [
+  "Photo, signature and file-size rules depend on the application channel. Confirm them there."
+ ],
+ "open_issues_ta": [
+  "புகைப்படம், கையொப்பம், கோப்பு அளவு விதிகள் விண்ணப்பிக்கும் தளத்தைப் பொறுத்தது. அங்கே சரிபார்க்கவும்."
+ ],
+ "authority": "Income Tax Department",
+ "summary_en": "Correct or reprint an existing PAN.",
+ "summary_ta": "பான் அட்டையில் திருத்தம் அல்லது மறுபதிப்பு.",
+ "official_url": "https://tinpan.proteantech.in/services/pan/pan-index.html",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "pan-change",
+   "url": "https://tinpan.proteantech.in/downloads/pan/Additional-Documents.pdf",
+   "issuer": "Protean (PAN service provider for the Income Tax Department)",
+   "anchor": "Page 1",
+   "publication_date": null,
+   "retrieved_date": "2026-12-26",
+   "note": "Extra proof for corrections and reprint."
+  },
+  {
+   "id": "pan-docs",
+   "url": "https://tinpan.proteantech.in/services/pan/documents-form_93-form_94.html",
+   "issuer": "Protean (PAN service provider for the Income Tax Department)",
+   "anchor": "Individuals: proof table, items 1-26",
+   "publication_date": null,
+   "retrieved_date": "2026-12-26",
+   "note": "Which documents count as proof of identity, address and date of birth."
+  }
+ ]
+}

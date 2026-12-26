@@ -1,0 +1,55 @@
+{
+ "as_of": "2026-12-26",
+ "categories": [
+  {
+   "id": "certificates",
+   "label_en": "Revenue certificates",
+   "label_ta": "வருவாய் சான்றிதழ்கள்"
+  },
+  {
+   "id": "exams",
+   "label_en": "Exams and recruitment",
+   "label_ta": "தேர்வுகள் மற்றும் வேலைவாய்ப்பு"
+  },
+  {
+   "id": "welfare",
+   "label_en": "Welfare and pensions",
+   "label_ta": "நலத்திட்டங்கள் மற்றும் ஓய்வூதியம்"
+  },
+  {
+   "id": "education",
+   "label_en": "Education and admissions",
+   "label_ta": "கல்வி மற்றும் சேர்க்கை"
+  },
+  {
+   "id": "identity",
+   "label_en": "Identity and personal documents",
+   "label_ta": "அடையாள ஆவணங்கள்"
+  },
+  {
+   "id": "family",
+   "label_en": "Family and civil services",
+   "label_ta": "குடும்பம் மற்றும் பதிவுச் சேவைகள்"
+  },
+  {
+   "id": "property",
+   "label_en": "Land and property",
+   "label_ta": "நிலம் மற்றும் சொத்து"
+  },
+  {
+   "id": "employment",
+   "label_en": "Employment and labour",
+   "label_ta": "வேலைவாய்ப்பு மற்றும் தொழிலாளர்"
+  },
+  {
+   "id": "business",
+   "label_en": "Business services",
+   "label_ta": "வணிகச் சேவைகள்"
+  },
+  {
+   "id": "agriculture",
+   "label_en": "Agriculture",
+   "label_ta": "விவசாயம்"
+  }
+ ]
+}

@@ -1,0 +1,295 @@
+{
+ "id": "tnpsc-group4",
+ "category": "exams",
+ "label_en": "TNPSC Group IV",
+ "label_ta": "டிஎன்பிஎஸ்சி குரூப் 4",
+ "aliases": [
+  "tnpsc",
+  "group 4",
+  "group iv",
+  "group4",
+  "குரூப் 4",
+  "டிஎன்பிஎஸ்சி",
+  "தொகுதி 4"
+ ],
+ "official_code": "11/2026",
+ "priority": "P0",
+ "coverage": "historical_test",
+ "questions": [
+  {
+   "id": "pstm",
+   "label_en": "Will the candidate claim Tamil-medium (PSTM) reservation?",
+   "label_ta": "தமிழ் வழிக் கல்வி (PSTM) ஒதுக்கீடு கோருகிறாரா?",
+   "answer_type": "boolean",
+   "options": []
+  },
+  {
+   "id": "tamil-exempt",
+   "label_en": "Is a disabled candidate claiming exemption from the Tamil test?",
+   "label_ta": "மாற்றுத்திறனாளி தமிழ்த் தேர்வு விலக்கு கோருகிறாரா?",
+   "answer_type": "boolean",
+   "options": []
+  },
+  {
+   "id": "case",
+   "label_en": "Is there any criminal or disciplinary case to declare?",
+   "label_ta": "குற்ற அல்லது ஒழுங்கு நடவடிக்கை வழக்கு உள்ளதா?",
+   "answer_type": "boolean",
+   "options": []
+  },
+  {
+   "id": "attempts",
+   "label_en": "Was SSLC or HSC cleared in more than one attempt?",
+   "label_ta": "SSLC அல்லது HSC ஒன்றுக்கு மேற்பட்ட முயற்சியில் தேர்ச்சியா?",
+   "answer_type": "boolean",
+   "options": []
+  }
+ ],
+ "requirements": [
+  {
+   "id": "photo",
+   "label_en": "Studio photo with name and date printed below",
+   "label_ta": "பெயரும் தேதியும் அச்சிட்ட ஸ்டுடியோ புகைப்படம்",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "photo",
+   "verification": "historical",
+   "source_ids": [
+    "tnpsc-notif"
+   ],
+   "accepted_types": [
+    "image/jpeg"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "image/jpeg"
+    ],
+    "min_bytes": 20480,
+    "max_bytes": 50000,
+    "width_px": 130,
+    "height_px": 170,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": "3.5 x 4.5 cm at 200 DPI",
+    "live_capture_only": false,
+    "name_strip_px": 55,
+    "dpi": 200,
+    "source_ids": [
+     "tnpsc-notif"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "Colour, white background, both ears and part of the neck visible. Taken in a studio on or after 06.10.2026. Phone photos and selfies are not allowed.",
+   "notes_ta": "வண்ணப் படம், வெள்ளைப் பின்னணி, இரு காதுகளும் கழுத்தும் தெரிய வேண்டும். 06.10.2026 அல்லது அதற்குப் பின் ஸ்டுடியோவில் எடுத்தது. மொபைல் படம், செல்ஃபி கூடாது."
+  },
+  {
+   "id": "signature",
+   "label_en": "Signature in blue or black ink",
+   "label_ta": "நீலம் அல்லது கருப்பு மையில் கையொப்பம்",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "signature",
+   "verification": "historical",
+   "source_ids": [
+    "tnpsc-notif"
+   ],
+   "accepted_types": [
+    "image/jpeg"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "image/jpeg"
+    ],
+    "min_bytes": 10240,
+    "max_bytes": 20000,
+    "width_px": 230,
+    "height_px": 75,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": "6 x 2 cm at 200 DPI",
+    "live_capture_only": false,
+    "dpi": 200,
+    "source_ids": [
+     "tnpsc-notif"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "Sign inside a 6 x 2 cm box on white paper, scan it and crop to the box.",
+   "notes_ta": "வெள்ளைத் தாளில் 6 x 2 செ.மீ பெட்டிக்குள் கையொப்பமிட்டு ஸ்கேன் செய்யவும்."
+  },
+  {
+   "id": "otr",
+   "label_en": "One Time Registration login ready",
+   "label_ta": "ஒருமுறைப் பதிவு (OTR) தயார்",
+   "kind": "manual_action",
+   "stage": "registration",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "historical",
+   "source_ids": [
+    "tnpsc-notif"
+   ],
+   "accepted_types": [],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "disability-cert",
+   "label_en": "Disability certificate in the Annexure V format",
+   "label_ta": "இணைப்பு V வடிவில் மாற்றுத்திறனாளி சான்றிதழ்",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "historical",
+   "source_ids": [
+    "tnpsc-notif"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "tamil-exempt",
+    "eq": true
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "case-papers",
+   "label_en": "FIR, charge memo or court order copy",
+   "label_ta": "FIR, குற்றச்சாட்டு அல்லது நீதிமன்ற ஆணை நகல்",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "historical",
+   "source_ids": [
+    "tnpsc-notif"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "case",
+    "eq": true
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "pstm-cert",
+   "label_en": "PSTM certificates for every qualification",
+   "label_ta": "ஒவ்வொரு தகுதிக்கும் PSTM சான்றிதழ்",
+   "kind": "conditional",
+   "stage": "later_verification",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "historical",
+   "source_ids": [
+    "tnpsc-notif"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "pstm",
+    "eq": true
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "attempt-marks",
+   "label_en": "Mark sheets of every attempt",
+   "label_ta": "அனைத்து முயற்சிகளின் மதிப்பெண் பட்டியல்",
+   "kind": "conditional",
+   "stage": "later_verification",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "historical",
+   "source_ids": [
+    "tnpsc-11c"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "attempts",
+    "eq": true
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  }
+ ],
+ "version": "Notification 11/2026 with addenda up to 23.11.2026",
+ "window_status": "closed",
+ "opens_at": "2026-10-06",
+ "closes_at": "2026-11-08T23:59:00+05:30",
+ "open_issues": [
+  "Applications closed on 8 November 2026. Use this only for practice.",
+  "A new notification can change every rule here."
+ ],
+ "open_issues_ta": [
+  "விண்ணப்பம் 8 நவம்பர் 2026 அன்று முடிந்தது. பயிற்சிக்கு மட்டும் பயன்படுத்தவும்.",
+  "புதிய அறிவிப்பில் விதிகள் மாறலாம்."
+ ],
+ "authority": "Tamil Nadu Public Service Commission",
+ "summary_en": "Archived recruitment cycle with exact photo and signature rules.",
+ "summary_ta": "முடிந்த தேர்வு அறிவிப்பு. புகைப்படம், கையொப்ப அளவுகள் உள்ளன.",
+ "official_url": "https://www.tnpsc.gov.in/web/examdashboard/index.aspx?notid=7a880763-80dc-4c3a-bbbe-81b6a3a75a87",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "tnpsc-dash",
+   "url": "https://www.tnpsc.gov.in/web/examdashboard/index.aspx?notid=7a880763-80dc-4c3a-bbbe-81b6a3a75a87",
+   "issuer": "TNPSC",
+   "anchor": "Exam dashboard, 11/2026",
+   "publication_date": "2026-10-06",
+   "retrieved_date": "2026-12-26",
+   "note": "Applications closed 08.11.2026 at 11:59 pm. Exam date 10.01.2027. Addenda 11A, 11B, 11C and one amendment are listed."
+  },
+  {
+   "id": "tnpsc-notif",
+   "url": "https://tnpsc.gov.in/document/english/group_english.pdf",
+   "issuer": "TNPSC",
+   "anchor": "Notification 11/2026, pages 23-25 (paras 2.2, 3.3-3.6), 21, 31, 48",
+   "publication_date": "2026-10-06",
+   "retrieved_date": "2026-12-26",
+   "note": "Photo and signature dimensions, size and capture rules."
+  },
+  {
+   "id": "tnpsc-11c",
+   "url": "https://tnpsc.gov.in/Document/english/Group%20IV%20Addendum%2011C.pdf",
+   "issuer": "TNPSC",
+   "anchor": "Addendum 11C/2026, para 4.2.6.3",
+   "publication_date": "2026-11-23",
+   "retrieved_date": "2026-12-26",
+   "note": "Mark sheets for SSLC or HSC cleared in more than one attempt."
+  }
+ ]
+}

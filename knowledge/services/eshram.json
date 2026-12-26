@@ -1,0 +1,136 @@
+{
+ "id": "eshram",
+ "category": "employment",
+ "label_en": "e-Shram registration",
+ "label_ta": "இ-ஷ்ரம் பதிவு",
+ "aliases": [
+  "eshram",
+  "e-shram",
+  "e shram",
+  "இ-ஷ்ரம்",
+  "இஷ்ரம்"
+ ],
+ "official_code": null,
+ "priority": "P1",
+ "coverage": "checklist_verified",
+ "questions": [
+  {
+   "id": "linked",
+   "label_en": "Is the mobile number linked to Aadhaar?",
+   "label_ta": "மொபைல் எண் ஆதாருடன் இணைக்கப்பட்டுள்ளதா?",
+   "answer_type": "boolean",
+   "options": []
+  }
+ ],
+ "requirements": [
+  {
+   "id": "aadhaar-number",
+   "label_en": "Applicant carries their Aadhaar number",
+   "label_ta": "விண்ணப்பதாரர் ஆதார் எண்ணை எடுத்து வர வேண்டும்",
+   "kind": "manual_action",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "eshram-faq"
+   ],
+   "accepted_types": [],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "mobile",
+   "label_en": "Applicant carries the linked mobile phone",
+   "label_ta": "ஆதாருடன் இணைந்த மொபைலை எடுத்து வர வேண்டும்",
+   "kind": "manual_action",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "eshram-faq"
+   ],
+   "accepted_types": [],
+   "condition": {
+    "q": "linked",
+    "eq": true
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "biometric",
+   "label_en": "Use biometric authentication at a CSC",
+   "label_ta": "CSC மையத்தில் கைரேகைச் சரிபார்ப்பு",
+   "kind": "manual_action",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "eshram-faq"
+   ],
+   "accepted_types": [],
+   "condition": {
+    "q": "linked",
+    "eq": false
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "age",
+   "label_en": "Confirm age is between 16 and 59",
+   "label_ta": "வயது 16 முதல் 59 வரை என உறுதி செய்யவும்",
+   "kind": "manual_action",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "eshram-faq"
+   ],
+   "accepted_types": [],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  }
+ ],
+ "version": "FAQ, checked 26.12.2026",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "open_issues": [
+  "No documents are uploaded for this service."
+ ],
+ "open_issues_ta": [
+  "இந்தச் சேவைக்கு ஆவணப் பதிவேற்றம் இல்லை."
+ ],
+ "authority": "Ministry of Labour and Employment",
+ "summary_en": "Free registration for unorganised workers. No document upload.",
+ "summary_ta": "அமைப்புசாரா தொழிலாளர்களுக்கான இலவசப் பதிவு. ஆவணப் பதிவேற்றம் இல்லை.",
+ "official_url": "https://eshram.gov.in/",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "eshram-faq",
+   "url": "https://eshram.gov.in/faqs",
+   "issuer": "Ministry of Labour and Employment",
+   "anchor": "Questions 11, 12, 25 and 28",
+   "publication_date": null,
+   "retrieved_date": "2026-12-26",
+   "note": "Age 16-59. No documents are submitted; Aadhaar number and linked mobile only."
+  }
+ ]
+}
