@@ -1,0 +1,435 @@
+{
+ "id": "legal-heir",
+ "category": "certificates",
+ "label_en": "Legal Heir Certificate",
+ "label_ta": "வாரிசுச் சான்றிதழ்",
+ "aliases": [
+  "legal heir",
+  "heir certificate",
+  "varisu",
+  "வாரிசு",
+  "rev-114"
+ ],
+ "official_code": "REV-114",
+ "priority": "P1",
+ "coverage": "preparation_supported",
+ "questions": [
+  {
+   "id": "divorced",
+   "label_en": "Was the deceased divorced?",
+   "label_ta": "இறந்தவர் விவாகரத்து பெற்றவரா?",
+   "answer_type": "boolean",
+   "options": []
+  },
+  {
+   "id": "second-marriage",
+   "label_en": "Was there a second marriage?",
+   "label_ta": "இரண்டாம் திருமணம் நடந்ததா?",
+   "answer_type": "boolean",
+   "options": []
+  }
+ ],
+ "requirements": [
+  {
+   "id": "death",
+   "label_en": "Death certificate of the deceased",
+   "label_ta": "இறந்தவரின் இறப்புச் சான்றிதழ்",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "deceased",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-114",
+    "man-114"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-114"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "deceased-address",
+   "label_en": "Address proof of the deceased",
+   "label_ta": "இறந்தவரின் முகவரிச் சான்று",
+   "kind": "one_of",
+   "stage": "upload",
+   "subject_role": "deceased",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-114",
+    "man-114"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-114"
+    ]
+   },
+   "alternatives": [
+    {
+     "en": "Smart / ration card",
+     "ta": "ஸ்மார்ட் / குடும்ப அட்டை"
+    },
+    {
+     "en": "Voter ID",
+     "ta": "வாக்காளர் அட்டை"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    },
+    {
+     "en": "Driving licence",
+     "ta": "ஓட்டுநர் உரிமம்"
+    },
+    {
+     "en": "Aadhaar",
+     "ta": "ஆதார்"
+    },
+    {
+     "en": "Bank or postal passbook",
+     "ta": "வங்கி / அஞ்சல் புத்தகம்"
+    },
+    {
+     "en": "Pension payment order",
+     "ta": "ஓய்வூதிய ஆணை"
+    }
+   ],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "spouse-declaration",
+   "label_en": "Declaration by the spouse listing all legal heirs",
+   "label_ta": "அனைத்து வாரிசுகளையும் குறிப்பிடும் துணைவரின் உறுதிமொழி",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "spouse",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-114",
+    "man-114"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-114"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "Must include the mother-in-law if she is an heir.",
+   "notes_ta": "மாமியார் வாரிசாக இருந்தால் அவரையும் சேர்க்கவும்."
+  },
+  {
+   "id": "relationship",
+   "label_en": "Proof of relationship",
+   "label_ta": "உறவுமுறைச் சான்று",
+   "kind": "one_of",
+   "stage": "upload",
+   "subject_role": "spouse",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-114",
+    "man-114"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-114"
+    ]
+   },
+   "alternatives": [
+    {
+     "en": "Marriage certificate",
+     "ta": "திருமணச் சான்றிதழ்"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    },
+    {
+     "en": "Voter ID",
+     "ta": "வாக்காளர் அட்டை"
+    },
+    {
+     "en": "Aadhaar",
+     "ta": "ஆதார்"
+    }
+   ],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "children",
+   "label_en": "Birth certificate or TC of every child",
+   "label_ta": "அனைத்து குழந்தைகளின் பிறப்புச் சான்று அல்லது TC",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "child",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-114",
+    "man-114"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-114"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "divorce",
+   "label_en": "Divorce order copy",
+   "label_ta": "விவாகரத்து ஆணை நகல்",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "deceased",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-114"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "divorced",
+    "eq": true
+   },
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-114"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "second-evidence",
+   "label_en": "Evidence of the second marriage",
+   "label_ta": "இரண்டாம் திருமணச் சான்று",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "deceased",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "list-114"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "second-marriage",
+    "eq": true
+   },
+   "file_spec": {
+    "mime_types": [
+     "application/pdf",
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": 200000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "man-114"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "first-wife-death",
+   "label_en": "Death certificate of the first wife",
+   "label_ta": "முதல் மனைவியின் இறப்புச் சான்றிதழ்",
+   "kind": "unknown",
+   "stage": "upload",
+   "subject_role": "spouse",
+   "media": "document",
+   "verification": "portal_confirmation_required",
+   "source_ids": [
+    "list-114"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "second-marriage",
+    "eq": true
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  }
+ ],
+ "version": "Service list 2023 with operator manual 2017",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "open_issues": [
+  "Upload limits come from an older operator manual. Confirm them on the portal before uploading.",
+  "The current portal may ask for more documents or fewer."
+ ],
+ "open_issues_ta": [
+  "கோப்பு அளவு வரம்புகள் பழைய கையேட்டில் உள்ளவை. பதிவேற்றும் முன் தளத்தில் சரிபார்க்கவும்.",
+  "தற்போதைய தளம் கூடுதல் அல்லது குறைவான ஆவணங்களைக் கேட்கலாம்."
+ ],
+ "authority": "Revenue Department, Tamil Nadu",
+ "summary_en": "Lists the legal heirs of a person who has died.",
+ "summary_ta": "இறந்தவரின் சட்டப்பூர்வ வாரிசுகளைக் குறிப்பிடும் சான்றிதழ்.",
+ "official_url": "https://www.tnesevai.tn.gov.in/",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "list-114",
+   "url": "https://www.tnesevai.tn.gov.in/Pages/ServiceList.aspx",
+   "issuer": "Tamil Nadu e-Governance Agency (TNeGA)",
+   "anchor": "Services offered, row 73 (REV-114)",
+   "publication_date": "2023-04-10",
+   "retrieved_date": "2026-12-26",
+   "note": "Official list of documents for this service. The page does not say which entries are mandatory."
+  },
+  {
+   "id": "man-114",
+   "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/CSCOperator_REV-114_LegalHeirCertificate.pdf",
+   "issuer": "Tamil Nadu e-Governance Agency (TNeGA)",
+   "anchor": "Operator manual, page 12-15",
+   "publication_date": "2017",
+   "retrieved_date": "2026-12-26",
+   "note": "Upload screen in the manual: mandatory/optional marks, 200 KB per document, 50 KB per photo. Older portal version."
+  }
+ ]
+}

@@ -1,0 +1,252 @@
+{
+ "id": "pan-new",
+ "category": "identity",
+ "label_en": "New PAN",
+ "label_ta": "புதிய பான் அட்டை",
+ "aliases": [
+  "new pan",
+  "pan card",
+  "pan",
+  "பான் கார்டு",
+  "பான் அட்டை"
+ ],
+ "official_code": null,
+ "priority": "P1",
+ "coverage": "checklist_verified",
+ "questions": [
+  {
+   "id": "minor",
+   "label_en": "Is the applicant under 18?",
+   "label_ta": "விண்ணப்பதாரர் 18 வயதுக்குக் கீழ் உள்ளவரா?",
+   "answer_type": "boolean",
+   "options": []
+  },
+  {
+   "id": "born-after",
+   "label_en": "Was the applicant born on or after 1 October 2023?",
+   "label_ta": "1 அக்டோபர் 2023 அல்லது அதற்குப் பின் பிறந்தவரா?",
+   "answer_type": "boolean",
+   "options": []
+  }
+ ],
+ "requirements": [
+  {
+   "id": "identity",
+   "label_en": "Proof of identity",
+   "label_ta": "அடையாளச் சான்று",
+   "kind": "one_of",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pan-docs"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [
+    {
+     "en": "Aadhaar",
+     "ta": "ஆதார்"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    },
+    {
+     "en": "Driving licence",
+     "ta": "ஓட்டுநர் உரிமம்"
+    },
+    {
+     "en": "Voter ID",
+     "ta": "வாக்காளர் அட்டை"
+    },
+    {
+     "en": "Ration card with photo",
+     "ta": "புகைப்படத்துடன் குடும்ப அட்டை"
+    }
+   ],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "address",
+   "label_en": "Proof of address",
+   "label_ta": "முகவரிச் சான்று",
+   "kind": "one_of",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pan-docs"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [
+    {
+     "en": "Aadhaar",
+     "ta": "ஆதார்"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    },
+    {
+     "en": "Driving licence",
+     "ta": "ஓட்டுநர் உரிமம்"
+    },
+    {
+     "en": "Voter ID",
+     "ta": "வாக்காளர் அட்டை"
+    },
+    {
+     "en": "Electricity, water, gas or phone bill (up to 3 months old)",
+     "ta": "மின், குடிநீர், எரிவாயு, தொலைபேசி ரசீது (3 மாதத்திற்குள்)"
+    },
+    {
+     "en": "Bank statement (up to 3 months old)",
+     "ta": "வங்கி அறிக்கை (3 மாதத்திற்குள்)"
+    }
+   ],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "dob",
+   "label_en": "Proof of date of birth",
+   "label_ta": "பிறந்த தேதிச் சான்று",
+   "kind": "one_of",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pan-docs"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "born-after",
+    "eq": false
+   },
+   "file_spec": null,
+   "alternatives": [
+    {
+     "en": "Birth certificate",
+     "ta": "பிறப்புச் சான்றிதழ்"
+    },
+    {
+     "en": "Matriculation certificate or mark sheet",
+     "ta": "பத்தாம் வகுப்புச் சான்றிதழ் / மதிப்பெண் பட்டியல்"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    },
+    {
+     "en": "Driving licence",
+     "ta": "ஓட்டுநர் உரிமம்"
+    },
+    {
+     "en": "Voter ID",
+     "ta": "வாக்காளர் அட்டை"
+    }
+   ],
+   "notes_en": "Aadhaar is not accepted as date of birth proof in this list.",
+   "notes_ta": "இந்தப் பட்டியலில் ஆதார் பிறந்த தேதிச் சான்றாக ஏற்கப்படாது."
+  },
+  {
+   "id": "birth-only",
+   "label_en": "Birth certificate (only accepted proof of date of birth)",
+   "label_ta": "பிறப்புச் சான்றிதழ் (ஏற்கப்படும் ஒரே பிறந்த தேதிச் சான்று)",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pan-docs"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "born-after",
+    "eq": true
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "guardian",
+   "label_en": "Identity and address proof of a parent or guardian",
+   "label_ta": "பெற்றோர் / பாதுகாவலரின் அடையாள, முகவரிச் சான்று",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "parent_or_guardian",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pan-docs"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "minor",
+    "eq": true
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  }
+ ],
+ "version": "Proof table for individuals, checked 26.12.2026",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "open_issues": [
+  "Photo, signature and file-size rules depend on the application channel. Confirm them there."
+ ],
+ "open_issues_ta": [
+  "புகைப்படம், கையொப்பம், கோப்பு அளவு விதிகள் விண்ணப்பிக்கும் தளத்தைப் பொறுத்தது. அங்கே சரிபார்க்கவும்."
+ ],
+ "authority": "Income Tax Department",
+ "summary_en": "New PAN for an Indian citizen.",
+ "summary_ta": "இந்தியக் குடிமகனுக்கான புதிய பான் எண்.",
+ "official_url": "https://tinpan.proteantech.in/services/pan/pan-index.html",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "pan-docs",
+   "url": "https://tinpan.proteantech.in/services/pan/documents-form_93-form_94.html",
+   "issuer": "Protean (PAN service provider for the Income Tax Department)",
+   "anchor": "Individuals: proof table, items 1-26",
+   "publication_date": null,
+   "retrieved_date": "2026-12-26",
+   "note": "Which documents count as proof of identity, address and date of birth."
+  }
+ ]
+}

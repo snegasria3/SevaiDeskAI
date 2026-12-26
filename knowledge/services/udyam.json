@@ -1,0 +1,112 @@
+{
+ "id": "udyam",
+ "category": "business",
+ "label_en": "Udyam registration",
+ "label_ta": "உதயம் பதிவு",
+ "aliases": [
+  "udyam",
+  "msme",
+  "உதயம்"
+ ],
+ "official_code": null,
+ "priority": "P1",
+ "coverage": "checklist_verified",
+ "questions": [
+  {
+   "id": "gst",
+   "label_en": "Does the business need GST registration?",
+   "label_ta": "இந்தத் தொழிலுக்கு GST பதிவு தேவையா?",
+   "answer_type": "boolean",
+   "options": []
+  }
+ ],
+ "requirements": [
+  {
+   "id": "pan",
+   "label_en": "PAN details ready",
+   "label_ta": "பான் விவரம் தயார்",
+   "kind": "manual_action",
+   "stage": "upload",
+   "subject_role": "business_owner",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "udyam-home"
+   ],
+   "accepted_types": [],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "gstin",
+   "label_en": "GSTIN ready",
+   "label_ta": "GSTIN தயார்",
+   "kind": "manual_action",
+   "stage": "upload",
+   "subject_role": "business_owner",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "udyam-home"
+   ],
+   "accepted_types": [],
+   "condition": {
+    "q": "gst",
+    "eq": true
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "free",
+   "label_en": "Tell the customer registration is free",
+   "label_ta": "பதிவு இலவசம் என்று தெரிவிக்கவும்",
+   "kind": "manual_action",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "udyam-home"
+   ],
+   "accepted_types": [],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  }
+ ],
+ "version": "Portal home page, checked 26.12.2026",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "open_issues": [
+  "No documents are uploaded. Beware of paid look-alike sites."
+ ],
+ "open_issues_ta": [
+  "ஆவணப் பதிவேற்றம் இல்லை. கட்டணம் கேட்கும் போலித் தளங்களைத் தவிர்க்கவும்."
+ ],
+ "authority": "Ministry of MSME",
+ "summary_en": "Free, paperless registration for small businesses.",
+ "summary_ta": "சிறு தொழில்களுக்கான இலவச, காகிதமில்லா பதிவு.",
+ "official_url": "https://udyamregistration.gov.in/",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "udyam-home",
+   "url": "https://udyamregistration.gov.in/",
+   "issuer": "Ministry of MSME",
+   "anchor": "Home page, registration notes",
+   "publication_date": null,
+   "retrieved_date": "2026-12-26",
+   "note": "Free, paperless, self-declared. No documents are uploaded."
+  }
+ ]
+}

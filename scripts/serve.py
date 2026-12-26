@@ -1,19 +1,12 @@
-"""Run the prebuilt local demo in a single process on loopback."""
+"""Run SevaiDesk on this computer: python -m scripts.serve [port]"""
 
-import os
+import sys
 
-from uvicorn import run
+import uvicorn
 
-from backend.app.settings import ROOT
-
-
-def main() -> None:
-    if not (ROOT / "frontend/dist/index.html").is_file():
-        raise SystemExit("Build the frontend first with npm run build from frontend/")
-    os.environ["PERMITTED_ORIGIN"] = "http://127.0.0.1:8172"
-    os.environ["DEMO_MODE"] = "true"
-    run("backend.app.main:app", host="127.0.0.1", port=8172, workers=1, access_log=False)
-
+from backend.main import create_app
 
 if __name__ == "__main__":
-    main()
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8200
+    print(f"SevaiDesk: http://localhost:{port}")
+    uvicorn.run(create_app(), host="127.0.0.1", port=port, access_log=False, proxy_headers=False)

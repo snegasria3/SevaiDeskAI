@@ -1,0 +1,77 @@
+import { Upload } from "lucide-react";
+import { useId, useState } from "react";
+import { useWorkspace } from "../lib/workspace";
+
+export function FilePick({
+  onFiles,
+  accept = "image/jpeg,image/png,application/pdf",
+  multiple = true,
+  label,
+  small = false,
+  disabled = false,
+}: {
+  onFiles: (files: File[]) => void;
+  accept?: string;
+  multiple?: boolean;
+  label: string;
+  small?: boolean;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  const { L } = useWorkspace();
+  const [over, setOver] = useState(false);
+  const input = (
+    <input
+      id={id}
+      className="file-input"
+      type="file"
+      accept={accept}
+      multiple={multiple}
+      disabled={disabled}
+      onChange={(e) => {
+        const files = [...(e.target.files ?? [])];
+        e.target.value = "";
+        if (files.length) onFiles(files);
+      }}
+    />
+  );
+  if (small)
+    return (
+      <span className="pick-small">
+        {input}
+        <label className="btn" htmlFor={id}>
+          <Upload aria-hidden size={16} />
+          {label}
+        </label>
+      </span>
+    );
+  return (
+    <div
+      className={"drop" + (over ? " over" : "")}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        const files = [...e.dataTransfer.files];
+        if (files.length && !disabled)
+          onFiles(multiple ? files : files.slice(0, 1));
+      }}
+    >
+      {input}
+      <label htmlFor={id}>
+        <Upload aria-hidden size={24} />
+        <strong>{label}</strong>
+        <span>
+          {L(
+            "Choose files or drop them here",
+            "கோப்பைத் தேர்வு செய்யவும் அல்லது இங்கே விடவும்",
+          )}
+        </span>
+      </label>
+    </div>
+  );
+}

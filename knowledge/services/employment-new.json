@@ -1,0 +1,119 @@
+{
+ "id": "employment-new",
+ "category": "employment",
+ "label_en": "Employment exchange registration",
+ "label_ta": "வேலைவாய்ப்பு பதிவு",
+ "aliases": [
+  "employment registration",
+  "employment exchange",
+  "velaivaippu",
+  "வேலைவாய்ப்பு"
+ ],
+ "official_code": "EMP-503",
+ "priority": "P1",
+ "coverage": "checklist_verified",
+ "questions": [],
+ "requirements": [
+  {
+   "id": "aadhaar-number",
+   "label_en": "Aadhaar number (mandatory)",
+   "label_ta": "ஆதார் எண் (கட்டாயம்)",
+   "kind": "manual_action",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "emp-home"
+   ],
+   "accepted_types": [],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "qualification",
+   "label_en": "Qualification certificates",
+   "label_ta": "கல்வித் தகுதிச் சான்றிதழ்கள்",
+   "kind": "unknown",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "portal_confirmation_required",
+   "source_ids": [
+    "emp-503"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "address",
+   "label_en": "Address proof",
+   "label_ta": "முகவரிச் சான்று",
+   "kind": "unknown",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "portal_confirmation_required",
+   "source_ids": [
+    "emp-503"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  }
+ ],
+ "version": "Portal notice with operator manual 2017",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "open_issues": [
+  "Only the Aadhaar requirement is current. Other proofs come from a 2017 manual."
+ ],
+ "open_issues_ta": [
+  "ஆதார் தேவை மட்டுமே தற்போதையது. மற்றவை 2017 கையேட்டில் உள்ளவை."
+ ],
+ "authority": "Department of Employment and Training, Tamil Nadu",
+ "summary_en": "First registration at the employment exchange.",
+ "summary_ta": "வேலைவாய்ப்பு அலுவலகத்தில் முதல் பதிவு.",
+ "official_url": "https://tnvelaivaaippu.gov.in/Empower/",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "emp-home",
+   "url": "https://employmentexchange.tn.gov.in/",
+   "issuer": "Department of Employment and Training",
+   "anchor": "Home page, Registration notice",
+   "publication_date": null,
+   "retrieved_date": "2026-12-26",
+   "note": "States that the Aadhaar number is mandatory for registration."
+  },
+  {
+   "id": "emp-503",
+   "url": "https://www.tnesevai.tn.gov.in/Pages/PPT/EMP_503_Application_For_Registration.pdf",
+   "issuer": "Tamil Nadu e-Governance Agency (TNeGA)",
+   "anchor": "EMP-503 manual, pages 7-16",
+   "publication_date": "2017",
+   "retrieved_date": "2026-12-26",
+   "note": "Older registration screens. Current proofs must be confirmed on the portal."
+  }
+ ]
+}

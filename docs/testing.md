@@ -1,36 +1,45 @@
-# Verification
+# Testing
 
-## Recorded local run (26 December 2026)
+Last full run: 26 December 2026, Windows 11.
 
 | Check | Result |
-| --- | --- |
-| Backend | 70 passed, one TestClient deprecation warning |
-| React component tests | 3 passed |
-| Chrome messaging contract | 4 passed |
-| Playwright | 11 passed, including Chromium extension handoff and desktop/mobile workflows |
-| Ruff, ESLint, Pyright, TypeScript and production build | Passed |
+|---|---|
+| Backend tests | 41 passed |
+| Unit tests | 19 passed |
+| Browser tests, 1440×900 and 390×844 | 17 passed |
+| Type checks and lint | No errors |
+| Hosted mode from a clean install | API started, AI stayed off |
 
-The offline suite exercises repeat visits, consent and document review, application isolation, exports and the training form. It cannot establish compatibility with authenticated portals.
+These tests use a fake Sarvam service or a server without a key, so they cost nothing.
 
-## Separate live Sarvam checks
-
-Bulbul v3 generated synthetic Tamil, English and mixed speech. Saaras v4 transcribed it. After a routing fix, Sarvam 105B proposed the expected service in each case. Document AI extracted the expected name from one synthetic PDF. These were isolated provider checks. Full live browser workflows and natural customer speech remain unverified.
-
-## Reproduce the offline checks
-
-Run with the project environment active. Install test dependencies with `python -m pip install -r backend/requirements-dev.txt` and run `npx playwright install chromium` inside frontend. Browser tests use a disposable vault, disabled AI and ports 8173 and 4174.
-
-```sh
-python -m pip check
-python -m ruff check backend scripts
-python -m ruff format --check backend scripts
-python -m scripts.check_kb
-python -m pytest -q
-node --test extension/tests/contract.test.mjs
-frontend/node_modules/.bin/pyright
-npm --prefix frontend run lint
-npm --prefix frontend run typecheck
-npm --prefix frontend test
-npm --prefix frontend run build
-npm --prefix frontend run test:e2e
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run test:e2e
 ```
+
+Run `npm.cmd --prefix frontend run build` before the browser tests.
+
+## Live Sarvam check
+
+Run on invented data only. All four services answered: chat with tools, text to speech, speech to text, and Document AI. Total estimated cost was ₹3.02, over several runs.
+
+Live runs found three problems that the fake service could not show. All are fixed:
+
+1. The model sometimes ended without a reply. The last call now has to answer, and the rules supply a reply if it is still empty.
+2. The model once recorded "no business" when nobody said so. Each answer now needs a quote that the server finds in the operator's message.
+3. A bare "இல்லை" had no context. The previous reply is now sent with each message.
+
+After fixes 2 and 3, chat was checked live again, but speech and Document AI were not, because their code did not change.
+
+To repeat the live check (about ₹2), start the server and run:
+
+```powershell
+$env:LIVE_SARVAM=1; $env:E2E_URL="http://localhost:8200"; npm.cmd --prefix frontend run test:e2e -- live --project desktop
+```
+
+## Not tested
+
+- Real customer documents, real microphones in a noisy shop, or real operators
+- Firefox and Safari
+- Upload to any government portal

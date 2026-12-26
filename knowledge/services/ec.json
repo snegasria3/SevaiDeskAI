@@ -1,0 +1,33 @@
+{
+ "id": "ec",
+ "category": "property",
+ "label_en": "Encumbrance Certificate",
+ "label_ta": "வில்லங்கச் சான்றிதழ்",
+ "aliases": [
+  "encumbrance",
+  "ec certificate",
+  "வில்லங்க"
+ ],
+ "official_code": null,
+ "priority": "P1",
+ "authority": "Registration Department, Tamil Nadu",
+ "official_url": "https://tnreginet.gov.in/",
+ "link_checked": true,
+ "version": "Not researched",
+ "coverage": "directory_only",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "last_checked": "2026-12-26",
+ "sources": [],
+ "questions": [],
+ "requirements": [],
+ "summary_en": "",
+ "summary_ta": "",
+ "open_issues": [
+  "We have not verified the documents for this service. Check the official site."
+ ],
+ "open_issues_ta": [
+  "இந்தச் சேவைக்கான ஆவணங்களை நாங்கள் சரிபார்க்கவில்லை. அதிகாரப்பூர்வ தளத்தைப் பார்க்கவும்."
+ ]
+}

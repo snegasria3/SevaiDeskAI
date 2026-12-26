@@ -1,0 +1,232 @@
+{
+ "id": "voter-registration",
+ "category": "identity",
+ "label_en": "Voter registration",
+ "label_ta": "வாக்காளர் பதிவு",
+ "aliases": [
+  "voter",
+  "voter id",
+  "form 6",
+  "வாக்காளர்"
+ ],
+ "official_code": "Form 6",
+ "priority": "P1",
+ "coverage": "checklist_verified",
+ "questions": [
+  {
+   "id": "disability",
+   "label_en": "Does the applicant want to record a disability?",
+   "label_ta": "மாற்றுத்திறன் விவரம் பதிவு செய்ய வேண்டுமா?",
+   "answer_type": "boolean",
+   "options": []
+  }
+ ],
+ "requirements": [
+  {
+   "id": "photo",
+   "label_en": "Recent unsigned colour photo",
+   "label_ta": "சமீபத்திய கையொப்பமிடாத வண்ணப் புகைப்படம்",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "photo",
+   "verification": "verified",
+   "source_ids": [
+    "eci-form6"
+   ],
+   "accepted_types": [
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "image/jpeg",
+     "image/png"
+    ],
+    "min_bytes": null,
+    "max_bytes": null,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": "35:45",
+    "physical_dimensions": "3.5 x 4.5 cm",
+    "live_capture_only": null,
+    "source_ids": [
+     "eci-form6"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "Full face from the front, white background.",
+   "notes_ta": "முன்பக்கம் முழு முகம், வெள்ளைப் பின்னணி."
+  },
+  {
+   "id": "dob",
+   "label_en": "Proof of date of birth",
+   "label_ta": "பிறந்த தேதிச் சான்று",
+   "kind": "one_of",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "eci-form6"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [
+    {
+     "en": "Birth certificate",
+     "ta": "பிறப்புச் சான்றிதழ்"
+    },
+    {
+     "en": "Aadhaar",
+     "ta": "ஆதார்"
+    },
+    {
+     "en": "PAN card",
+     "ta": "பான் அட்டை"
+    },
+    {
+     "en": "Driving licence",
+     "ta": "ஓட்டுநர் உரிமம்"
+    },
+    {
+     "en": "Class X or XII certificate",
+     "ta": "10 / 12-ஆம் வகுப்புச் சான்றிதழ்"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    }
+   ],
+   "notes_en": "Self-attested copy.",
+   "notes_ta": "சுய சான்றொப்பமிட்ட நகல்."
+  },
+  {
+   "id": "residence",
+   "label_en": "Proof of residence",
+   "label_ta": "வசிப்பிடச் சான்று",
+   "kind": "one_of",
+   "stage": "upload",
+   "subject_role": "applicant_or_family",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "eci-form6"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [
+    {
+     "en": "Water, electricity or gas bill (at least 1 year)",
+     "ta": "குடிநீர், மின், எரிவாயு ரசீது (குறைந்தது 1 ஆண்டு)"
+    },
+    {
+     "en": "Aadhaar",
+     "ta": "ஆதார்"
+    },
+    {
+     "en": "Current bank or post office passbook",
+     "ta": "வங்கி / அஞ்சல் புத்தகம்"
+    },
+    {
+     "en": "Passport",
+     "ta": "பாஸ்போர்ட்"
+    },
+    {
+     "en": "Land records",
+     "ta": "நில ஆவணம்"
+    },
+    {
+     "en": "Registered rent or sale deed",
+     "ta": "பதிவு செய்த வாடகை / விற்பனைப் பத்திரம்"
+    }
+   ],
+   "notes_en": "Can be in the name of the applicant, a parent, spouse or adult child already enrolled at this address.",
+   "notes_ta": "விண்ணப்பதாரர் அல்லது அதே முகவரியில் பதிவான பெற்றோர், துணைவர், வயது வந்த பிள்ளை பெயரில் இருக்கலாம்."
+  },
+  {
+   "id": "disability-cert",
+   "label_en": "Disability certificate",
+   "label_ta": "மாற்றுத்திறனாளி சான்றிதழ்",
+   "kind": "optional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "eci-form6"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "disability",
+    "eq": true
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "declare",
+   "label_en": "Applicant signs the declaration",
+   "label_ta": "விண்ணப்பதாரர் உறுதிமொழியில் கையொப்பமிட வேண்டும்",
+   "kind": "manual_action",
+   "stage": "application",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "eci-form6"
+   ],
+   "accepted_types": [],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  }
+ ],
+ "version": "Form 6, checked 26.12.2026",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "open_issues": [
+  "Online upload limits are not stated on the public form."
+ ],
+ "open_issues_ta": [
+  "இணையப் பதிவேற்ற அளவு வரம்பு பொதுப் படிவத்தில் இல்லை."
+ ],
+ "authority": "Election Commission of India",
+ "summary_en": "First-time enrolment as a voter.",
+ "summary_ta": "முதல் முறை வாக்காளராகப் பதிவு.",
+ "official_url": "https://voters.eci.gov.in/",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "eci-form6",
+   "url": "https://voters.eci.gov.in/formspdf/Form_6_English.pdf",
+   "issuer": "Election Commission of India",
+   "anchor": "Form 6, items 1, 7 and 8",
+   "publication_date": null,
+   "retrieved_date": "2026-12-26",
+   "note": "Photo, age proof and residence proof alternatives."
+  }
+ ]
+}

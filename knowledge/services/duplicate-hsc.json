@@ -1,0 +1,204 @@
+{
+ "id": "duplicate-hsc",
+ "category": "education",
+ "label_en": "Duplicate HSC Certificate",
+ "label_ta": "பன்னிரண்டாம் வகுப்பு மாற்றுச் சான்றிதழ்",
+ "aliases": [
+  "duplicate hsc",
+  "hsc",
+  "12th marksheet",
+  "12th mark sheet",
+  "plus two marksheet",
+  "பன்னிரண்டாம் வகுப்பு",
+  "12ம் வகுப்பு"
+ ],
+ "official_code": null,
+ "priority": "P1",
+ "coverage": "checklist_verified",
+ "questions": [
+  {
+   "id": "case",
+   "label_en": "What happened to the original certificate?",
+   "label_ta": "அசல் சான்றிதழுக்கு என்ன ஆனது?",
+   "answer_type": "choice",
+   "options": [
+    {
+     "value": "lost",
+     "en": "It is lost",
+     "ta": "தொலைந்துவிட்டது"
+    },
+    {
+     "value": "destroyed",
+     "en": "Fully destroyed by flood or fire",
+     "ta": "வெள்ளம் / தீயில் முழுவதும் அழிந்தது"
+    },
+    {
+     "value": "damaged",
+     "en": "Partly damaged and unusable",
+     "ta": "பகுதி சேதம், பயன்படுத்த முடியாது"
+    }
+   ]
+  }
+ ],
+ "requirements": [
+  {
+   "id": "police",
+   "label_en": "Non-traceable certificate from the police",
+   "label_ta": "காவல்துறையின் கண்டுபிடிக்க இயலாச் சான்று",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "dge-services"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "case",
+    "eq": "lost"
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "File a complaint at the nearest police station first.",
+   "notes_ta": "முதலில் அருகிலுள்ள காவல் நிலையத்தில் புகார் அளிக்கவும்."
+  },
+  {
+   "id": "loss",
+   "label_en": "Loss certificate from the Tahsildar",
+   "label_ta": "வட்டாட்சியரின் இழப்புச் சான்றிதழ்",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "dge-services"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "case",
+    "eq": "lost"
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "Issued on the basis of the police certificate.",
+   "notes_ta": "காவல்துறைச் சான்றின் அடிப்படையில் வழங்கப்படும்."
+  },
+  {
+   "id": "destroyed",
+   "label_en": "Tahsildar certificate that it was destroyed",
+   "label_ta": "அழிந்ததற்கான வட்டாட்சியர் சான்றிதழ்",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "dge-services"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "case",
+    "eq": "destroyed"
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "damaged",
+   "label_en": "The damaged certificate itself",
+   "label_ta": "சேதமடைந்த சான்றிதழ்",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "dge-services"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "case",
+    "eq": "damaged"
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "Police and Tahsildar certificates are not needed in this case.",
+   "notes_ta": "இந்நிலையில் காவல்துறை, வட்டாட்சியர் சான்று தேவையில்லை."
+  },
+  {
+   "id": "form",
+   "label_en": "Fill the DGE request form",
+   "label_ta": "DGE விண்ணப்பப் படிவத்தை நிரப்பவும்",
+   "kind": "manual_action",
+   "stage": "application",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "dge-online"
+   ],
+   "accepted_types": [],
+   "condition": null,
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  }
+ ],
+ "version": "DGE services page, checked 26.12.2026",
+ "window_status": "not_cycle_based",
+ "opens_at": null,
+ "closes_at": null,
+ "open_issues": [
+  "The instruction PDFs linked by DGE were unavailable. Confirm fee, form and upload limits on the site."
+ ],
+ "open_issues_ta": [
+  "DGE இணைத்த வழிமுறை PDF கிடைக்கவில்லை. கட்டணம், படிவம், அளவு வரம்பைத் தளத்தில் சரிபார்க்கவும்."
+ ],
+ "authority": "Directorate of Government Examinations",
+ "summary_en": "Replacement for a lost, destroyed or damaged HSC certificate.",
+ "summary_ta": "தொலைந்த, அழிந்த அல்லது சேதமடைந்த பன்னிரண்டாம் வகுப்பு சான்றிதழுக்கு மாற்று.",
+ "official_url": "https://apply1.tndge.org/online-public-service",
+ "link_checked": true,
+ "last_checked": "2026-12-26",
+ "sources": [
+  {
+   "id": "dge-services",
+   "url": "https://apply1.tndge.org/en/services",
+   "issuer": "Directorate of Government Examinations",
+   "anchor": "CCM and Duplicate Certificate sections",
+   "publication_date": null,
+   "retrieved_date": "2026-12-26",
+   "note": "Different proof for lost, destroyed and partly damaged certificates. The linked instruction PDFs returned 404 when checked."
+  },
+  {
+   "id": "dge-online",
+   "url": "https://apply1.tndge.org/online-public-service",
+   "issuer": "Directorate of Government Examinations",
+   "anchor": "Online request form",
+   "publication_date": null,
+   "retrieved_date": "2026-12-26",
+   "note": "Online request form. Mandatory fields and upload limits are not stated publicly."
+  }
+ ]
+}
