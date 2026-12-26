@@ -174,7 +174,7 @@ class Official:
     def __init__(self, enabled: bool = True, transport: Any = None):
         self.enabled = enabled
         self.http = httpx.Client(
-            timeout=9,
+            timeout=httpx.Timeout(9, connect=3.5),
             follow_redirects=True,
             max_redirects=4,
             transport=transport,
