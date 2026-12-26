@@ -22,6 +22,7 @@ jobs:
       - run: python -m ruff check backend scripts
       - run: python -m scripts.check_kb
       - run: python -m pytest -q
+      - run: node --test extension/tests/contract.test.mjs
       - run: npm ci
         working-directory: frontend
       - run: frontend/node_modules/.bin/pyright

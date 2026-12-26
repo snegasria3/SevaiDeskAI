@@ -11,10 +11,12 @@ export type Target = {
   register?: boolean;
 };
 type Reply = {
+  source: "local" | "sarvam";
   tool: string;
   message: Record<Language, string>;
   data: (Partial<Summary> & {
-    label?: string;
+    customer_id?: string;
+    label?: string | Record<Language, string>;
     requirement?: string;
     status?: string;
     code?: string;
@@ -26,11 +28,13 @@ type Reply = {
 export function CommandBox({
   lang,
   customerId,
+  applicationId,
   onOpen,
   onSignedOut,
 }: {
   lang: Language;
   customerId?: string;
+  applicationId?: string;
   onOpen: (target: Target) => void;
   onSignedOut: () => void;
 }) {
@@ -38,24 +42,37 @@ export function CommandBox({
   const [text, setText] = useState("");
   const [reply, setReply] = useState<Reply>();
   const [voice, setVoice] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [recording, setRecording] = useState(false);
+  const active = useRef(true);
   const recorder = useRef<MediaRecorder | null>(null);
   const { busy, error, run } = useTask(onSignedOut);
   useEffect(() => {
+    active.current = true;
     api<{ enabled: boolean }>("assistant/capabilities")
       .then((r) => setVoice(r.enabled))
       .catch(() => setVoice(false));
     return () => {
+      active.current = false;
+      if (recorder.current) recorder.current.onstop = null;
       recorder.current?.stream.getTracks().forEach((track) => track.stop());
     };
   }, []);
 
-  function send() {
+  function send(useAI = false) {
+    setReply(undefined);
+    setConsent(false);
     void run(async () => {
-      const next = await api<Reply>(
-        "v1/agent/command",
-        json("POST", { text, customer_id: customerId ?? null }),
-      );
+      const next = await api<Reply>("v1/agent/command", {
+        ...json("POST", {
+          text,
+          customer_id: customerId ?? null,
+          application_id: applicationId,
+          use_ai: useAI,
+          consent: useAI && consent,
+        }),
+        signal: AbortSignal.timeout(22000),
+      });
       setReply(next);
       // One exact match opens at once; several are left for the operator to pick.
       if (next.tool === "search_customers" && next.open) onOpen(next.open);
@@ -68,6 +85,10 @@ export function CommandBox({
     }
     await run(async () => {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!active.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const pieces: Blob[] = [];
       const next = new MediaRecorder(stream);
       next.ondataavailable = (e) => pieces.push(e.data);
@@ -76,6 +97,8 @@ export function CommandBox({
         setRecording(false);
         void run(async () => {
           const body = await monoWav(new Blob(pieces, { type: next.mimeType }));
+          if (!active.current) return;
+          setConsent(false);
           const heard = await api<{ transcript: string }>(
             "assistant/transcribe?consent=true",
             { method: "POST", body },
@@ -96,30 +119,52 @@ export function CommandBox({
     if (proposal.action === "new_customer") onOpen({ register: true });
     else if (customerId)
       await run(async () => {
-        await api(
+        const created = await api<{ id: string }>(
           `v1/customers/${customerId}/applications`,
           json("POST", { service_id: proposal.service_id }),
         );
-        const list = await api<{ id: string }[]>(
-          `v1/customers/${customerId}/applications`,
-        );
-        onOpen({ application_id: list[0]!.id, customer_id: customerId });
+        onOpen({ application_id: created.id, customer_id: customerId });
       });
   }
 
   return (
     <section className="command no-print">
+      {voice ? (
+        <label className="hint">
+          <input
+            type="checkbox"
+            disabled={busy || recording}
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+          />
+          {t(
+            "மாதிரிக் குரல் அல்லது தனிப்பட்ட தகவலற்ற கட்டளையை Sarvam-க்கு அனுப்ப ஒப்புதல் உள்ளது",
+            "Consent recorded to send sample audio or a command without personal details to Sarvam",
+          )}
+        </label>
+      ) : (
+        <small className="hint">
+          {t(
+            "உள்ளூர் கட்டளைகள் · Sarvam முடக்கப்பட்டுள்ளது",
+            "Local commands · Sarvam off",
+          )}
+        </small>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim()) send();
+          if (!busy && !recording && text.trim()) send();
         }}
       >
         <input
+          disabled={busy || recording}
           aria-label={t("உதவியாளர் கட்டளை", "Assistant command")}
           maxLength={240}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            setReply(undefined);
+          }}
           placeholder={
             customerId
               ? t("எ.கா. என்ன ஆவணங்கள் விடுபட்டன?", "e.g. apply income certificate")
@@ -129,13 +174,27 @@ export function CommandBox({
         {voice && (
           <button
             type="button"
+            disabled={!consent || busy}
             aria-label={t("குரல்", "Speak")}
             onClick={() => void record()}
           >
             {recording ? <Square size={18} /> : <Mic size={18} />}
           </button>
         )}
-        <button className="primary" disabled={busy || !text.trim()}>
+        {voice && (
+          <button
+            type="button"
+            className="outline"
+            disabled={!consent || busy || recording || !text.trim()}
+            onClick={() => send(true)}
+          >
+            Sarvam 105B
+          </button>
+        )}
+        <button
+          className="primary"
+          disabled={recording || busy || !text.trim()}
+        >
           <Send size={17} />
           {t("இயக்கு", "Run")}
         </button>
@@ -143,16 +202,36 @@ export function CommandBox({
       {error && <p className="bad">{error}</p>}
       {reply && (
         <div role="status">
+          <small>
+            {reply.source === "sarvam" ? "Sarvam 105B" : t("உள்ளூர்", "Local")} ·{" "}
+            {words(reply.tool)}
+          </small>
           <p>{reply.message[lang]}</p>
           <ul>
             {reply.data.map((item, i) => (
               <li key={item.id ?? item.requirement ?? i}>
-                {item.public_id && item.id ? (
+                {item.customer_id && item.id ? (
+                  <button
+                    onClick={() =>
+                      onOpen({
+                        customer_id: item.customer_id,
+                        application_id: item.id,
+                      })
+                    }
+                  >
+                    {item.code} · {words(item.status ?? "")}
+                  </button>
+                ) : item.public_id && item.id ? (
                   <button onClick={() => onOpen({ customer_id: item.id })}>
                     {item.public_id} · {item.name} · {item.mobile}
                   </button>
                 ) : (
-                  [item.label ?? item.requirement ?? item.code, item.status]
+                  [
+                    typeof item.label === "object"
+                      ? item.label[lang]
+                      : (item.label ?? item.requirement ?? item.code),
+                    item.status,
+                  ]
                     .filter(Boolean)
                     .map((part) =>
                       typeof part === "string" ? words(part) : "",

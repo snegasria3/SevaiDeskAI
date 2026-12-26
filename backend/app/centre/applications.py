@@ -5,6 +5,7 @@ import json
 import re
 from datetime import date
 from io import BytesIO
+from secrets import token_urlsafe
 from typing import Literal
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -13,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from sqlalchemy.orm.attributes import flag_modified
 
 from ..catalogue import Service
+from ..dge import add_b3
 from ..prepare import prepare
 from ..workspace import Draft, Upload, applies, context, income_total, issues, worksheet
 from . import core, records, vault
@@ -90,7 +92,27 @@ class Applications:
             raise HTTPException(409, "Someone changed this application. Reopen it.")
         if edit and application.status not in EDITABLE:
             raise HTTPException(409, "This application is closed and kept as history")
+        if edit:
+            self.authorize(ctx, application)
         return application, self.forms[application.service_id]
+
+    def authorize(self, ctx, application):
+        customer = ctx.get(Customer, application.customer_id)
+        if customer.status != "active" or not records.live_consents(ctx, customer):
+            raise HTTPException(403, "Active customer and current consent required")
+        return customer
+
+    def stale(self, ctx, item, document):
+        if (
+            document.expiry_date
+            and document.expiry_date < date.fromtimestamp(ctx.now()).isoformat()
+        ):
+            return "expired"
+        if vault.versions(ctx, document)[
+            -1
+        ].id != item.version_id or document.type not in vault.accepts(item.requirement):
+            return "requires_review"
+        return None
 
     def attachments(self, ctx, application) -> list[Attachment]:
         return ctx.db.query(Attachment).filter_by(application_id=application.id).all()
@@ -107,14 +129,15 @@ class Applications:
         for item in self.attachments(ctx, application):
             document = ctx.get(Document, item.document_id)
             version = ctx.db.get(DocumentVersion, item.version_id)
+            stale = self.stale(ctx, item, document)
             uploads[item.id] = Upload(
                 item.requirement,
                 b"",
                 vault.meta(ctx, document, version)["info"],
-                prepared=b"" if item.prepared_key else None,
+                prepared=b"" if item.prepared_key and not stale else None,
                 extension=item.extension,
                 notes=item.notes.split("\n") if item.notes else [],
-                problem=item.problem,
+                problem="Remove and review this file again: " + stale if stale else item.problem,
             )
         return Draft(data["values"], data["rows"], uploads)
 
@@ -123,6 +146,7 @@ class Applications:
         problems = issues(form, draft)
         sizes = {a.id: a.prepared_size for a in self.attachments(ctx, application)}
         return {
+            "id": application.id,
             "version": application.version,
             "status": application.status,
             "service_id": application.service_id,
@@ -139,7 +163,7 @@ class Applications:
                     "id": key,
                     "requirement": u.requirement,
                     "info": u.info,
-                    "prepared_bytes": sizes[key],
+                    "prepared_bytes": sizes[key] if u.prepared is not None else None,
                     "notes": u.notes,
                     "problem": u.problem,
                 }
@@ -235,7 +259,7 @@ class Applications:
                 item = mine[-1]
                 document = ctx.get(Document, item.document_id)
                 row["document_id"] = document.id
-                row["status"] = (
+                row["status"] = self.stale(ctx, item, document) or (
                     "quality_issue"
                     if not item.prepared_key
                     else "operator_confirmed"
@@ -433,21 +457,12 @@ def router(centre: core.Centre, apps: Applications) -> APIRouter:
         if requirement not in vault.TYPES:
             raise HTTPException(422, "Unknown document")
         data = await vault.read_body(request)
-        checksum = ctx.vault.index(data.hex(), "file")
-        document = next(
-            (
-                d
-                for d in ctx.rows(Document, Document.customer_id == customer.id)
-                if any(v.checksum == checksum for v in vault.versions(ctx, d))
-            ),
-            None,
-        )
-        if document is None:
-            document = await vault.store(
-                ctx, customer, data, requirement, consents[-1].id, requirement
-            )
-        if document.retention == "metadata":
+        if not any(d["key"] == requirement for d in form["documents"]):
+            raise HTTPException(422, "Unknown requirement")
+        if consents[-1].mode == "metadata":
             raise HTTPException(409, "The customer chose not to keep files. Use the quick job.")
+        # Let store reject duplicates. Existing files must go through reviewed reuse.
+        document = await vault.store(ctx, customer, data, requirement, consents[-1].id, requirement)
         await apps.attach(ctx, application, document, requirement)
         apps.touch(ctx, application)
         ctx.record("file_prepared", customer, application.id)
@@ -496,6 +511,9 @@ def router(centre: core.Centre, apps: Applications) -> APIRouter:
     def prepared(application_id: str, item_id: str, ctx: core.Context = auth):
         application, _ = apps.load(ctx, application_id)
         item = apps.attachment(ctx, application, item_id)
+        apps.authorize(ctx, application)
+        if apps.stale(ctx, item, ctx.get(Document, item.document_id)):
+            raise HTTPException(409, "Remove the expired or changed attachment and review again")
         if not item.prepared_key:
             raise HTTPException(404, "No prepared file")
         data = ctx.vault.get(item.prepared_key, apps.prepared_context(ctx, item))
@@ -511,6 +529,7 @@ def router(centre: core.Centre, apps: Applications) -> APIRouter:
     def remember(application_id: str, body: Remember, ctx: core.Context = auth):
         application, _ = apps.load(ctx, application_id)
         customer = ctx.get(Customer, application.customer_id)
+        apps.authorize(ctx, application)
         values = apps.data(ctx, application)["values"]
         known = records.known_values(ctx, customer)
         for key in body.keys:
@@ -523,11 +542,50 @@ def router(centre: core.Centre, apps: Applications) -> APIRouter:
         ctx.db.commit()
         return records.facts(ctx, customer)
 
+    @api.post(base + "/handoff")
+    def handoff(application_id: str, body: Confirm, ctx: core.Context = auth):
+        application, _ = apps.load(ctx, application_id, body.version, edit=True)
+        customer = ctx.get(Customer, application.customer_id)
+        sample = "SAMPLE KAVIN"
+        if (
+            not body.confirmed
+            or application.service_id not in {"tn-rev-103", "tnpsc"}
+            or apps.data(ctx, application)["values"].get("name", "").upper() != sample
+            or records.person(ctx, customer)["name"].upper() != sample
+        ):
+            raise HTTPException(403, "Only the reviewed synthetic training name is permitted")
+        # Never send a persistent record identifier or any other customer value.
+        expires = min(
+            ctx.now() + 300,
+            ctx.login.expires_at,
+            max(c.expires_at for c in records.live_consents(ctx, customer)),
+        )
+        ctx.record("training_transfer_issued", customer, application.id)
+        ctx.db.commit()
+        return {
+            "v": 1,
+            "type": "SET_JOB",
+            "job_id": token_urlsafe(24),
+            "nonce": token_urlsafe(24),
+            "job_version": application.version,
+            "service_id": application.service_id,
+            "target_origin": "http://127.0.0.1:4174",
+            "expires_at": int(expires * 1000),
+            "confirmed_fields": {"applicant_name": sample},
+        }
+
+    def check_export(ctx, application):
+        apps.authorize(ctx, application)
+        for item in apps.attachments(ctx, application):
+            if apps.stale(ctx, item, ctx.get(Document, item.document_id)):
+                raise HTTPException(409, "Remove expired or changed attachments and review again")
+
     @api.post(base + "/package")
     def package(application_id: str, body: Confirm, ctx: core.Context = auth):
         application, form = apps.load(ctx, application_id, body.version)
         if not body.confirmed:
             raise HTTPException(400, "Review the details with the customer first")
+        check_export(ctx, application)
         draft = apps.draft(ctx, application)
         problems = issues(form, draft)
         service = apps.catalogue[application.service_id]
@@ -539,10 +597,14 @@ def router(centre: core.Centre, apps: Applications) -> APIRouter:
                     item.prepared_key, apps.prepared_context(ctx, item)
                 )
         open_items = [p["where"] for p in problems if p["blocking"]]
+        paper = add_b3(files, form, draft.values)
+        if paper:
+            open_items.append("B3.manual_review")
         files["manifest.json"] = json.dumps(
             {
                 "status": "draft_incomplete" if open_items else "ready_for_portal_review",
                 "submitted": False,
+                "paper": paper,
                 "service": service.code,
                 "source": form["source"],
                 "open_items": open_items,
@@ -570,6 +632,15 @@ def router(centre: core.Centre, apps: Applications) -> APIRouter:
         application, form = apps.load(ctx, application_id, body.version)
         if not body.confirmed or body.status not in MOVES.get(application.status, set()):
             raise HTTPException(409, "That step is not allowed from here")
+        if body.status == "submitted":
+            if (
+                apps.data(ctx, application)["values"].get("notification") == "07/2025"
+                and application.service_id == "tnpsc"
+            ):
+                raise HTTPException(409, "Archived training cycle only")
+            check_export(ctx, application)
+            if not apps.view(ctx, application, form)["ready"]:
+                raise HTTPException(409, "Review missing items before recording submission")
         core.refuse_aadhaar(body.reference)
         if body.reference:
             data = apps.data(ctx, application)

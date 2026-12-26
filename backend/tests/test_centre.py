@@ -293,3 +293,217 @@ async def test_extraction_keeps_only_allowed_profile_values():
         cast(SarvamAI, SimpleNamespace(doc_ai=doc_ai)), b"x", "pdf", call, delay=0
     )
     assert found == {"name": "Sample Kavin"}
+
+
+def test_training_is_reviewed_scoped_and_revocable(place):
+    a, b = place.sign_in(), place.sign_in("owner-b")
+    person = register(a).json()
+    base = "/api/v1/customers/" + person["id"]
+    for service in ["tn-rev-103", "tnpsc"]:
+        draft = a.post(base + "/applications", json={"service_id": service}).json()
+        path = "/api/v1/applications/" + draft["id"] + "/handoff"
+        body = {"version": draft["version"], "confirmed": True}
+        assert a.post(path, json=body | {"confirmed": False}).status_code == 403
+        assert a.post(path, json=body | {"version": 0}).status_code == 409
+        assert b.post(path, json=body).status_code == 404
+        message = a.post(path, json=body).json()
+        assert message["confirmed_fields"] == {"applicant_name": "SAMPLE KAVIN"}
+        assert message["service_id"] == service and len(message["nonce"]) == 32
+        assert message["expires_at"] == (place.clock.now + 300) * 1000
+        assert all(
+            v not in str(message)
+            for v in (person["id"], draft["id"], PERSON["can"], PERSON["mobile"])
+        )
+    a.post(base + "/consents/" + person["consents"][0]["id"] + "/withdraw")
+    assert a.post(path, json=body).status_code == 403
+    assert a.post(path.replace("/handoff", "/package"), json=body).status_code == 403
+
+
+def test_expired_attachment_cannot_be_exported(place):
+    a = place.sign_in()
+    person = register(a).json()
+    photo = upload(a, person).json()
+    doc = "/api/v1/documents/" + photo["id"]
+    review = {"type": "photo", "reviewed": True}
+    a.patch(doc, json=review)
+    draft = a.post(
+        "/api/v1/customers/" + person["id"] + "/applications", json={"service_id": "tn-rev-103"}
+    ).json()
+    path = "/api/v1/applications/" + draft["id"]
+    used = a.post(
+        path + "/reuse",
+        json={"version": draft["version"], "document_id": photo["id"], "requirement": "photo"},
+    ).json()
+    assert a.patch(doc, json=review | {"expiry_date": "2020-01-01"}).status_code == 200
+    assert any(d["status"] == "expired" for d in a.get(path + "/readiness").json()["documents"])
+    assert a.get(path + "/documents/" + used["documents"][0]["id"] + "/file").status_code == 409
+    assert (
+        a.post(path + "/package", json={"version": used["version"], "confirmed": True}).status_code
+        == 409
+    )
+
+
+def test_page_selection_review_and_scope(place):
+    from pypdf import PdfReader, PdfWriter
+
+    a = place.sign_in()
+    customer = register(a).json()
+    root = "/api/v1/customers/" + customer["id"]
+    spans = []
+    for size in [300, 400]:
+        writer = PdfWriter()
+        writer.add_blank_page(width=size, height=500)
+        writer.add_blank_page(width=size + 20, height=500)
+        out = BytesIO()
+        writer.write(out)
+        doc = a.post(
+            root + "/documents?type=other&consent_id=" + customer["consents"][0]["id"],
+            content=out.getvalue(),
+        ).json()
+        spans.append({"id": doc["id"], "version": 1, "first": 2, "last": 2})
+        body = {"files": spans, "confirmed": True}
+        assert a.post(root + "/pdf", json=body).status_code == 409
+        a.patch("/api/v1/documents/" + doc["id"], json={"type": "other", "reviewed": True})
+    pdf = a.post(root + "/pdf", json=body)
+    assert [p.mediabox.width for p in PdfReader(BytesIO(pdf.content)).pages] == [320, 420]
+    second = register(a, {"name": "Sample Other"}).json()
+    assert a.post("/api/v1/customers/" + second["id"] + "/pdf", json=body).status_code == 404
+    spans[0]["last"] = 3
+    assert a.post(root + "/pdf", json=body).status_code == 422
+
+
+def test_training_cycle_and_duplicate_file_rules(place):
+    a = place.sign_in()
+    person = register(a).json()
+    photo = upload(a, person).json()
+    draft = a.post(
+        "/api/v1/customers/" + person["id"] + "/applications", json={"service_id": "tnpsc"}
+    ).json()
+    root = "/api/v1/applications/" + draft["id"]
+    values = {"name": "Sample Kavin", "notification": "07/2025", "photo_date": "2025-01-01"}
+    saved = a.put(
+        root + "/draft", json={"version": draft["version"], "values": values, "rows": {}}
+    ).json()
+    assert {"exam.notification", "exam.photo_date"} <= {
+        p["where"] for p in saved["issues"] if p["blocking"]
+    }
+    assert (
+        a.post(
+            root + "/documents?requirement=photo&consent=true&version=" + str(saved["version"]),
+            content=picture(),
+        ).status_code
+        == 409
+    )
+    assert (
+        a.post(
+            root + "/reuse",
+            json={"version": saved["version"], "document_id": photo["id"], "requirement": "photo"},
+        ).status_code
+        == 409
+    )
+
+
+def test_extraction_review_and_scoped_agent_without_network(place, monkeypatch):
+    from pydantic import SecretStr
+
+    from backend.app.centre import agent
+
+    # Only synthetic values enter these SDK doubles. No transport is constructed by the doubles.
+    place.settings.sarvam_api_key = SecretStr("offline-only")
+    place.settings.sarvam_process_call_limit = 20
+    place.settings.sarvam_max_calls_per_turn = 2
+    a = place.sign_in()
+    person = register(a, consent=CONSENT | {"external_ai": True}).json()
+    root = "/api/v1/customers/" + person["id"]
+    other = register(a, {"name": "Sample Other"}).json()
+    document = upload(a, person).json()
+
+    async def stub_read(sdk, data, kind, call):
+        assert kind == "png"
+        return {"name": "Sample Variant", "mother": "Sample Mother"}
+
+    monkeypatch.setattr(vault, "SarvamAI", lambda **kwargs: object())
+    monkeypatch.setattr(vault, "extract", stub_read)
+    fields = a.post("/api/v1/documents/" + document["id"] + "/extract").json()
+    assert all(f["status"] == "proposed" for f in fields)
+    assert next(f for f in fields if f["key"] == "name")["conflicts_with"] == "Sample Kavin"
+    mother = next(f for f in fields if f["key"] == "mother")
+    assert a.post(root + "/fields/" + mother["id"] + "/confirm").status_code == 200
+    income = a.post(root + "/applications", json={"service_id": "tn-rev-103"}).json()
+    assert (
+        income["values"]["mother"] == "Sample Mother" and income["values"]["name"] == "Sample Kavin"
+    )
+    second = a.post(
+        "/api/v1/customers/" + other["id"] + "/applications", json={"service_id": "tn-rev-103"}
+    ).json()
+    assert "mother" not in second["values"]
+    a.post(root + "/applications", json={"service_id": "tnpsc"})
+
+    def choose(self, *args, **kwargs):
+        fn = SimpleNamespace(name="identify_missing_documents", arguments="{}")
+        return SimpleNamespace(message=SimpleNamespace(tool_calls=[SimpleNamespace(function=fn)]))
+
+    monkeypatch.setattr(agent.SarvamChat, "complete", choose)
+    command = {
+        "text": "missing documents",
+        "use_ai": True,
+        "consent": True,
+        "customer_id": person["id"],
+        "application_id": income["id"],
+    }
+    result = a.post("/api/v1/agent/command", json=command).json()
+    assert result["tool"] == "identify_missing_documents"
+    assert result["open"]["application_id"] == income["id"]
+    assert (
+        a.post("/api/v1/agent/command", json=command | {"customer_id": other["id"]}).status_code
+        == 404
+    )
+    assert a.post("/api/v1/agent/command", json=command | {"consent": False}).status_code == 400
+
+
+def test_b3_export_and_unknown_template_fallback(place, monkeypatch, tmp_path):
+    from pypdf import PdfReader
+
+    from backend.app import dge
+
+    a = place.sign_in()
+    person = register(a).json()
+    draft = a.post(
+        "/api/v1/customers/" + person["id"] + "/applications", json={"service_id": "dge-sslc"}
+    ).json()
+    path = "/api/v1/applications/" + draft["id"]
+    values = {
+        "name": "Sample Kavin",
+        "mobile": "9000000001",
+        "document_type": "Duplicate Certificate",
+        "class": "SSLC",
+        "session": "Mar",
+        "year": "2020",
+        "roll": "123456",
+        "dispatch": "Never overlay this",
+    }
+    saved = a.put(
+        path + "/draft", json={"version": draft["version"], "values": values, "rows": {}}
+    ).json()
+
+    def export():
+        data = a.post(path + "/package", json={"version": saved["version"], "confirmed": True})
+        return ZipFile(BytesIO(data.content))
+
+    if dge.PATH.exists():
+        with export() as archive:
+            pdf = PdfReader(BytesIO(archive.read("B3-incomplete-draft.pdf")))
+            assert len(pdf.pages) == 5
+            text = pdf.pages[0].extract_text()
+            assert all(
+                s in text
+                for s in ("INCOMPLETE DRAFT", "Sample Kavin", "9000000001", "Mar", "2020", "123456")
+            )
+            assert "Never overlay" not in text
+            assert all(not p.extract_text().strip() for p in pdf.pages[1:])
+    unknown = tmp_path / "changed.pdf"
+    unknown.write_bytes(b"x" * 371447)
+    monkeypatch.setattr(dge, "PATH", unknown)
+    with export() as archive:
+        assert "B3-incomplete-draft.pdf" not in archive.namelist()
+        assert b"worksheet_only" in archive.read("manifest.json")

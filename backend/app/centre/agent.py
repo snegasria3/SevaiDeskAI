@@ -17,6 +17,7 @@ class Command(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=240)
     customer_id: str | None = Field(None, max_length=40)
+    application_id: str | None = Field(None, max_length=40)
     use_ai: StrictBool = False
     consent: StrictBool = False
 
@@ -104,7 +105,14 @@ def say(en: str, ta: str) -> dict[str, str]:
     return {"en": en, "ta": ta}
 
 
-def run_tool(ctx, apps: Applications, tool: str, args: dict, customer: Customer | None) -> dict:
+def run_tool(
+    ctx,
+    apps: Applications,
+    tool: str,
+    args: dict,
+    customer: Customer | None,
+    application_id: str | None = None,
+) -> dict:
     result: dict = {"tool": tool, "data": [], "proposal": None, "open": None}
     if tool == "unknown":
         return result | {
@@ -154,6 +162,8 @@ def run_tool(ctx, apps: Applications, tool: str, args: dict, customer: Customer 
             "message": say(f"{len(stored)} saved document(s).", f"{len(stored)} ஆவணங்கள்.")
         }
     pending = [h for h in history if h["status"] in EDITABLE]
+    if application_id:
+        pending = [h for h in pending if h["id"] == application_id]
     if not pending:
         return result | {"message": say("No unfinished application.", "நிலுவையில் விண்ணப்பம் இல்லை.")}
     latest = pending[0]
@@ -183,7 +193,16 @@ def router(centre: core.Centre, apps: Applications, budget: LocalCalls) -> APIRo
     @api.post("/command")
     async def command(body: Command, request: Request, ctx: core.Context = auth):
         customer = ctx.get(Customer, body.customer_id) if body.customer_id else None
+        if body.application_id:
+            selected, _ = apps.load(ctx, body.application_id)
+            if customer is None or selected.customer_id != customer.id:
+                raise HTTPException(404, "Record not found")
         if body.use_ai:
+            if customer and (
+                customer.status != "active"
+                or not any(c.external_ai for c in records.live_consents(ctx, customer))
+            ):
+                raise HTTPException(403, "Record active AI consent before using Sarvam")
             # Identifiers and contact details never go to the model.
             if not body.consent or re.search(r"\d|@|https?://", body.text):
                 raise HTTPException(400, "Use a request without numbers or contact details")
@@ -196,7 +215,7 @@ def router(centre: core.Centre, apps: Applications, budget: LocalCalls) -> APIRo
             tool, args = await budget.invoke(request, infer)
         else:
             tool, args = local_route(body.text, apps.catalogue)
-        result = run_tool(ctx, apps, tool, args, customer)
+        result = run_tool(ctx, apps, tool, args, customer, body.application_id)
         ctx.audit("agent_" + tool, customer.id if customer else ctx.operator.id)
         ctx.db.commit()
         return result | {"source": "sarvam" if body.use_ai else "local"}

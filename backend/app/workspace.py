@@ -14,6 +14,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
+from .dge import add_b3
 from .prepare import inspect, prepare
 from .settings import ROOT, Settings
 
@@ -120,6 +121,20 @@ def issues(form: dict, draft: Draft) -> list[dict]:
                         add(where, item["label"], "Required.")
                 elif message := check_value(item["type"], text):
                     add(where, item["label"], message)
+    archive = form.get("archive")
+    if archive and values.get("notification", "").strip() == archive["number"]:
+        shot = values.get("photo_date", "")
+        if shot and not archive["start"] <= shot <= archive["end"]:
+            add(
+                "exam.photo_date",
+                {"en": "Photo date", "ta": "புகைப்பட தேதி"},
+                "Photo falls outside the original archived application window.",
+            )
+        add(
+            "exam.notification",
+            archive["label"],
+            "Archived practice only. No submission. " + archive["url"],
+        )
     family = draft.rows.get("family", [])
     count = draft.values.get("family_count", "")
     if count and amount(count) != len(family):
@@ -396,10 +411,14 @@ def install_workspace(app: FastAPI, owned, catalogue, store: Workspace) -> None:
                 upload.prepared
             )
         open_items = [p["where"] for p in problems if p["blocking"]]
+        paper = add_b3(files, form, draft.values)
+        if paper:
+            open_items.append("B3.manual_review")
         files["manifest.json"] = json.dumps(
             {
                 "status": "draft_incomplete" if open_items else "ready_for_portal_review",
                 "submitted": False,
+                "paper": paper,
                 "service": service.code,
                 "source": form["source"],
                 "open_items": open_items,

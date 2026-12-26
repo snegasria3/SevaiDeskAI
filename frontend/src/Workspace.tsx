@@ -42,6 +42,8 @@ type Requirement = {
   when?: When;
 };
 type Form = {
+  paper?: { url: string; title: string };
+  archive?: { number: string; label: Text; url: string; pages: string };
   note: Text;
   fee: Text | null;
   portal: { label: Text; url: string };
@@ -369,6 +371,37 @@ export function Workspace({
         </a>
       </p>
 
+      {form.paper && (
+        <aside className="note">
+          <a href={form.paper.url} target="_blank" rel="noreferrer">
+            {form.paper.title} ↗
+          </a>{" "}
+          {t(
+            "SSLC இரண்டாம்படிக்கு மட்டும். உள்ளூர் B3 படிவம் இருந்தால் ZIP கோப்பில் பகுதி வரைவு கிடைக்கும். தமிழ் பெயர் மற்றும் மீதமுள்ள விவரங்களை நேரில் சரிபார்த்து நிரப்பவும்.",
+            "Duplicate SSLC only. With the verified local template, the ZIP can include a partial B3 draft. Check the manifest for fields filled. Complete Tamil spelling and remaining fields by hand.",
+          )}
+        </aside>
+      )}
+      {form.archive && step === 0 && (
+        <aside className="note">
+          {form.archive.label[lang]}{" "}
+          <a href={form.archive.url} target="_blank" rel="noreferrer">
+            TNPSC · {form.archive.pages} ↗
+          </a>
+          {!values.notification && (
+            <button
+              className="outline"
+              disabled={busy}
+              onClick={() => {
+                setValues({ ...values, notification: form.archive!.number });
+                setDirty(true);
+              }}
+            >
+              {t("பயிற்சியைத் தேர்வு செய்", "Use archived example")}
+            </button>
+          )}
+        </aside>
+      )}
       {step === 0 && (
         <form
           onSubmit={(e) => {

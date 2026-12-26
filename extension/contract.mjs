@@ -1,13 +1,13 @@
 export const target="http://127.0.0.1:4174/browser-form.html"
 const sources=["http://127.0.0.1:8172","http://127.0.0.1:8173","http://127.0.0.1:5173"]
 export function trusted(sender){
- return sender.frameId===0 && sources.includes(sender.origin) && sender.url===sender.origin+"/"
+ return sender.frameId===0 && sources.includes(sender.origin) && [sender.origin+"/",sender.origin+"/#centre"].includes(sender.url)
 }
 const opaque=v=>typeof v==="string" && /^[a-zA-Z0-9_-]{32}$/.test(v)
 export function permitted(m, now=Date.now()){
  return !!m && m.v===1 && m.type==="SET_JOB" && Object.keys(m).length===9 &&
  opaque(m.job_id) && opaque(m.nonce) && Number.isSafeInteger(m.job_version) && m.job_version>0 &&
- m.service_id==="tn-rev-103" && m.target_origin==="http://127.0.0.1:4174" &&
+ ["tn-rev-103","tnpsc"].includes(m.service_id) && m.target_origin==="http://127.0.0.1:4174" &&
  Number.isSafeInteger(m.expires_at) && m.expires_at>now && m.expires_at<=now+900000 &&
  m.confirmed_fields?.applicant_name==="SAMPLE KAVIN" && Object.keys(m.confirmed_fields).length===1
 }

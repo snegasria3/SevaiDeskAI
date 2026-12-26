@@ -27,7 +27,7 @@ async function inspect(action){
  }catch{reset("Blocked. Check the training tab, empty field and current job.")}
 }
 if(permitted(job)){
- $("job").textContent="REV-103 · #"+job.job_id.slice(0,6)+" · "+new Date(job.expires_at).toLocaleTimeString()
+ $("job").textContent=(job.service_id==="tnpsc"?"TNPSC":"REV-103")+" · #"+job.job_id.slice(0,6)+" · "+new Date(job.expires_at).toLocaleTimeString()
  $("scan").disabled=false
  reset("Local training form only")
 }else reset("No active transfer")

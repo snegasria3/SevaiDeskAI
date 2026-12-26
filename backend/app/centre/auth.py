@@ -27,7 +27,7 @@ class NewPassword(BaseModel):
 
 
 class Profile(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=80)
 
 
@@ -114,7 +114,9 @@ def router(centre: core.Centre) -> APIRouter:
     @api.patch("/me")
     def rename(body: Profile, ctx: core.Context = auth):
         ctx.operator = ctx.db.merge(ctx.operator)
-        ctx.operator.name = body.name.strip()
+        core.refuse_aadhaar(body.name)
+        ctx.operator.name = body.name
+        ctx.audit("profile_updated", ctx.operator.id)
         ctx.db.commit()
         return public(ctx.db, ctx.operator, ctx.login.csrf)
 

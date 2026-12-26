@@ -2,6 +2,29 @@ import { useEffect, useState } from "react";
 import { api, type Language, type Service } from "../api";
 import { day, json, words, type Saved } from "./types";
 import { useTask } from "./useTask";
+import { Handoff } from "../Handoff";
+
+const tamil: Record<string, string> = {
+  draft: "வரைவு",
+  gathering: "விவரங்கள் சேகரிப்பு",
+  waiting_documents: "ஆவணங்களுக்காகக் காத்திருக்கிறது",
+  review_required: "சரிபார்க்க வேண்டும்",
+  ready: "சரிபார்க்கத் தயார்",
+  submitted: "சமர்ப்பிக்கப்பட்டது",
+  completed: "முடிந்தது",
+  cancelled: "ரத்து செய்யப்பட்டது",
+  archived: "காப்பகத்தில்",
+  prepared: "தயாரிக்கப்பட்டது",
+  operator_confirmed: "சரிபார்க்கப்பட்டது",
+  missing: "இல்லை",
+  available: "கிடைக்கிறது",
+  requires_review: "மீண்டும் சரிபார்க்கவும்",
+  expired: "காலாவதி",
+  quality_issue: "தரத்தைச் சரிபார்க்கவும்",
+  consent_required: "ஒப்புதல் தேவை",
+};
+const statusLabel = (code: string, lang: Language) =>
+  lang === "ta" ? (tamil[code] ?? words(code)) : words(code);
 
 export function ApplicationList({
   lang,
@@ -21,7 +44,8 @@ export function ApplicationList({
           <button onClick={() => onOpen(a)}>
             <b>{a.name[lang]}</b>
             <small>
-              {a.public_id} · {a.code} · {words(a.status)} · {day(a.updated_at)}
+              {a.public_id} · {a.code} · {statusLabel(a.status, lang)} ·{" "}
+              {day(a.updated_at)}
             </small>
           </button>
         </li>
@@ -79,6 +103,7 @@ export function Readiness({
   const [name, setName] = useState("");
   const [reference, setReference] = useState("");
   const [saved, setSaved] = useState(false);
+  const [reviewed, setReviewed] = useState<number>();
   const { busy, error, run } = useTask(onSignedOut);
   async function refresh() {
     setState(await api<State>(base + "/draft"));
@@ -94,10 +119,19 @@ export function Readiness({
     return <p role="status">{error || t("ஏற்றுகிறது…", "Loading…")}</p>;
   const service = services.find((s) => s.id === state.service_id);
   const next: Record<string, [string, string]> = {
-    ready: ["submitted", "I submitted this on the official portal"],
-    submitted: ["completed", "The certificate / result was received"],
-    completed: ["archived", "Archive"],
-    cancelled: ["archived", "Archive"],
+    ready: [
+      "submitted",
+      t("அரசுத் தளத்தில் சமர்ப்பித்தேன்", "I submitted this on the official portal"),
+    ],
+    submitted: [
+      "completed",
+      t(
+        "சான்றிதழ் அல்லது முடிவு கிடைத்தது",
+        "The certificate / result was received",
+      ),
+    ],
+    completed: ["archived", t("காப்பகத்திற்கு மாற்று", "Archive")],
+    cancelled: ["archived", t("காப்பகத்திற்கு மாற்று", "Archive")],
   };
   const open = !["submitted", "completed", "cancelled", "archived"].includes(
     state.status,
@@ -124,7 +158,7 @@ export function Readiness({
           <button className="link" onClick={onCustomer}>
             {name}
           </button>{" "}
-          · <b>{words(state.status)}</b>
+          · <b>{statusLabel(state.status, lang)}</b>
           {state.reference && ` · ref ${state.reference}`}
         </p>
       </div>
@@ -143,7 +177,7 @@ export function Readiness({
         </button>
         <button
           className="outline"
-          disabled={busy || !Object.keys(state.values).length}
+          disabled={busy || !open || !Object.keys(state.values).length}
           onClick={() =>
             void run(async () => {
               await api(
@@ -164,7 +198,11 @@ export function Readiness({
         {ready.documents.map((d) => (
           <div className="fact" key={d.requirement}>
             <span>
-              <small>{d.mandatory ? "Mandatory" : "Optional"}</small>
+              <small>
+                {d.mandatory
+                  ? t("தேவை", "Mandatory")
+                  : t("விருப்பம்", "Optional")}
+              </small>
               {d.label[lang]}
             </span>
             <span
@@ -174,7 +212,7 @@ export function Readiness({
                   : "pill"
               }
             >
-              {words(d.status)}
+              {statusLabel(d.status, lang)}
             </span>
             {d.status === "available" && open && (
               <button
@@ -203,6 +241,13 @@ export function Readiness({
           {ready.missing_fields.length}{" "}
           {t("விவரங்கள் நிலுவை", "field(s) still needed")}
         </p>
+        {ready.missing_fields.length > 0 && (
+          <ul className="needed">
+            {ready.missing_fields.map((field, i) => (
+              <li key={i}>{field.label[lang]}</li>
+            ))}
+          </ul>
+        )}
         {ready.differs_from_profile.map((d) => (
           <p className="bad" key={d.key}>
             {words(d.key)}: {d.application} ≠ {d.profile} (
@@ -216,6 +261,33 @@ export function Readiness({
           </a>
         </p>
       </div>
+      {open &&
+        ["tn-rev-103", "tnpsc"].includes(state.service_id) &&
+        state.values.name?.toUpperCase() === "SAMPLE KAVIN" && (
+          <section className="panel no-print">
+            <label>
+              <input
+                type="checkbox"
+                checked={reviewed === state.version}
+                onChange={(e) =>
+                  setReviewed(e.target.checked ? state.version : undefined)
+                }
+              />{" "}
+              {t(
+                "பயிற்சிப் படிவத்திற்கு பெயரைச் சரிபார்த்தேன்",
+                "I reviewed the name for the training form",
+              )}{" "}
+              · SAMPLE KAVIN
+            </label>
+            <Handoff
+              key={state.version}
+              job={{ id, version: state.version }}
+              lang={lang}
+              source="centre"
+              confirmed={reviewed === state.version}
+            />
+          </section>
+        )}
       <div className="panel">
         {next[state.status] && (
           <div className="tools">

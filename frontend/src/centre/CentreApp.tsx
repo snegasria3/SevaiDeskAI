@@ -33,6 +33,7 @@ export function CentreApp({
 }) {
   const t = (ta: string, en: string) => (lang === "ta" ? ta : en);
   const [operator, setOperator] = useState<Operator | null>();
+  const [profileSaved, setProfileSaved] = useState(false);
   const [enabled, setEnabled] = useState(true);
   const [view, setView] = useState<View>({ page: "overview" });
   const [board, setBoard] = useState<Dashboard>();
@@ -40,6 +41,7 @@ export function CentreApp({
   const signedOut = () => {
     setCsrf("");
     setOperator(null);
+    setProfileSaved(false);
     setView({ page: "overview" });
     setBoard(undefined);
     setListed([]);
@@ -184,7 +186,11 @@ export function CentreApp({
       {(view.page === "overview" || customerId) && (
         // Keyed by customer so nothing carries over to the next person.
         <CommandBox
-          key={"command-" + (customerId ?? "none")}
+          key={
+            "command-" +
+            (view.page === "application" ? view.id : (customerId ?? "none"))
+          }
+          applicationId={view.page === "application" ? view.id : undefined}
           lang={lang}
           customerId={customerId}
           onOpen={follow}
@@ -270,45 +276,81 @@ export function CentreApp({
           />
         ))}
       {view.page === "settings" && (
-        <form
-          className="panel narrow"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            void run(async () => {
-              await api(
-                "v1/auth/password",
-                json("POST", Object.fromEntries(new FormData(form))),
-              );
-              form.reset();
-            });
-          }}
-        >
-          <h2>{t("கடவுச்சொல் மாற்று", "Change password")}</h2>
-          <label className="stack">
-            {t("தற்போதையது", "Current password")}
-            <input name="current" type="password" required />
-          </label>
-          <label className="stack">
-            {t("புதியது", "New password (10 or more characters)")}
-            <input name="new" type="password" minLength={10} required />
-          </label>
-          <button className="primary" disabled={busy}>
-            {t("சேமி", "Save")}
-          </button>
-          <button
-            type="button"
-            className="outline"
-            onClick={() =>
+        <>
+          <form
+            className="panel narrow"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const name = new FormData(event.currentTarget).get("name");
               void run(async () => {
-                await api("v1/auth/logout", { method: "POST" });
-                signedOut();
-              })
-            }
+                accept(
+                  await api<Operator>("v1/auth/me", json("PATCH", { name })),
+                );
+                setProfileSaved(true);
+              });
+            }}
           >
-            {t("வெளியேறு", "Sign out")}
-          </button>
-        </form>
+            <h2>{t("ஆப்பரேட்டர் விவரம்", "Operator profile")}</h2>
+            <p>
+              {operator.username} · {operator.role} · {operator.centre}
+            </p>
+            <label className="stack">
+              {t("காட்சிப் பெயர்", "Display name")}
+              <input
+                name="name"
+                defaultValue={operator.name}
+                maxLength={80}
+                onChange={() => setProfileSaved(false)}
+                required
+              />
+            </label>
+            <button className="primary" disabled={busy}>
+              {t("பெயரைச் சேமி", "Save profile")}
+            </button>
+            {profileSaved && (
+              <p role="status">{t("சேமிக்கப்பட்டது", "Profile saved")}</p>
+            )}
+          </form>
+          <form
+            className="panel narrow"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              void run(async () => {
+                await api(
+                  "v1/auth/password",
+                  json("POST", Object.fromEntries(new FormData(form))),
+                );
+                form.reset();
+              });
+            }}
+          >
+            <h2>{t("கடவுச்சொல் மாற்று", "Change password")}</h2>
+            <label className="stack">
+              {t("தற்போதையது", "Current password")}
+              <input name="current" type="password" required />
+            </label>
+            <label className="stack">
+              {t("புதியது", "New password (10 or more characters)")}
+              <input name="new" type="password" minLength={10} required />
+            </label>
+            <button className="primary" disabled={busy}>
+              {t("சேமி", "Save")}
+            </button>
+            <button
+              type="button"
+              className="outline"
+              onClick={() =>
+                void run(async () => {
+                  await api("v1/auth/logout", { method: "POST" });
+                  signedOut();
+                })
+              }
+            >
+              {t("வெளியேறு", "Sign out")}
+            </button>
+          </form>
+        </>
       )}
       {view.page !== "settings" && (
         <button

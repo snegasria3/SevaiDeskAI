@@ -124,3 +124,33 @@
 .signout {
   margin-top: 24px;
 }
+
+.centre .needed {
+  columns: 2 260px;
+  padding-inline-start: 22px;
+}
+.centre .needed li {
+  break-inside: avoid;
+}
+.centre .needed li::marker {
+  color: #00786e;
+}
+.centre .command {
+  background: #edf7f5;
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: 12px;
+  margin-block: 14px;
+}
+.centre .command form {
+  margin-top: 6px;
+}
+.centre summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.centre .who,
+.centre .tools,
+.centre .records button {
+  overflow-wrap: anywhere;
+}

@@ -194,7 +194,7 @@ def fact_context(ctx: core.Context, customer_id: str, fact_id: str) -> str:
 def facts(ctx: core.Context, customer: Customer) -> list[dict]:
     rows = ctx.rows(Fact, Fact.customer_id == customer.id, order=Fact.created_at)
     out = []
-    confirmed = {}
+    confirmed = {k: v for k, v in person(ctx, customer).items() if k in PROFILE and v}
     for fact in rows:
         value = ctx.vault.open(fact.value, fact_context(ctx, customer.id, fact.id)).decode()
         if fact.status == "confirmed":

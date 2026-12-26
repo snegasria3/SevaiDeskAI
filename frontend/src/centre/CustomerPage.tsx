@@ -1,3 +1,4 @@
+import { PdfDesk } from "./PdfDesk";
 import { useEffect, useState } from "react";
 import { api, type Language, type Service } from "../api";
 import { ConsentInputs, PersonInputs, consentFrom } from "./Customers";
@@ -82,7 +83,10 @@ export function CustomerPage({
 
   if (!customer)
     return <p role="status">{error || t("ஏற்றுகிறது…", "Loading…")}</p>;
-  const consent = customer.consents.filter((c) => c.active).at(-1);
+  const consent =
+    customer.status !== "active"
+      ? undefined
+      : customer.consents.filter((c) => c.active).at(-1);
   const send = (path: string, file: File) =>
     act(() =>
       api(path, {
@@ -150,10 +154,29 @@ export function CustomerPage({
                 value={service}
                 onChange={(e) => setService(e.target.value)}
               >
-                {services.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name[lang]}
-                  </option>
+                {[
+                  {
+                    label: t("வருவாய்ச் சான்றிதழ்கள்", "Revenue certificates"),
+                    ids: [
+                      "tn-rev-103",
+                      "tn-rev-101",
+                      "tn-rev-102",
+                      "tn-rev-104",
+                      "tn-rev-114",
+                    ],
+                  },
+                  { label: t("போட்டித் தேர்வுகள்", "Recruitment"), ids: ["tnpsc"] },
+                  { label: t("கல்வி", "Education"), ids: ["dge-sslc"] },
+                ].map((group) => (
+                  <optgroup label={group.label} key={group.label}>
+                    {services
+                      .filter((s) => group.ids.includes(s.id))
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name[lang]}
+                        </option>
+                      ))}
+                  </optgroup>
                 ))}
               </select>
               <button
@@ -161,12 +184,11 @@ export function CustomerPage({
                 disabled={busy || !consent}
                 onClick={() =>
                   void run(async () => {
-                    await api(
+                    const created = await api<{ id: string }>(
                       base + "/applications",
                       json("POST", { service_id: service }),
                     );
-                    const list = await api<Saved[]>(base + "/applications");
-                    onApplication(list[0]!.id);
+                    onApplication(created.id);
                   })
                 }
               >
@@ -174,6 +196,10 @@ export function CustomerPage({
               </button>
             </div>
             <p className="hint">
+              {service === "tnpsc"
+                ? t("படம் மற்றும் ஆவணத் தயாரிப்பு", "Photo and document preparation")
+                : t("வரைவு தயாரிப்பு மட்டும்", "Draft preparation only")}{" "}
+              ·{" "}
               {consent
                 ? t("ஒப்புதல் உள்ளது", "Consent is current")
                 : t("ஒப்புதல் தேவை", "Record consent under Privacy first")}
@@ -238,6 +264,15 @@ export function CustomerPage({
               )}
             </p>
           </div>
+          <PdfDesk
+            key={JSON.stringify(
+              docs.map((d) => [d.id, d.version, d.expired, d.reviewed, d.type]),
+            )}
+            docs={docs}
+            base={base}
+            lang={lang}
+            onSignedOut={onSignedOut}
+          />
           {!docs.length && <p>{t("ஆவணங்கள் இல்லை.", "No documents yet.")}</p>}
           {docs.map((d) => (
             <article className="panel doc-card" key={d.id}>

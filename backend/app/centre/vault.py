@@ -4,11 +4,13 @@ import asyncio
 import re
 from datetime import date
 from functools import partial
+from io import BytesIO
 from urllib.parse import unquote
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pypdf import PdfReader, PdfWriter
 from sarvamai import SarvamAI
 from sarvamai.core.request_options import RequestOptions
 
@@ -74,6 +76,47 @@ EXTRACT_SCHEMA = (
     '"mother":{"type":"string","description":"Mother name"}}}'
 )
 EXTRACT_LIMITS = {"name": 80, "name_ta": 80, "dob": 10, "guardian": 80, "mother": 80}
+
+
+class PageRange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(max_length=40)
+    version: int = Field(ge=1)
+    first: int = Field(ge=1, le=100)
+    last: int = Field(ge=1, le=100)
+
+
+class Packet(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    files: list[PageRange] = Field(min_length=1, max_length=6)
+    confirmed: StrictBool
+
+
+def assemble(files: list[tuple[bytes, PageRange]]) -> bytes:
+    writer = PdfWriter()
+    count = 0
+    for raw, span in files:
+        reader = PdfReader(BytesIO(raw), strict=True)
+        if reader.is_encrypted or any(
+            k in reader.root_object for k in ("/AcroForm", "/Perms", "/OpenAction", "/AA", "/Names")
+        ):
+            raise ValueError
+        if not span.first <= span.last <= len(reader.pages) <= 100:
+            raise ValueError
+        count += span.last - span.first + 1
+        if count > 30:
+            raise ValueError
+        for i in range(span.first - 1, span.last):
+            page = reader.pages[i]
+            if "/Annots" in page or "/AA" in page:
+                raise ValueError
+            writer.add_page(page)
+    out = BytesIO()
+    writer.write(out)
+    result = out.getvalue()
+    if len(result) > MAX_FILE * 3 or inspect(result)["pages"] != count:
+        raise ValueError
+    return result
 
 
 class Details(BaseModel):
@@ -216,6 +259,10 @@ async def store(
 ) -> Document:
     if kind not in TYPES:
         raise HTTPException(422, "Unknown document type")
+    if customer.status != "active":
+        raise HTTPException(403, "Restore this customer before uploading files")
+    if document and document.consent_id != consent_id:
+        raise HTTPException(409, "Different retention agreement. Save this as a new file.")
     consent = consent_for(ctx, customer, consent_id)
     try:
         info = await asyncio.to_thread(inspect, data)
@@ -250,6 +297,7 @@ async def store(
     else:
         number, action = versions(ctx, document)[-1].number + 1, "document_replaced"
         document.reviewed_by = None
+        document.issue_date = document.expiry_date = None
     add_version(ctx, document, data, info, clean_name(name), number)
     ctx.record(action, customer)
     ctx.db.commit()
@@ -299,6 +347,48 @@ def router(centre: core.Centre, budget: LocalCalls) -> APIRouter:
         purge(ctx)
         document = ctx.get(Document, document_id)
         return document, ctx.get(Customer, document.customer_id)
+
+    @api.post("/customers/{customer_id}/pdf")
+    def packet(customer_id: str, body: Packet, ctx: core.Context = auth):
+        purge(ctx)
+        customer = ctx.get(Customer, customer_id)
+        if not body.confirmed or customer.status != "active":
+            raise HTTPException(403, "Review the customer and page ranges first")
+        files = []
+        for span in body.files:
+            doc = ctx.get(Document, span.id)
+            if doc.customer_id != customer_id:
+                raise HTTPException(404, "Record not found")
+            consent_for(ctx, customer, doc.consent_id)
+            latest = versions(ctx, doc)[-1]
+            details = view(ctx, doc)
+            if (
+                latest.number != span.version
+                or not latest.storage_key
+                or not doc.reviewed_by
+                or doc.type in SINGLE_USE
+                or details["expired"]
+                or details["info"]["type"] != "pdf"
+            ):
+                raise HTTPException(409, "Select a current checked PDF")
+            files.append((ctx.vault.get(latest.storage_key, context_for(doc, latest.id)), span))
+        try:
+            result = assemble(files)
+        except Exception as exc:
+            raise HTTPException(
+                422,
+                "Check page ranges. Only simple PDFs up to 30 selected pages and 15 MB are supported.",
+            ) from exc
+        ctx.record("pdf_exported", customer)
+        ctx.db.commit()
+        return Response(
+            result,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": 'attachment; filename="review-pages.pdf"',
+                "Cache-Control": "no-store",
+            },
+        )
 
     @api.get("/document-types")
     def types():
@@ -395,7 +485,7 @@ def router(centre: core.Centre, budget: LocalCalls) -> APIRouter:
     async def read_values(document_id: str, request: Request, ctx: core.Context = auth):
         document, customer = owned(ctx, document_id)
         consent = consent_for(ctx, customer, document.consent_id)
-        if not consent.external_ai:
+        if customer.status != "active" or not consent.external_ai:
             raise HTTPException(403, "The customer has not agreed to AI reading")
         version = versions(ctx, document)[-1]
         if version.storage_key is None:
@@ -418,7 +508,15 @@ def router(centre: core.Centre, budget: LocalCalls) -> APIRouter:
         except ValueError as error:
             raise HTTPException(502, "Incomplete reading. Enter the values by hand.") from error
         # The document may have been removed while the provider was working.
-        owned(ctx, document_id)
+        original_version = version.id
+        ctx.db.rollback()
+        document, customer = owned(ctx, document_id)
+        if (
+            customer.status != "active"
+            or not consent_for(ctx, customer, document.consent_id).external_ai
+            or versions(ctx, document)[-1].id != original_version
+        ):
+            raise HTTPException(409, "Source changed. Review the current document.")
         for key, value in found.items():
             records.add_fact(ctx, customer, key, value, "sarvam", "proposed", document.id)
         ctx.record("values_extracted", customer)

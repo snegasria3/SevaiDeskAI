@@ -11,6 +11,13 @@
   "en": "Field names come from the DGE online form, which does not show which are mandatory. All are treated as needed. No fee or size limit is published there. The page says you can apply only once.",
   "ta": "DGE இணையப் படிவத்தின் விவரங்கள். கட்டணம், கோப்பு அளவு குறிப்பிடப்படவில்லை."
  },
+ "paper": {
+  "url": "https://www.dge.tn.gov.in/docs/services/Duplicate_Certificate_form_for_sslc.pdf",
+  "title": "DGE B3 · Duplicate SSLC",
+  "edition": "2017 scan",
+  "checked": "2026-12-26",
+  "pages": "1, 5 pages total"
+ },
  "fee": null,
  "portal": {
   "label": {

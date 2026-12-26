@@ -53,7 +53,10 @@ export function ConsentInputs({ lang }: { lang: Language }) {
   return (
     <fieldset>
       <legend>{t("ஒப்புதல்", "Consent")}</legend>
-      <p className="hint">{notice?.[lang]}</p>
+      <p className="hint">
+        {notice?.[lang] ??
+          t("ஒப்புதல் அறிவிப்பை ஏற்றுகிறது…", "Loading consent notice…")}
+      </p>
       <label className="stack">
         {t("ஆவணங்களை வைத்திருத்தல்", "Keeping documents")}
         <select name="mode" defaultValue="temporary">
@@ -84,8 +87,21 @@ export function ConsentInputs({ lang }: { lang: Language }) {
           "The customer allows Sarvam AI to read documents (optional)",
         )}
       </label>
+      <p className="hint">
+        {t(
+          "Sarvam Document AI இயல்பாக 45 நாட்கள் தரவை வைத்திருக்கும். இங்கே நீக்கினாலும் அங்குள்ள நகல் நீங்காது.",
+          "Sarvam Document AI defaults to 45 days of retention. Local deletion does not remove the provider copy.",
+        )}{" "}
+        <a
+          href="https://docs.sarvam.ai/doc-ai/resources/data-retention"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Sarvam ↗
+        </a>
+      </p>
       <label>
-        <input type="checkbox" name="agreed" required />
+        <input type="checkbox" name="agreed" required disabled={!notice} />
         {t("வாடிக்கையாளர் ஒப்புக்கொண்டார்", "The customer agreed to this notice")}
       </label>
     </fieldset>
@@ -169,11 +185,11 @@ export function Customers({
             "No CAN yet? Register through the official e-Sevai portal and add the number later.",
           )}{" "}
           <a
-            href="https://www.tnesevai.tn.gov.in/"
+            href="https://www.tnesevai.tn.gov.in/citizen/Pages/FAQ.aspx"
             target="_blank"
             rel="noopener noreferrer"
           >
-            tnesevai.tn.gov.in
+            e-Sevai · CAN FAQ ↗
           </a>
         </p>
         <ConsentInputs lang={lang} />
