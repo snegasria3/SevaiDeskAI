@@ -2,7 +2,24 @@
 
 **Speak. Verify. Prepare. Apply.** A Tamil-first assistant for e-Sevai, CSC and print-shop operators in Tamil Nadu. It shows which documents an application needs, finds names and dates that do not match, and produces files in the right size. The operator then applies on the official site.
 
+**[Open the live app](https://sevaidesk-ai.vercel.app)** · [Demo script](docs/demo.md) · [Service coverage](docs/coverage.md) · [Testing](docs/testing.md)
+
+Built for the Sarvam AI Year-End Hackathon, December 2026.
+
 ![Reviewing documents whose dates of birth do not match](docs/review.png)
+
+## Why it exists
+
+A certificate application can fail because one paper has a different date of birth, or a photo is 60 KB when the limit is 50 KB. The customer then makes another trip. SevaiDesk finds these problems while the customer is still at the counter.
+
+## Try it in one minute
+
+1. Open the [live app](https://sevaidesk-ai.vercel.app). It starts in Tamil; the button at the top right switches to English.
+2. Type `வருமான சான்றிதழ்` or `income certificate` and answer the questions.
+3. In **Documents**, choose **Try with sample papers**. They are invented.
+4. In **Review**, see the two dates of birth that do not match. Correct one, then download the ZIP.
+
+These steps work without an account or a key. The assistant, voice and document reading use Sarvam, and need an access code on the live app so that credits are protected.
 
 ## What it does
 
@@ -29,7 +46,7 @@ npm.cmd --prefix frontend run build
 
 Open <http://localhost:8200>. Everything except AI works without a key. For AI, copy `.env.example` to `.env`, add `SARVAM_API_KEY`, and restart.
 
-To put it online, follow [the deployment guide](docs/deploy.md). For a five-minute demonstration, follow [the demo script](docs/demo.md).
+To deploy your own copy, follow [the deployment guide](docs/deploy.md). For a five-minute demonstration, follow [the demo script](docs/demo.md).
 
 ## How it works
 
