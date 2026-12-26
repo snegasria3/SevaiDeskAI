@@ -1,40 +1,40 @@
-# Put SevaiDesk online with Vercel
+# Deployment
 
-The project is ready for Vercel: `vercel.json` builds the site and runs the API. You need a free Vercel account. Run each command in PowerShell from the project folder. `npx.cmd` is used because Windows often blocks plain `npx` in PowerShell.
+**Live app:** <https://sevaidesk-ai.vercel.app>
 
-## 1. Sign in
+Run the commands below in PowerShell from the project folder. `npx.cmd` is used because Windows often blocks plain `npx`.
+
+## Update the site automatically
+
+Do this once:
+
+1. Open [Vercel login connections](https://vercel.com/account/settings/authentication) and connect GitHub.
+2. Connect the repository:
+
+   ```powershell
+   npx.cmd vercel@latest git connect --yes
+   ```
+
+   If it says that Vercel cannot access the repository, install the [Vercel app for GitHub](https://github.com/apps/vercel), allow `SevaiDeskAI`, and run the command again.
+
+After that:
+
+| You push to | Result |
+|---|---|
+| `main` | The live app updates in about a minute |
+| Any other branch | Vercel makes a separate preview link |
+
+A commit alone changes nothing online. It must be pushed:
 
 ```powershell
-npx.cmd vercel@latest login
+git add -A
+git commit -m "Describe the change"
+git push
 ```
 
-A browser page opens. Approve the sign-in there.
+## Turn on AI
 
-## 2. Publish
-
-Create the project and connect this folder to it (first time only):
-
-```powershell
-npx.cmd vercel@latest project add sevaidesk-ai
-```
-
-```powershell
-npx.cmd vercel@latest link --yes --project sevaidesk-ai
-```
-
-Then publish:
-
-```powershell
-npx.cmd vercel@latest deploy --prod --yes
-```
-
-The last line shows your link. Open it, then open the same link with `/api/health` at the end. You should see `"ok":true,"ai":"off","services":50`.
-
-Everything except AI works now. Your Sarvam key is not uploaded, because `.vercelignore` leaves out `.env`.
-
-## 3. Turn on AI (optional)
-
-Anyone with the link could otherwise spend your credits, so AI needs two values: your key and a code that you choose. Each command asks you to paste the value.
+Your Sarvam key stays in `.env` and is never uploaded. Add it to Vercel, with an access code that you choose. Each command asks for the value.
 
 ```powershell
 npx.cmd vercel@latest env add SARVAM_API_KEY production
@@ -50,26 +50,28 @@ Publish again so that they take effect:
 npx.cmd vercel@latest deploy --prod --yes
 ```
 
-Visitors see a box for the access code. Give the code only to judges and testers. With a key but no code, AI stays off.
+With a key but no code, AI stays off. Visitors enter the code on the home page or in Help.
 
-**Spending.** `AI_BUDGET_INR` (default 10) is an estimate that each server copy keeps for itself. Vercel can run several copies and restarts them, so it does not cap your total. Watch the balance in the Sarvam dashboard and remove the key after the event.
+**Spending.** `AI_BUDGET_INR` (default 10) is an estimate that each server copy keeps for itself. Vercel can run several copies and restarts them, so it does not cap your total. Watch the balance in the Sarvam dashboard, and remove the key after the event.
 
-## 4. Take it down
+## Check it
 
-```powershell
-npx.cmd vercel@latest project ls
-```
+Open [/api/health](https://sevaidesk-ai.vercel.app/api/health). `services` should be 50.
 
-```powershell
-npx.cmd vercel@latest project rm sevaidesk-ai
-```
-
-## If something goes wrong
-
-| What you see | What to do |
+| `ai` value | Meaning |
 |---|---|
-| The link asks visitors to sign in to Vercel | Use the production link, or turn off Deployment Protection in the project settings |
-| `/api/health` shows an error | Run `npx.cmd vercel@latest logs <your link>` |
-| `"ai":"off"` after step 3 | Check that both values exist for Production, then publish again |
-| `"ai":"locked"` | This is correct. Enter the access code in the app |
-| `"ai":"budget"` | The spending limit was reached. Raise `AI_BUDGET_INR` and publish again |
+| `off` | The key or the code is missing |
+| `locked` | Working. Enter the access code |
+| `live` | Working, and the code was accepted |
+| `budget` | The spending limit was reached |
+
+For errors, run `npx.cmd vercel@latest logs`. To publish without GitHub, run `npx.cmd vercel@latest deploy --prod --yes`.
+
+## Deploy your own copy
+
+```powershell
+npx.cmd vercel@latest login
+npx.cmd vercel@latest project create my-sevaidesk
+npx.cmd vercel@latest link --yes --project my-sevaidesk
+npx.cmd vercel@latest deploy --prod --yes
+```

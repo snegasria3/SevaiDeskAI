@@ -1,12 +1,13 @@
 # Testing
 
-Last full run: 26 December 2026, Windows 11.
+Last full run: 27 December 2026, Windows 11.
 
 | Check | Result |
 |---|---|
 | Backend tests | 41 passed |
 | Unit tests | 19 passed |
 | Browser tests, 1440×900 and 390×844 | 17 passed |
+| The same browser tests against the [live app](https://sevaidesk-ai.vercel.app) | 17 passed |
 | Type checks and lint | No errors |
 | Hosted mode from a clean install | API started, AI stayed off |
 
@@ -36,6 +37,14 @@ To repeat the live check (about ₹2), start the server and run:
 
 ```powershell
 $env:LIVE_SARVAM=1; $env:E2E_URL="http://localhost:8200"; npm.cmd --prefix frontend run test:e2e -- live --project desktop
+```
+
+## Live site
+
+The first deployment showed the pages but its API failed, because Vercel installed packages from `pyproject.toml`, which lists none. That file is now left out of the upload, so Vercel uses `requirements.txt`. To test the live site again:
+
+```powershell
+$env:E2E_URL="https://sevaidesk-ai.vercel.app"; npm.cmd --prefix frontend run test:e2e
 ```
 
 ## Not tested
