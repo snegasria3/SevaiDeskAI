@@ -261,7 +261,10 @@ function Editor({ c, onClose }: { c: Customer; onClose: () => void }) {
               v.trim() ? [[k, v.trim()]] : [],
             ),
           );
-          void saveCustomers([{ ...c, at: Date.now(), fields: kept, files }]);
+          const guessed = c.guessed?.filter((k) => kept[k] === c.fields[k]);
+          void saveCustomers([
+            { ...c, at: Date.now(), fields: kept, files, guessed },
+          ]);
           onClose();
         }}
       >

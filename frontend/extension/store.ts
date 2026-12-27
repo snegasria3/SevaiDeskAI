@@ -33,6 +33,8 @@ export interface Person {
   id: string;
   at: number;
   fields: Record<string, string>;
+  /** Details AI worked out and nobody confirmed yet. */
+  guessed?: string[];
   files: FileNote[];
   dirty?: boolean;
 }
@@ -78,6 +80,8 @@ export interface Prefs {
   typing: boolean;
   slow: boolean;
   next: boolean;
+  /** Go on and submit after the operator typed the CAPTCHA or OTP. */
+  submit: boolean;
   hide: boolean;
   /** Minutes without work before the chosen customer is put away. 0 means never. */
   forget: number;
@@ -86,6 +90,7 @@ export const PREFS: Prefs = {
   typing: false,
   slow: false,
   next: true,
+  submit: true,
   hide: true,
   forget: 30,
 };
@@ -156,4 +161,5 @@ export type FromApp =
     }
   | { op: "file"; person: string; file: string; data: FileData }
   | { op: "choose"; person: string }
+  | { op: "open"; person: string; url: string }
   | { op: "out" };

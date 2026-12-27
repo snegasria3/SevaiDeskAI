@@ -14,10 +14,12 @@ README.md describes the code. The `sevaidesk-readiness` skill defines document p
 - Sign-in is compulsory. `backend/accounts.py` is the only code that talks to Supabase, with the publishable key. Tokens stay in HttpOnly cookies. Supabase holds operators, never customers.
 - On the device, store data only through `frontend/src/lib/vault.ts`, encrypted, for an operator who chose it.
 - The planning model gets document kinds and mismatch reasons, never names, dates or file names from papers.
-- AI may point out a difference. Only the operator can clear it.
+- AI may point out a difference between papers. Only the operator can clear it. A third reading may settle how one page was read.
 - Every paid call goes through `backend/sarvam.py` and the ledger. Tests must not reach the network.
 - Use invented data only. Never print or commit `.env`.
-- The extension fills boxes and presses "Next". Passwords, OTP, CAPTCHA, declarations, payment and Submit always belong to the operator. `frontend/extension/page.ts` refuses them in code, so no plan, job or model can press them. Passwords are never read, recorded or stored.
+- The extension fills boxes and presses "Next". Passwords, OTP, CAPTCHA, declarations and payment always belong to the operator. `frontend/extension/page.ts` refuses them in code, so no plan, job or model can do them.
+- Submit (allowed by the owner on 27 December 2026) is pressed only after the operator filled every box that is theirs, or said "submit". The form is read back first, a countdown can be stopped, and nothing is pressed on a page that asks for money.
+- A detail that AI worked out, such as a name in Tamil letters, is `guessed` until the operator confirms it. Passwords are never read, recorded or stored.
 - The extension keeps customers in memory only (`chrome.storage.session`). The web app's vault is their one home. Saved forms and jobs hold box names, never a customer's details.
 - To match boxes, AI gets the words on the form and the names of the details, never their values.
 - Test form filling only on the practice portals in `frontend/public/practice`. They must look invented and say so.

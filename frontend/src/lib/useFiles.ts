@@ -22,7 +22,11 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
       const requirement = service?.requirements.find(
         (r) => r.id === requirementId,
       );
-      const mine = docs.filter((d) => d.requirementId === requirementId);
+      // The back of a card goes under its front, whichever was photographed first.
+      const back = (d: Doc) => Number(d.side === "back");
+      const mine = docs
+        .filter((d) => d.requirementId === requirementId)
+        .sort((a, b) => back(a) - back(b));
       const settings = options[requirementId];
       const old = latest.current.outputs[requirementId];
       const store = (output: Output | null, error: string | null) =>
@@ -49,6 +53,7 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
           now.options[requirementId] === settings &&
           now.docs
             .filter((d) => d.requirementId === requirementId)
+            .sort((a, b) => back(a) - back(b))
             .map((d) => d.id)
             .join() === mine.map((d) => d.id).join();
         if (!same) return null;
@@ -196,7 +201,16 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
         suggest(doc.name, wanted);
       if (!id) return;
       if (id !== doc.requirementId) {
-        if (docs.some((d) => d.id !== docId && d.requirementId === id)) return;
+        const there = docs.filter(
+          (d) => d.id !== docId && d.requirementId === id,
+        );
+        // A front and a back photographed one by one are one document.
+        const halves = [there[0]?.side, doc.side].sort().join();
+        const pair =
+          there.length === 1 &&
+          there[0].kind === doc.kind &&
+          halves === "back,front";
+        if (there.length && !pair) return;
         const before = doc.requirementId;
         patchDoc(docId, {
           requirementId: id,

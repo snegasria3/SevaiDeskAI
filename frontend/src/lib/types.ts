@@ -116,6 +116,17 @@ export interface Fields {
   father_name?: string;
   address?: string;
   monthly_income?: string;
+  /** Read once, for filling forms. Only the details above are compared between papers. */
+  mother_name?: string;
+  spouse_name?: string;
+  gender?: string;
+  house?: string;
+  street?: string;
+  village?: string;
+  taluk?: string;
+  district?: string;
+  state?: string;
+  pincode?: string;
 }
 
 export interface Quality {
@@ -132,6 +143,8 @@ export interface Corner {
 /** Where the paper is in the picture and how to turn it upright. */
 export interface PageShape {
   corners: Corner[] | null;
+  /** Other papers in the same picture, such as the back of a card. They are kept together. */
+  more?: Corner[][];
   /** Quarter turns clockwise, after straightening. */
   turns: number;
   by: "ai" | "device" | "you";
@@ -159,12 +172,13 @@ export interface Doc {
   /** The straightened page, small, for the screen. */
   cleanThumb: string | null;
   kind: string | null;
+  side?: "one" | "front" | "back" | "both";
   stage: "new" | "looking" | "reading" | "read" | "failed";
   problem: string | null;
   legible: boolean;
   cutOff: boolean;
-  /** What each of the two models read, kept so differences can be shown. */
-  readings: { eye?: Fields; reader?: Fields };
+  /** What each model read, kept so differences can be shown. A third one reads only to settle. */
+  readings: { eye?: Fields; reader?: Fields; third?: Fields };
 }
 
 /** A prepared copy for one requirement, with measured facts. */

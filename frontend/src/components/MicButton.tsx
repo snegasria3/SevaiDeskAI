@@ -11,7 +11,7 @@ export function MicButton({
   onError: (code: string) => void;
 }) {
   const { L, ai, hush } = useWorkspace();
-  const { state, start, stop, cancel } = useMic(onText, onError);
+  const { state, start, stop, cancel } = useMic(onText, onError, true);
   if (ai !== "live" || !("MediaRecorder" in window)) return null;
 
   if (state === "recording")

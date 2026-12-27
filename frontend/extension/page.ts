@@ -1,7 +1,8 @@
 /**
  * Runs inside the portal's page, and only after the operator started work there.
  * It reads the form, writes into boxes and presses "Next". It refuses everything that is the
- * operator's own: passwords, OTP, CAPTCHA, declarations, payment and Submit.
+ * operator's own: passwords, OTP, CAPTCHA, declarations and payment. It presses Submit only when
+ * asked to, and only after the operator filled every box that is theirs.
  */
 import { PRIVATE_BOX } from "../src/lib/details";
 import { partOf, pickOption, pickPart, writeDate } from "../src/lib/options";
@@ -20,8 +21,15 @@ import type {
 type Input = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 type Target = { box: Box; nodes: Input[] };
 
+/** Never pressed, whoever asks. */
 const YOURS_BUTTON =
-  /submit|\bpay\b|payment|confirm|final|finish|delete|remove|cancel|reset|clear|sign ?(in|up|out)|log ?(in|out)|register|otp|captcha|agree|accept|withdraw|send|declare|சமர்ப்பி|செலுத்து|உள்நுழை|வெளியேறு|நீக்கு|ரத்து|உறுதி|ஏற்கிறேன்/i;
+  /\bpay\b|payment|checkout|confirm|final|finish|delete|remove|cancel|reset|clear|sign ?(up|out)|log ?out|register|(send|get|generate|resend|request) ?otp|captcha|agree|accept|withdraw|send|declare|செலுத்து|கட்டண|வெளியேறு|நீக்கு|ரத்து|உறுதி|ஏற்கிறேன்/i;
+/** Pressed only after the operator did their part. */
+const SUBMIT_BUTTON =
+  /^(save (and|&) |final |confirm (and|&) )?submit( (application|form|details|now))?$|^(verify|validate)( otp| and (continue|proceed|submit))?$|^(sign|log) ?in$|^(இறுதியாகச் )?சமர்ப்பி(க்கவும்)?$|^உள்நுழை(யவும்)?$/i;
+const PAYMENT = /\bpay(ment)?\b|checkout|கட்டணம் செலுத்த/i;
+const CARD =
+  /\bcvv\b|card (number|no)|expiry|valid (thru|till)|upi (id|pin)|\bmpin\b|net ?banking/i;
 const NEXT_BUTTON =
   /^(save (and|&) )?(next|continue|proceed|go to next)( (page|step|section))?$|^(சேமித்து )?(அடுத்த|அடுத்து|தொடர)/i;
 const DECLARATION =
@@ -122,6 +130,8 @@ function start(): PageCommands {
 
   function yoursKind(e: Input, text: string): Box["yours"] {
     const all = `${text} ${hintOf(e)} ${"placeholder" in e ? e.placeholder : ""}`;
+    if (CARD.test(all.replace(/[_-]/g, " ")) || /^cc-/.test(e.autocomplete))
+      return "payment";
     if (e instanceof HTMLInputElement && e.type === "password")
       return "password";
     if (e.autocomplete === "one-time-code") return "otp";
@@ -132,6 +142,26 @@ function start(): PageCommands {
     return /captcha|security|verification|கேப்ட்சா/i.test(all)
       ? "captcha"
       : "password";
+  }
+
+  /** All the words close to a file box, with the hints that a label leaves out. */
+  function noteOf(e: Input): string {
+    if (!(e instanceof HTMLInputElement) || e.type !== "file") return "";
+    const by = (e.getAttribute("aria-describedby") ?? "")
+      .split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent ?? "");
+    const near = [...(e.labels ?? [])].map((l) => l.textContent ?? "");
+    // Go up as long as the words still belong to this one box.
+    for (let at = e.parentElement; at; at = at.parentElement) {
+      if (at.querySelectorAll("input,select,textarea").length > 1) break;
+      near.push(at.textContent ?? "");
+      if (near.join("").length > 300) break;
+    }
+    return [...by, e.title, near.at(-1) ?? "", near[0] ?? ""]
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 400);
   }
 
   /** What a box shows now, as words. */
@@ -214,6 +244,7 @@ function start(): PageCommands {
           empty: true,
           required: e.required || e.ariaRequired === "true",
           accept: e instanceof HTMLInputElement ? e.accept : "",
+          note: noteOf(e),
         },
       };
       t.box.empty = !shown(t);
@@ -251,11 +282,13 @@ function start(): PageCommands {
               type: "button",
               nth,
             },
-            role: YOURS_BUTTON.test(label)
-              ? ("yours" as const)
-              : NEXT_BUTTON.test(label)
-                ? ("next" as const)
-                : ("other" as const),
+            role: SUBMIT_BUTTON.test(label)
+              ? ("submit" as const)
+              : YOURS_BUTTON.test(label) || /submit|சமர்ப்பி/i.test(label)
+                ? ("yours" as const)
+                : NEXT_BUTTON.test(label)
+                  ? ("next" as const)
+                  : ("other" as const),
           },
         };
       });
@@ -415,6 +448,22 @@ function start(): PageCommands {
   const send = (message: object) =>
     void chrome.runtime.sendMessage(message).catch(() => undefined);
 
+  let touches = 0;
+  let touched = 0;
+  for (const type of ["keydown", "pointerdown", "input", "change"])
+    addEventListener(
+      type,
+      (e) => {
+        if (!e.isTrusted) return;
+        touches++;
+        touched = Date.now();
+      },
+      true,
+    );
+  const asksForMoney = (boxes: Box[]) =>
+    boxes.some((b) => b.yours === "payment") ||
+    PAYMENT.test(words(document.querySelector("h1")) + " " + document.title);
+
   let focused: Element | null = null;
   addEventListener("focusin", (e) => (focused = e.target as Element), true);
 
@@ -469,7 +518,7 @@ function start(): PageCommands {
         say({
           do: "press",
           mark: found.button.mark,
-          yours: found.button.role === "yours",
+          yours: ["yours", "submit"].includes(found.button.role),
           url: location.href,
         });
     },
@@ -488,13 +537,19 @@ function start(): PageCommands {
       .slice(0, 5);
 
   return {
-    scan: () => ({
-      url: location.href,
-      title: tidy(words(document.querySelector("h1")) || document.title),
-      boxes: targets().map((t) => t.box),
-      buttons: buttonsOf().map((b) => b.button),
-      problems: problems(),
-    }),
+    scan() {
+      const boxes = targets().map((t) => t.box);
+      return {
+        url: location.href,
+        title: tidy(words(document.querySelector("h1")) || document.title),
+        boxes,
+        buttons: buttonsOf().map((b) => b.button),
+        problems: problems(),
+        payment: asksForMoney(boxes),
+        touches,
+        idle: Date.now() - touched,
+      };
+    },
     async fill({ items, typing, wait }) {
       const results: FillResult[] = [];
       for (const i of items) {
@@ -525,10 +580,18 @@ function start(): PageCommands {
         return [{ id: i.id, state }];
       });
     },
-    press({ id }) {
+    press({ id, submit }) {
       const found = buttonsOf().find((b) => b.button.id === id);
       if (!found) return "missing";
-      if (found.button.role === "yours") {
+      const boxes = targets().map((t) => t.box);
+      const { role } = found.button;
+      const open = boxes.some((b) => b.empty && (b.yours || b.required));
+      // The rules that matter most, kept where nothing can talk around them.
+      if (
+        role === "yours" ||
+        asksForMoney(boxes) ||
+        (role === "submit" && (!submit || open))
+      ) {
         found.node.scrollIntoView({ block: "center" });
         outline(found.node, "look");
         return "yours";

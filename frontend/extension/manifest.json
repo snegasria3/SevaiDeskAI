@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SevaiDesk Form Filler",
   "version": "1.0.0",
-  "description": "For e-Sevai and CSC operators. Fills application forms from a customer's checked details. You press Submit.",
+  "description": "For e-Sevai and CSC operators. Fills application forms from a customer's checked details, and submits after your CAPTCHA or OTP.",
   "minimum_chrome_version": "116",
   "permissions": ["sidePanel", "scripting", "storage", "tabs"],
   "host_permissions": [

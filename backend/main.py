@@ -55,6 +55,20 @@ def spoken(text: str, limit: int = 420) -> str:
     return text[: cut + 1] if cut > 60 else text[:limit].rsplit(" ", 1)[0]
 
 
+# Words of the counter that speech recognition tends to miss.
+COUNTER_WORDS = ["SevaiDesk", "e-Sevai", "TNeGA", "patta", "chitta", "adangal", "PAN", "Aadhaar"]
+
+
+def tidy_speech(clip: bytes, sarvam: Sarvam) -> str:
+    try:
+        return sarvam.dictate(clip, COUNTER_WORDS)
+    except ProviderError as error:
+        if error.code in {"key", "credits"}:
+            raise
+        # The plain listener is a different service, so it may still answer.
+        return sarvam.transcribe(clip, "unknown")
+
+
 class Body(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -93,6 +107,11 @@ class Pair(Body):
 class JudgeBody(Body):
     consent: Literal[True]
     pairs: list[Pair] = Field(min_length=1, max_length=12)
+
+
+class NameBody(Body):
+    consent: Literal[True]
+    name: str = Field(min_length=1, max_length=120)
 
 
 class NoteBody(EvaluateBody):
@@ -313,6 +332,22 @@ def create_app(
             raise HTTPException(415, {"code": "file_type"})
         return await call(provider.look, data)
 
+    @app.post("/api/look/again")
+    async def look_again(request: Request, consent: bool = False):
+        """A third, independent reading for a page that two models read differently."""
+        provider = live(request)
+        if not consent:
+            raise HTTPException(400, {"code": "consent"})
+        data = await request.body()
+        if not data.startswith(b"\xff\xd8\xff") or len(data) > 2_000_000:
+            raise HTTPException(415, {"code": "file_type"})
+        return await call(provider.third_look, data)
+
+    @app.post("/api/tamil-name")
+    async def tamil_name(body: NameBody, request: Request):
+        """A customer's name in Tamil letters, for forms that ask for both."""
+        return {"name": await call(live(request).in_tamil, body.name)}
+
     @app.post("/api/judge")
     async def judge(body: JudgeBody, request: Request):
         """How likely two written names are one person. It never settles a difference."""
@@ -341,7 +376,9 @@ def create_app(
 
     @app.post("/api/transcribe")
     async def transcribe(
-        request: Request, language: Literal["ta-IN", "en-IN", "unknown"] = "unknown"
+        request: Request,
+        language: Literal["ta-IN", "en-IN", "unknown"] = "unknown",
+        tidy: bool = False,
     ):
         provider = live(request)
         clip = await request.body()
@@ -349,6 +386,8 @@ def create_app(
             wav_seconds(clip)
         except Exception as error:
             raise HTTPException(422, {"code": "audio"}) from error
+        if tidy:
+            return {"text": await call(tidy_speech, clip, provider)}
         return {"text": await call(provider.transcribe, clip, language)}
 
     @app.post("/api/speak")

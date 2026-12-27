@@ -15,7 +15,7 @@ import {
   type Run,
   type Step,
 } from "./case";
-import { compareNames, findConflicts } from "./compare";
+import { compareNames, findConflicts, settle } from "./compare";
 import { kb } from "./export";
 import { nextStep, nextText, openItems } from "./nextStep";
 import { pageForLooking, pageForReading, shapeOf, showClean } from "./prepare";
@@ -45,7 +45,7 @@ interface Needs {
   setAnswer: (id: string, value: Answer | undefined) => void;
   openTool: (tool: string, targetKb: number | null) => void;
   askToClear: () => void;
-  handToPortal: () => Promise<string | null>;
+  fillOnPortal: (url: string | null) => Promise<string | null>;
   say: (text: string) => Promise<void>;
   hush: () => void;
 }
@@ -62,7 +62,7 @@ export function useAgent({
   setAnswer,
   openTool,
   askToClear,
-  handToPortal,
+  fillOnPortal,
   say,
   hush,
 }: Needs) {
@@ -132,6 +132,7 @@ export function useAgent({
         patchDoc(id, {
           page,
           kind: eye.kind,
+          side: eye.side,
           legible: eye.legible,
           cutOff: eye.cut_off,
           readings: { eye: fromEye },
@@ -151,6 +152,14 @@ export function useAgent({
               readings: { eye: fromEye, reader },
               ...(typed ? {} : { fields: { ...fromEye, ...reader } }),
             });
+            // Two readers differ on the same page, so a third one, from another family, decides.
+            if (findConflicts([doc()!]).length) {
+              const third = await api
+                .lookAgain(await pageForReading(doc()!), signal)
+                .catch(() => null);
+              if (gone()) return { ...seen, ok: false, problem: "stopped" };
+              if (third) patchDoc(id, settle(doc()!, third));
+            }
           } catch (error) {
             if (signal.aborted) throw error;
             // The first reading still stands. The screen says that only one model read it.
@@ -341,14 +350,12 @@ export function useAgent({
           line(key, L("Opened the tool", "கருவி திறக்கப்பட்டது"));
           return [];
         case "hand_to_portal": {
-          const name = await handToPortal();
+          const url = latest.current.service?.official_url ?? null;
+          const name = await fillOnPortal(url);
           line(
             key,
             name
-              ? L(
-                  `${name} is ready for form filling`,
-                  `படிவம் நிரப்ப ${name} தயார்`,
-                )
+              ? L(`${name} is ready for the form`, `படிவம் நிரப்ப ${name} தயார்`)
               : L("No name was read yet", "பெயர் இன்னும் படிக்கப்படவில்லை"),
             Boolean(name),
           );
@@ -363,7 +370,7 @@ export function useAgent({
       L,
       assign,
       askToClear,
-      handToPortal,
+      fillOnPortal,
       lang,
       latest,
       openService,

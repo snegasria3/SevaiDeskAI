@@ -77,7 +77,7 @@ function useWorkspaceValue() {
   const files = useFiles(store);
   const { rebuild, place } = files;
   const clients = useCustomers(session, settings, ai, store);
-  const { handToPortal } = clients;
+  const { fillOnPortal } = clients;
   const { voice, voiceError, say, hush } = useVoice(lang);
   const [askClear, setAskClear] = useState(false);
   const [caseStep, setCaseStep] = useState<CaseStep>("list");
@@ -193,7 +193,7 @@ function useWorkspaceValue() {
     setAnswer,
     openTool,
     askToClear,
-    handToPortal,
+    fillOnPortal,
     say,
     hush,
   });

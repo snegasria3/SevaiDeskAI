@@ -1,5 +1,5 @@
 import { fieldsFromText } from "./compare";
-import { bestCorners, cleanScan, paperIn, toPortalType } from "./enhance";
+import { bestPapers, cleanScan, papersIn, toPortalType } from "./enhance";
 import {
   bytesOf,
   centreCrop,
@@ -405,15 +405,17 @@ export async function pageForLooking(doc: Doc): Promise<Blob> {
 /** Combines what the vision model saw with the exact local edges. */
 export async function shapeOf(
   doc: Doc,
-  seen: { corners: [number, number][] | null; turns: number },
+  seen: { papers: [number, number][][]; turns: number },
 ): Promise<PageShape> {
   if (doc.mime === "application/pdf")
     return { corners: null, turns: 0, by: "ai" };
   const bitmap = await decode(doc.file);
   try {
-    const ai = seen.corners?.map(([x, y]) => ({ x, y })) ?? null;
+    const ai = seen.papers.map((p) => p.map(([x, y]) => ({ x, y })));
+    const [corners = null, ...more] = bestPapers(ai, papersIn(bitmap));
     return {
-      corners: bestCorners(ai, paperIn(bitmap)),
+      corners,
+      more,
       turns: seen.turns,
       by: "ai",
     };
@@ -439,6 +441,24 @@ export async function showClean(doc: Doc): Promise<Partial<Doc>> {
         picture ? (doc.kind as "photo" | "signature") : "document",
       ),
     };
+  } finally {
+    bitmap.close();
+  }
+}
+
+/** A clean copy for the customer's record, for a paper that no checklist asked for. */
+export async function copyOf(doc: Doc): Promise<Blob> {
+  if (doc.mime === "application/pdf") return doc.file;
+  const bitmap = await decode(doc.file);
+  try {
+    const picture = doc.kind === "photo" || doc.kind === "signature";
+    const page =
+      picture && doc.page
+        ? cutOut(bitmap, doc.page)
+        : picture
+          ? bitmap
+          : clean(doc.file, bitmap, doc.page).canvas;
+    return (await fitScan(page, 900_000)).blob;
   } finally {
     bitmap.close();
   }

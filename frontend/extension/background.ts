@@ -16,7 +16,11 @@ const isApp = (url: string | undefined) => {
   return APP_ORIGINS.includes(u.origin) && !u.pathname.startsWith("/practice/");
 };
 
-async function fromApp(m: FromApp, origin: string): Promise<unknown> {
+async function fromApp(
+  m: FromApp,
+  origin: string,
+  tab: chrome.tabs.Tab,
+): Promise<unknown> {
   switch (m.op) {
     case "hello":
       return { version: chrome.runtime.getManifest().version };
@@ -29,7 +33,7 @@ async function fromApp(m: FromApp, origin: string): Promise<unknown> {
       );
       // Work done in the panel wins until the web app says it has saved it.
       for (const p of Object.values(old))
-        if (p.dirty && !m.saved.includes(p.id)) people[p.id] = p;
+        if (p.dirty && !m.saved.includes(`${p.id}@${p.at}`)) people[p.id] = p;
       if (!sameOperator) await chrome.storage.session.clear();
       await remember({ link: { ...m.link, origin }, people });
       await dropFiles((id) => id in people);
@@ -43,6 +47,13 @@ async function fromApp(m: FromApp, origin: string): Promise<unknown> {
       return { kept: await keepFile(m.person, m.file, m.data) };
     case "choose":
       return remember({ chosen: m.person });
+    case "open": {
+      await remember({ chosen: m.person });
+      const { protocol } = new URL(m.url);
+      if (protocol === "https:" || protocol === "http:")
+        await chrome.tabs.create({ url: m.url, windowId: tab.windowId });
+      return {};
+    }
     case "out":
       return chrome.storage.session.clear();
   }
@@ -59,8 +70,17 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
     isApp(sender.url)
   ) {
     const origin = new URL(sender.url!).origin;
+    const { tab } = sender;
+    // The browser allows this only in the same moment as the operator's press.
+    if (m.body?.op === "panel") {
+      chrome.sidePanel.open({ windowId: tab.windowId }).then(
+        () => reply({ open: true }),
+        () => reply({ open: false }),
+      );
+      return true;
+    }
     line = line
-      .then(() => fromApp(m.body, origin))
+      .then(() => fromApp(m.body, origin, tab))
       .then(
         (r) => reply(r ?? {}),
         () => reply(null),

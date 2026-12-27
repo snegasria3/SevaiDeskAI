@@ -32,8 +32,11 @@ class Settings(BaseSettings):
     live_sources: bool = True
     chat_model: str = "sarvam-105b"
     vision_model: str = "deepseekv4.1-flash-1214"
+    # Settles it when the first two readers of a page disagree, so it is another family of model.
+    third_eye_model: str = "gemma4"
     judge_model: str = "sarvam-prism"
     stt_model: str = "saaras:v4"
+    dictate_model: str = "dictate-v1-2026-11-05"
     tts_model: str = "bulbul:v4-flash"
     tts_speaker_ta: str = "vijay_ta_narration"
     tts_speaker_en: str = "ishita_en_customer"

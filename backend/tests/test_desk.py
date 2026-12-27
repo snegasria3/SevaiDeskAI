@@ -2,6 +2,7 @@
 
 import json
 
+import httpx
 import pytest
 
 from .test_api import UPLOAD, chat, final, make  # noqa: F401
@@ -12,6 +13,14 @@ TURN = {"text": "Fill this for Lakshmi", "lang": "en", "form_open": True}
 EXTENSION = "chrome-extension://dadkfbdigmbakfoohhmgobeomffncnkl"
 
 
+def judged(yes):
+    return {
+        "model": "sarvam-prism",
+        "answers": {"p0": {"type": "noul", "noul": yes}},
+        "usage": {"input_tokens": 9, "output_tokens": 0},
+    }
+
+
 def test_match_keeps_only_known_boxes_and_details(make):  # noqa: F811
     rows = [
         {"box": 1, "detail": "village"},
@@ -19,9 +28,33 @@ def test_match_keeps_only_known_boxes_and_details(make):  # noqa: F811
         {"box": 9, "detail": "village"},
         "nonsense",
     ]
-    client, _ = make(chat("", ("match_boxes", {"matches": rows})))
+    sure = judged(0.95)
+    client, _ = make(chat("", ("match_boxes", {"matches": rows})), sure)
     r = client.post("/api/match", json={"boxes": BOXES, "details": DETAILS})
-    assert r.json() == {"matches": [{"id": 1, "key": "village"}]}
+    assert r.json() == {"matches": [{"id": 1, "key": "village", "sure": True}]}
+
+
+@pytest.mark.parametrize(
+    ("answer", "wanted"),
+    [
+        (0.1, []),
+        (0.6, [{"id": 1, "key": "village", "sure": False}]),
+        (None, [{"id": 1, "key": "village", "sure": False}]),
+    ],
+)
+def test_a_second_model_checks_each_match(make, answer, wanted):  # noqa: F811
+    second = judged(answer) if answer else httpx.Response(503)
+    rows = [{"box": 1, "detail": "village"}]
+    client, _ = make(chat("", ("match_boxes", {"matches": rows})), second)
+    r = client.post("/api/match", json={"boxes": BOXES, "details": DETAILS})
+    assert r.json() == {"matches": wanted}
+
+
+@pytest.mark.parametrize("text", ["Submit it now", "இதைச் சமர்ப்பி"])
+def test_submit_needs_the_operators_own_words(make, text):  # noqa: F811
+    client, _ = make(chat("", ("submit_form", {})))
+    actions = client.post("/api/desk", json={**TURN, "text": text}).json()["actions"]
+    assert [a["type"] for a in actions] == ["submit_form"]
 
 
 def test_match_has_no_place_for_a_value(make):  # noqa: F811

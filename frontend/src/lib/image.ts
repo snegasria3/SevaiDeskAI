@@ -453,3 +453,23 @@ export function straighten(
   ctx.putImageData(out, 0, 0);
   return canvas;
 }
+
+/** Puts the sides of one card under each other, all equally wide, on white. */
+export function stack(sides: HTMLCanvasElement[]): HTMLCanvasElement {
+  if (sides.length === 1) return sides[0];
+  const width = Math.max(...sides.map((s) => s.width));
+  const heights = sides.map((s) => Math.round((s.height * width) / s.width));
+  const gap = Math.round(width * 0.025);
+  const { canvas, ctx } = makeCanvas(
+    width,
+    heights.reduce((n, h) => n + h, gap * (sides.length - 1)),
+  );
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  let y = 0;
+  sides.forEach((s, i) => {
+    ctx.drawImage(s, 0, y, width, heights[i]);
+    y += heights[i] + gap;
+  });
+  return canvas;
+}

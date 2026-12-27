@@ -1,14 +1,15 @@
-import { ArrowRight, Download, ExternalLink } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { nextStep, nextText, type Next } from "../lib/nextStep";
 import type { Service } from "../lib/types";
 import { ROLE } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
+import { Applicant } from "./Applicant";
 import { FilePick } from "./FilePick";
 import { Info } from "./Info";
 import { Link } from "./Link";
-import { usePackage } from "./Package";
 import { ServiceChips } from "./ServiceChips";
+import { ToPortal } from "./ToPortal";
 
 type Of<T> = Extract<Next, { type: T }>;
 
@@ -68,6 +69,7 @@ function WhichService({ next }: { next: Of<"service"> }) {
   const { lang } = useWorkspace();
   return (
     <>
+      <Applicant />
       <p className="say ai">{nextText(next, lang)}</p>
       <ServiceChips />
     </>
@@ -221,7 +223,6 @@ function Difference({ next }: { next: Of<"difference"> }) {
 function Finish({ service }: { service: Service }) {
   const { L, lang, job, evaluation, openConflicts, setCaseStep, take } =
     useWorkspace();
-  const { outputs, save, busy } = usePackage();
   if (!evaluation) return null;
   const status = (id: string) =>
     evaluation.requirements.find((r) => r.id === id)?.status;
@@ -232,9 +233,10 @@ function Finish({ service }: { service: Service }) {
     ["missing", "fix"].includes(status(r.id)!),
   );
   const started = job.docs.length > 0;
+  const ready = started && !missing.length && !openConflicts.length;
   const form = (
     <Link
-      className={"btn" + (started ? " main" : "")}
+      className={"btn" + (started && !ready ? " main" : "")}
       to="/prepare"
       onFollow={() =>
         setCaseStep(openConflicts.length ? "check" : started ? "files" : "list")
@@ -254,15 +256,18 @@ function Finish({ service }: { service: Service }) {
   );
   return (
     <>
+      <Applicant />
       <p className="say ai">
-        {missing.length === 0
-          ? L(
-              "The papers are ready. Check everything once in the form.",
-              "ஆவணங்கள் தயார். படிவத்தில் ஒருமுறை சரிபார்க்கவும்.",
-            )
-          : started
-            ? L("These are still needed:", "இவை இன்னும் தேவை:")
-            : L("Please add these papers:", "இந்த ஆவணங்களைச் சேர்க்கவும்:")}
+        {ready
+          ? L("Everything is ready. Is this right?", "எல்லாம் தயார். இவை சரியா?")
+          : !missing.length
+            ? L(
+                "The papers are in. Some things still need a check.",
+                "ஆவணங்கள் உள்ளன. சிலவற்றைச் சரிபார்க்க வேண்டும்.",
+              )
+            : started
+              ? L("These are still needed:", "இவை இன்னும் தேவை:")
+              : L("Please add these papers:", "இந்த ஆவணங்களைச் சேர்க்கவும்:")}
       </p>
       {missing.length > 0 && (
         <ul className="needs">
@@ -292,18 +297,9 @@ function Finish({ service }: { service: Service }) {
           </span>
         </div>
         <div className="row">
+          {ready && <ToPortal service={service} main />}
           {started ? form : add}
-          {started ? add : form}
-          {outputs.length > 0 && (
-            <button
-              className="btn quiet"
-              disabled={busy}
-              onClick={() => void save()}
-            >
-              <Download aria-hidden size={16} />
-              {L("Download", "பதிவிறக்கு")}
-            </button>
-          )}
+          {started ? !ready && add : form}
         </div>
       </div>
     </>

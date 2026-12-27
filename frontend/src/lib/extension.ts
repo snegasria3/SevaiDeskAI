@@ -9,6 +9,7 @@ interface Person {
   id: string;
   at: number;
   fields: Record<string, string>;
+  guessed?: string[];
   files: { id: string; name: string; kind: string }[];
 }
 export interface LinkFacts {
@@ -59,6 +60,11 @@ export const findExtension = () =>
 export const forgetExtension = () => tell({ op: "out" });
 export const chooseInExtension = (person: string) =>
   tell({ op: "choose", person });
+
+export const openPanel = () => void tell({ op: "panel" });
+/** Chooses a customer and opens a portal in a new tab. */
+export const openInExtension = (person: string, url: string) =>
+  tell({ op: "open", person, url });
 
 const asPerson = (c: Customer): Person => ({
   ...c,

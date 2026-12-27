@@ -149,6 +149,7 @@ export type DeskAction =
   | { type: "choose_customer"; name_english: string; name_tamil: string }
   | { type: "fill_form" }
   | { type: "check_form" }
+  | { type: "submit_form" }
   | { type: "run_job"; name: string }
   | { type: "set_detail"; key: string; value: string }
   | { type: "open_official_site"; url: string };
@@ -175,7 +176,8 @@ export type AgentEvent =
 
 export interface Look {
   found: boolean;
-  corners: [number, number][] | null;
+  papers: [number, number][][];
+  side: "one" | "front" | "back" | "both";
   turns: number;
   kind: string;
   title: string;
@@ -321,6 +323,17 @@ export const api = {
         signal,
       })
     ).json(),
+  lookAgain: async (page: Blob, signal?: AbortSignal): Promise<Fields> =>
+    (
+      await request("/look/again?consent=true", {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg" },
+        body: page,
+        signal,
+      })
+    ).json(),
+  tamilName: (name: string) =>
+    post<{ name: string }>("/tamil-name", { consent: true, name }),
   judge: (pairs: { id: string; a: string; b: string }[]) =>
     post<{ same: Record<string, number> }>("/judge", { consent: true, pairs }),
   note: (job: JobFacts, language: string) =>
@@ -330,7 +343,7 @@ export const api = {
     details: { key: string; name: string }[],
     signal?: AbortSignal,
   ) =>
-    post<{ matches: { id: number; key: string }[] }>(
+    post<{ matches: { id: number; key: string; sure: boolean }[] }>(
       "/match",
       { boxes, details },
       signal,
@@ -357,10 +370,11 @@ export const api = {
         body: JSON.stringify({ ...job, lang }),
       })
     ).blob(),
-  transcribe: async (clip: Blob): Promise<string> =>
+  /** `tidy` gives clean written text for the chat. Orders beside a portal are taken as spoken. */
+  transcribe: async (clip: Blob, tidy = false): Promise<string> =>
     (
       await (
-        await request("/transcribe", {
+        await request("/transcribe" + (tidy ? "?tidy=true" : ""), {
           method: "POST",
           body: clip,
         })

@@ -54,6 +54,12 @@ export const FIELD = {
   father_name: t("Father's name", "தந்தை பெயர்"),
 };
 
+export const SIDE = {
+  front: t("front", "முன்பக்கம்"),
+  back: t("back", "பின்பக்கம்"),
+  both: t("front and back", "முன், பின் பக்கங்கள்"),
+};
+
 export const KIND: Record<string, Text> = {
   photo: t("Photo", "புகைப்படம்"),
   signature: t("Signature", "கையொப்பம்"),
@@ -130,6 +136,10 @@ export const NOTE: Record<string, Text> = {
   straightened: t(
     "Page edges found and straightened.",
     "பக்கத்தின் ஓரங்கள் கண்டறியப்பட்டு நேராக்கப்பட்டது.",
+  ),
+  both_sides: t(
+    "Front and back kept together on one page.",
+    "முன்பக்கமும் பின்பக்கமும் ஒரே பக்கத்தில் வைக்கப்பட்டன.",
   ),
   turned: t("Turned the right way up.", "நேராகத் திருப்பப்பட்டது."),
   brightened: t(

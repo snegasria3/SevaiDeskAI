@@ -11,7 +11,13 @@ import { matchPage, sameMark, type Row } from "./matching";
 import * as portal from "./portal";
 import type { Mark, Recorded } from "./shapes";
 import type { Job, Person, Prefs, Rule, Step } from "./store";
-import { fillRows, waitFor } from "./work";
+import {
+  afterYou,
+  fillRows,
+  stillThere,
+  waitFor,
+  type WaitHooks,
+} from "./work";
 
 /** Finds which detail of the customer was written into a box. */
 function explain(
@@ -26,6 +32,9 @@ function explain(
       title: "",
       buttons: [],
       problems: [],
+      payment: false,
+      touches: 0,
+      idle: 0,
       boxes: [
         {
           id: "0:0",
@@ -36,6 +45,7 @@ function explain(
           empty: false,
           required: false,
           accept: "",
+          note: "",
         },
       ],
     },
@@ -127,6 +137,8 @@ export interface JobHooks {
   ask(index: number, mark: Mark, tab: number): Promise<Mark | null>;
   /** Something did not go in. True means go on anyway. */
   check(index: number, rows: Row[]): Promise<boolean>;
+  /** Counting down, open boxes and refusals while the operator does their part. */
+  wait: Omit<WaitHooks, "signal" | "verify">;
   /** The operator pointed at the right button, so the job learns it. */
   learned(job: Job): void;
 }
@@ -145,6 +157,8 @@ export async function runJob(
   const { signal } = hooks;
   const limit = waitFor(prefs);
   let again = false;
+  /** What the job filled on the open page, to read it back before it submits. */
+  let done: Row[] = [];
 
   /** Goes to an address and waits until the old page is gone and the new one is there. */
   const visit = (id: number, url: string) =>
@@ -243,6 +257,7 @@ export async function runJob(
             found.push({ ...rule, box, how: "learned", state: "waiting" });
         }
       const rows = await fillRows(tab, found, person, prefs);
+      done = rows;
       const bad = rows.filter(
         (r) =>
           r.state !== "filled" && (r.state !== "missing" || r.box.required),
@@ -262,6 +277,9 @@ export async function runJob(
         boxes: [],
         buttons: [],
         problems: [],
+        payment: false,
+        touches: 0,
+        idle: 0,
       })),
     );
     if (step.do === "press") {
@@ -299,6 +317,19 @@ export async function runJob(
     const target =
       mine[0]?.id ?? (step.mark && (await portal.find(tab, step.mark, true)));
     if (target) await portal.show(tab, target).catch(() => undefined);
+    if (step.mark && here) {
+      const after = await afterYou(tab, here, prefs, {
+        ...hooks.wait,
+        signal,
+        verify: async () =>
+          (await stillThere(tab, done, person)).every(
+            (r) => r.state !== "changed",
+          ),
+      });
+      if (after === "changed") return "check";
+      if (!after) return signal.aborted ? "stopped" : "lost";
+      continue;
+    }
     if (step.mark) {
       if (!(await portal.moved(tab, before, 30 * 60_000, signal)))
         return signal.aborted ? "stopped" : "lost";

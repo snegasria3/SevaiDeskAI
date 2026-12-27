@@ -6,6 +6,10 @@ export function Preferences({ d }: { d: Desk }) {
   const switches = [
     ["next", L("Press “Next” by itself", "“அடுத்து” தானாக அழுத்து")],
     [
+      "submit",
+      L("Submit after my CAPTCHA or OTP", "CAPTCHA அல்லது OTP-க்குப் பின் சமர்ப்பி"),
+    ],
+    [
       "hide",
       L("Hide Aadhaar, PAN and phone numbers", "ஆதார், PAN, கைபேசி எண்களை மறை"),
     ],

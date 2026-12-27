@@ -7,8 +7,8 @@ const FIELDS = Object.keys(FIELD) as (keyof typeof FIELD)[];
 
 const REASON = {
   two_readings: [
-    "Two AI models read this page differently. Choose what the paper really says.",
-    "இரண்டு AI மாதிரிகள் இதை வேறுவிதமாகப் படித்தன. ஆவணத்தில் உண்மையில் உள்ளதைத் தேர்ந்தெடுக்கவும்.",
+    "I could not read this clearly. What does the paper say?",
+    "இதைத் தெளிவாகப் படிக்க முடியவில்லை. ஆவணத்தில் எது உள்ளது?",
   ],
   value: [
     "These do not match. Check the original papers.",
@@ -88,14 +88,16 @@ export function Review() {
                   {FIELD[c.field][lang]}
                   <span className="tag">{ROLE[c.role]?.[lang]}</span>
                 </h3>
-                <dl>
-                  {c.items.map((i, n) => (
-                    <div key={n}>
-                      <dt>{title(i.docId)}</dt>
-                      <dd>{i.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                {c.reason !== "two_readings" && (
+                  <dl>
+                    {c.items.map((i, n) => (
+                      <div key={n}>
+                        <dt>{title(i.docId)}</dt>
+                        <dd>{i.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
                 <p>
                   {L(REASON[c.reason][0], REASON[c.reason][1])}
                   {c.reason !== "two_readings" && (
@@ -133,22 +135,24 @@ export function Review() {
                         className="btn"
                         onClick={() => chooseReading(c, n)}
                       >
-                        {L(`It says ${i.value}`, `“${i.value}” என்று உள்ளது`)}
+                        {i.value}
                       </button>
                     ))}
                   </div>
                 )}
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={ok}
-                    onChange={(e) => resolve(c.id, e.target.checked)}
-                  />
-                  {L(
-                    "Checked with the originals, this is fine",
-                    "அசலுடன் பார்த்தேன், சரிதான்",
-                  )}
-                </label>
+                {(c.reason !== "two_readings" || ok) && (
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={ok}
+                      onChange={(e) => resolve(c.id, e.target.checked)}
+                    />
+                    {L(
+                      "Checked with the originals, this is fine",
+                      "அசலுடன் பார்த்தேன், சரிதான்",
+                    )}
+                  </label>
+                )}
               </li>
             );
           })}

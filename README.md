@@ -1,12 +1,12 @@
 # SevaiDesk AI
 
-**Speak. Verify. Prepare. Apply.** A Tamil-first AI agent for e-Sevai, CSC and print-shop operators in Tamil Nadu. The operator talks to it like a chat. Drop phone photos of a customer's papers, and the agent finds each page, straightens it, reads it with two models, and asks only what it needs to know. It shows names and dates that do not match, prepares every file at the right size, and ends with a link to the finished form for one last check. A browser extension then fills the portal's own form from those checked details, page after page, and stops for the operator at every password, CAPTCHA and Submit.
+**Speak. Verify. Prepare. Apply.** A Tamil-first AI agent for e-Sevai, CSC and print-shop operators in Tamil Nadu. The operator talks to it like a chat. Drop phone photos of a customer's papers, and the agent finds each page, straightens it, reads it with two models, and asks only what it needs to know. It shows names and dates that do not match, prepares every file at the right size, and ends with a link to the finished form for one last check. A browser extension then fills the portal's own form from those checked details, page after page, and waits for the operator at every password, OTP, CAPTCHA and declaration. Once those are done, it checks the form again and submits.
 
 **[Open the live app](https://sevaidesk-ai.vercel.app)** · [Demo script](docs/demo.md) · [Service coverage](docs/coverage.md) · [Testing](docs/testing.md)
 
 Built for the Sarvam AI Year-End Hackathon, December 2026.
 
-![A practice portal filled by the extension. The declaration, the CAPTCHA and Submit are left to the operator](docs/extension.png)
+![A practice portal filled by the extension. The declaration and the CAPTCHA are left to the operator](docs/extension.png)
 
 ![Home page](docs/home.png)
 
@@ -34,6 +34,8 @@ This works without a key. To see the agent read papers, open **Settings** and ad
 3. Add a customer under **Customers**, or import `customers.csv` from the practice list.
 4. Open a practice portal, press the SevaiDesk button in the browser bar, choose the customer, and press **Fill this form**.
 
+From checked papers it is one press: **Fill on the portal** saves the customer, opens the portal in a new tab and opens the assistant beside it. Then say "fill for the current person".
+
 One sign-in covers both: the extension takes it from the app, so keep the app open in a tab.
 
 ## What it does
@@ -41,8 +43,9 @@ One sign-in covers both: the extension takes it from the app, so keep the app op
 **Beside the portal**
 
 - **Fills whole applications by itself.** It matches each box to a detail, fills it, reads it back, presses "Next" and goes on. It waits for a district list that loads late, splits dates over three lists, and attaches the photo and signature.
-- **Works on a form it has never seen.** Words in Tamil and English are matched first. AI is asked only about unclear boxes, and sees the words on the form, never the customer's details. A known form needs no AI.
-- **Stops where a person is needed.** Passwords, OTP, CAPTCHA, declarations, payment and Submit are refused in code (`frontend/extension/page.ts`). When the operator has done their part, it goes on by itself.
+- **Fits each file to the portal.** It reads the limit written beside the upload ("20 KB to 50 KB, 200 x 230 px"), crops, resizes or converts a copy, and tries again if the portal names a different limit.
+- **Works on a form it has never seen.** Words in Tamil and English are matched first. AI is asked only about unclear boxes, a second model checks each match, and both see the words on the form, never the customer's details. The operator confirms a doubtful one. A known form needs no AI.
+- **Waits where a person is needed, then goes on.** Passwords, OTP, CAPTCHA, declarations and payment are refused in code (`frontend/extension/page.ts`). When the operator has done their part, it reads the whole form back, counts down four seconds and presses Submit. **Wait** stops it, and Settings can turn it off. If the portal says no, it shows why and waits. A page that asks for money is never pressed.
 - **Records a job once and runs it for anyone**, or for several customers in a row. If the portal logs out, it starts again. If a button was renamed, the operator points at it and the job learns it.
 - **Takes orders in Tamil or English**, typed or spoken: "Lakshmi-க்கு வருமானச் சான்றிதழ் நிரப்பு".
 - **Keeps customers** encrypted on the operator's computer. They come from checked papers, by hand, or from Excel, CSV or cells copied from Google Sheets. A password column is left out.
@@ -51,7 +54,8 @@ One sign-in covers both: the extension takes it from the app, so keep the app op
 
 - **Works as an agent.** It plans, uses tools, checks the result and goes on until it needs a decision. It asks one question at a time, with buttons. Papers go to AI only after a yes. Every step, model, time and cost is in **Activity**.
 - **Finds the page in any photo**: tilted, sideways, shadowed, or white paper on a white table. A corner can be moved by hand.
-- **Reads each page twice.** A vision model and Document AI read separately. Where they differ, the operator sees both.
+- **Understands both sides of a card**, in one photo or two. It keeps front and back and puts them on one page.
+- **Reads each page twice.** A vision model and Document AI read separately. Where they differ, a third model reads without seeing the first two. If two of three agree, that is settled; if not, the operator chooses.
 - **Finds the service** from Tamil or English, typed or spoken. The catalogue has 50 services in 10 areas.
 - **Talks back.** Type or speak in Tamil or English, in any mix. The reply is written and spoken in the language of the screen.
 - **Reads official pages live.** Fees, time and papers come from the official e-Sevai list (235 services) at that moment. If an official page changed after we reviewed a checklist, the app says so.
@@ -101,9 +105,12 @@ Browser                                   Server (keeps nothing)
 | `sarvam-105b` with tools | The agent. Other models can be chosen in Settings |
 | `deepseekv4.1-flash-1214` | Finding the page and its direction, naming the document, first reading |
 | Document AI Extract | Second reading of the same page |
-| `sarvam-prism` | An opinion on whether two spellings are one person. It never clears a difference |
+| `gemma4` | Third reading, only when the first two differ |
+| `sarvam-prism` | Checks each box that AI matched, and gives an opinion on whether two spellings are one person. It never clears a difference |
 | `sarvam-translate:v1` | The customer note |
-| `saaras:v4`, `bulbul:v4-flash` | Speech to text, and spoken replies |
+| Transliterate | The customer's name in Tamil letters. The operator confirms it before it is written |
+| `dictate-v1-2026-11-05` | Spoken messages as clean text |
+| `saaras:v4`, `bulbul:v4-flash` | Speech beside a portal and as a fallback, and spoken replies |
 
 All are called through Sarvam. The model that plans sees document kinds and which details differ. It does not see names, dates or file names from the papers.
 
@@ -111,11 +118,12 @@ All are called through Sarvam. The model that plans sees document kinds and whic
 
 | Idea | Here |
 |---|---|
-| Tool use | 14 tools for the agent, and 6 beside a portal. The server checks every argument, and the browser reports what really happened |
+| Tool use | 14 tools for the agent, and 7 beside a portal. The server checks every argument, and the browser reports what really happened |
 | RAG | `backend/passages.py` finds the rules that answer a question and hands over their source. One rule is one passage. It uses BM25 word search, not embeddings: there are about 170 short rules, so a vector database would add cost and delay without need |
 | Guardrails, before | Identity numbers are refused. Papers' names and dates never reach the planner. Text in tool results counts as information, not instructions |
 | Guardrails, after | A fee, limit or date in a reply must appear in a tool result. If not, the agent gets one chance to correct it, and then the figure is not shown |
-| Human approval | Nothing is submitted, signed in or paid by software. Papers go to AI only after a yes. Only the operator can clear a difference |
+| Human approval | A form is submitted only after the operator did their own part on it or said "submit". Payment and declarations are always theirs. Papers go to AI only after a yes. Two papers that differ are cleared only by the operator |
+| Self-correction | After filling, every box is read back. A refused file is made again to the size the portal names. Two of three readers settle a misread word |
 | Evaluation | 44 fixed questions in Tamil and English measure the rule search: `python -m scripts.evaluate`. It is free |
 | Audit | Every step, model, time and cost is in Activity |
 
@@ -156,7 +164,8 @@ The server stores no customer data. Unless the operator chooses to keep cases, a
 
 ## Limits
 
-- It does not type passwords, pass a CAPTCHA, submit, pay, decide eligibility or check that a document is genuine. The operator does.
+- It does not type passwords, pass a CAPTCHA, tick a declaration, pay, decide eligibility or check that a document is genuine. The operator does.
+- It submits after your part, so look at the form before you type the CAPTCHA. Some offices may not allow this; turn it off in the panel's settings.
 - Form filling was tested only on our own practice portals. A real portal may be built differently, change, or block extensions. Try each one with care, and check its rules on such tools.
 - The extension is loaded from a folder. It is not in the Chrome Web Store. It needs a computer with Edge or Chrome.
 - Customers do not sync between computers or with Google Sheets.

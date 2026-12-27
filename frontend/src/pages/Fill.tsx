@@ -2,24 +2,11 @@ import { CircleCheck, Download, ExternalLink } from "lucide-react";
 import { Info } from "../components/Info";
 import { Link } from "../components/Link";
 import { Page } from "../components/Page";
+import { PRACTICE } from "../lib/portals";
 import { useWorkspace } from "../lib/workspace";
 
 const PORTALS = [
-  {
-    to: "/practice/certificate.html",
-    en: "Income certificate, one long page",
-    ta: "வருமானச் சான்றிதழ், ஒரே பக்கம்",
-  },
-  {
-    to: "/practice/scholarship.html",
-    en: "Scholarship, three pages",
-    ta: "கல்வி உதவித்தொகை, மூன்று பக்கங்கள்",
-  },
-  {
-    to: "/practice/licence.html",
-    en: "Shop licence, with sign-in and CAPTCHA",
-    ta: "கடை உரிமம், உள்நுழைவு மற்றும் CAPTCHA",
-  },
+  ...PRACTICE,
   {
     to: "/practice/customers.csv",
     en: "Three invented customers, to import",
@@ -45,8 +32,8 @@ export function Fill() {
     <Page
       title={L("Fill forms", "படிவம் நிரப்பு")}
       info={L(
-        "The extension opens beside a portal and fills its form from a customer's details. Passwords, OTP, CAPTCHA and Submit stay with you.",
-        "நீட்டிப்பு போர்டலின் அருகில் திறந்து, வாடிக்கையாளர் விவரங்களால் படிவத்தை நிரப்பும். கடவுச்சொல், OTP, CAPTCHA, சமர்ப்பித்தல் உங்களுடையவை.",
+        "The extension opens beside a portal and fills its form from a customer's details. It submits only after you typed the CAPTCHA or OTP and ticked the declaration. Passwords and payment stay with you.",
+        "நீட்டிப்பு போர்டலின் அருகில் திறந்து, வாடிக்கையாளர் விவரங்களால் படிவத்தை நிரப்பும். நீங்கள் CAPTCHA அல்லது OTP எழுதி, உறுதிமொழியை டிக் செய்த பிறகே சமர்ப்பிக்கும். கடவுச்சொல்லும் கட்டணமும் உங்களுடையவை.",
       )}
     >
       {extension ? (

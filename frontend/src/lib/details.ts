@@ -13,6 +13,8 @@ export interface Customer {
   at: number;
   fields: Record<string, string>;
   files: CustomerFile[];
+  /** Details AI worked out. The operator confirms each one before it goes into a form. */
+  guessed?: string[];
 }
 
 interface Detail {

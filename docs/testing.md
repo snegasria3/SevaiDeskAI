@@ -4,9 +4,9 @@ Last full run: 27 December 2026, Windows 11.
 
 | Check | Result |
 |---|---|
-| Backend tests | 106 passed |
-| Unit tests | 75 passed |
-| Browser tests, 1440×900 and 390×844 | 56 passed, 9 of them with the real extension in Edge |
+| Backend tests | 116 passed |
+| Unit tests | 89 passed |
+| Browser tests, 1440×900 and 390×844 | 61 passed, 13 of them with the real extension in Edge |
 | Rule search, 44 fixed questions | 43 correct |
 | Type checks and lint | No errors |
 
@@ -29,12 +29,17 @@ The built extension runs in Microsoft Edge against the practice portals. In thes
 - A missing detail, typed once and kept for the customer
 - A shop licence job, recorded once and run for someone else
 - A renamed button, and a portal that logs the operator out
-- Passwords, CAPTCHA and Submit refused when the page script is asked directly
+- Passwords and CAPTCHA refused when the page script is asked directly, and Submit while one of them is empty
+- A wrong CAPTCHA: the portal's words are shown, and the right one is submitted without a press
+- A page that asks for money, where nothing is pressed even when told to
+- A photo made to fit "10 KB to 50 KB, 300 x 400 px", and a signature made again after the portal refused it
+- From checked papers to the open portal in one press
+- A Tamil name spelled by AI, written only after the operator confirms it
 - What is sent to AI and what is stored on disk, searched for the customer's details
 
-They found five faults, now fixed: "Confirm" was read as "firm"; after a submit, opening the form again would have gone on with the last customer; an edit during filling stopped it halfway; a job typed into a login page just before it reloaded; and an open app page lost its connection when the extension was reloaded.
+They found six faults, now fixed: a slow fill could undo a choice the operator made meanwhile; "Confirm" was read as "firm"; after a submit, opening the form again would have gone on with the last customer; an edit during filling stopped it halfway; a job typed into a login page just before it reloaded; and an open app page lost its connection when the extension was reloaded.
 
-AI answers in these tests are invented. **How well the real model matches boxes has not been measured**, because the Sarvam key on the test computer is refused.
+AI answers in these tests are invented. The real models were asked once, on 27 December: `sarvam-105b` matched two unclear labels and left out the third, which had no match. `sarvam-prism` then judged 14 pairs of a box and a detail. All seven above 0.8 were right. The wrong ones, such as "Bank: Branch name" with "Village", got 0.05 to 0.66. So 0.8 is the line above which a box is filled without asking. This is a small sample.
 
 ## Sign-in
 
@@ -68,9 +73,13 @@ The photos were: a tilted page on wood, a white page on a white table, a sideway
 | Shadowed page, Tamil page on cloth, ID card, message in Tamil | 37 s | ₹3.49 | 2 placed, the card left for the operator, 3 differences found |
 | "Give the package, and a note in Hindi" | 5 s | ₹0.61 | Package waiting for approval, Hindi note shown |
 
-These runs were made before the chat-only screen. After that change, one more live run read all 5 papers, then stopped at the test spending limit before the final reply. The app said so, and went on asking its questions without AI. The final reply with the new screen has not been checked live yet.
+These runs were made before the chat-only screen. After that change, one more live run read all 5 papers, then stopped at the test spending limit before the final reply. The app said so, and went on asking its questions without AI. The run below did finish.
 
 The runs found three problems, now fixed: the reply did not mention the difference, so the app now asks about it itself; the reply used internal file ids; and a long run pushed the message box off the screen.
+
+**Final run, 27 December, with the new screens.** The sample case took 24 s: all 5 papers placed, the wrong date found, the reply spoken. An earlier run that evening failed. A longer reading prompt had made the model call the PAN sample "other", every time. The prompt was corrected, and ten readings of the five samples were then right. An invented card photographed with front and back was found as two papers and read completely. This evening's checks cost about ₹19 by our own estimate.
+
+Transliterate wrote "Senthil Kumaran" as "செந்தில்குமார்", which is a different name. That is why the operator confirms every Tamil spelling.
 
 ## Live Sarvam check
 
@@ -85,6 +94,8 @@ Live runs found three problems that the fake service could not show. All are fix
 After fixes 2 and 3, chat was checked live again, but speech and Document AI were not, because their code did not change.
 
 **Spoken replies, 27 December.** English words on the Tamil screen were answered in spoken Tamil with the fee from the official list. Tamil words on the English screen were answered in spoken English. Saaras, with automatic language detection, understood both recordings. This added about ₹2.
+
+**A first-time user, 27 December.** She spoke Tamil on a phone. `saaras:v4`, with automatic language detection, wrote it in Telugu letters. The agent still understood and answered. Now, when the text comes back in another script, the recording is heard again as Tamil. This is tested with invented answers, not yet with her voice.
 
 ## Official pages
 

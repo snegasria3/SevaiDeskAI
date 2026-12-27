@@ -18,6 +18,9 @@ export interface Page {
   boxes: Seen<Box>[];
   buttons: Seen<Button>[];
   problems: string[];
+  payment: boolean;
+  touches: number;
+  idle: number;
 }
 export type Fill = Omit<FillItem, "id"> & { id: Id };
 export type Filled = Omit<FillResult, "id"> & { id: Id };
@@ -83,6 +86,9 @@ export async function scan(tab: number): Promise<Page> {
     boxes: frames.flatMap((f) => own(f.result.boxes, f.frameId)),
     buttons: frames.flatMap((f) => own(f.result.buttons, f.frameId)),
     problems: frames.flatMap((f) => f.result.problems),
+    payment: frames.some((f) => f.result.payment),
+    touches: frames.reduce((n, f) => n + f.result.touches, 0),
+    idle: Math.min(...frames.map((f) => f.result.idle), 1e9),
   };
 }
 
@@ -119,9 +125,12 @@ export async function check(tab: number, items: Fill[]): Promise<Filled[]> {
   return out;
 }
 
-export async function press(tab: number, id: Id) {
+/** `submit` says that the operator did their part. The page script checks it again. */
+export async function press(tab: number, id: Id, submit = false) {
   const [frame, n] = split(id);
-  return (await call(tab, "press", { id: n }, frame))[0]?.result ?? "missing";
+  return (
+    (await call(tab, "press", { id: n, submit }, frame))[0]?.result ?? "missing"
+  );
 }
 export async function find(tab: number, mark: Mark, button: boolean) {
   const [first] = await call(tab, "find", { mark, button });

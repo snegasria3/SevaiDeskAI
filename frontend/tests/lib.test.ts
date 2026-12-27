@@ -6,8 +6,10 @@ import {
   compareNames,
   fieldsFromText,
   findConflicts,
+  settle,
 } from "../src/lib/compare";
-import { bestCorners } from "../src/lib/enhance";
+import { readLimits } from "../src/lib/fileLimits";
+import { bestPapers } from "../src/lib/enhance";
 import { padJpeg, setJpegDpi, sniff } from "../src/lib/image";
 import { sheetLayout } from "../src/lib/pdf";
 import type { Doc } from "../src/lib/types";
@@ -162,10 +164,29 @@ describe("page corners", () => {
     { x: o, y: 1 - o },
   ];
   it("uses the exact local edges only when both agree", () => {
-    expect(bestCorners(square(0.1), square(0.11))).toEqual(square(0.11));
-    expect(bestCorners(square(0.1), square(0.3))).toEqual(square(0.1));
-    expect(bestCorners(square(0.1), null)).toEqual(square(0.1));
-    expect(bestCorners(null, square(0.1))).toBeNull();
+    const best = (ai: number[], local: number[]) =>
+      bestPapers(ai.map(square), local.map(square));
+    expect(best([0.1], [0.11])).toEqual([square(0.11)]);
+    expect(best([0.1], [0.3])).toEqual([square(0.1)]);
+    expect(best([0.1], [])).toEqual([square(0.1)]);
+    expect(best([], [0.1])).toEqual([]);
+  });
+  const half = (top: number) => [
+    { x: 0.1, y: top },
+    { x: 0.9, y: top },
+    { x: 0.9, y: top + 0.35 },
+    { x: 0.1, y: top + 0.35 },
+  ];
+  it("keeps both sides of a card when the model saw only one", () => {
+    const local = [half(0.1), half(0.55)];
+    expect(bestPapers([half(0.1)], local)).toEqual(local);
+    expect(bestPapers([], local)).toEqual(local);
+  });
+  it("cuts around two cards on pale paper without losing what is between", () => {
+    const [one, ...rest] = bestPapers([half(0.1), half(0.55)], []);
+    expect(rest).toEqual([]);
+    expect(one[0].y).toBeCloseTo(0.085);
+    expect(one[2].y).toBeCloseTo(0.915);
   });
 });
 
@@ -227,5 +248,59 @@ describe("agent stream", () => {
     await expect(api.agent({}, () => 0)).rejects.toThrow(ApiError);
     reply(['{"type":"model"}\n']);
     await expect(api.agent({}, () => 0)).rejects.toThrow(ApiError);
+  });
+});
+
+describe("limits that a portal writes beside a file box", () => {
+  it.each([
+    ["Under 50 KB", "", { max: 50_000, min: null }],
+    [
+      "JPG, 20 KB to 50 KB, 200 x 230 px",
+      "",
+      { min: 20_480, max: 50_000, width: 200, height: 230, types: ["jpg"] },
+    ],
+    [
+      "Size: 4-30KB. Width 140 px, height 60 px",
+      "image/jpeg",
+      { min: 4096, max: 30_000, width: 140, height: 60, types: ["jpg"] },
+    ],
+    ["Maximum 1 MB, PDF only", "", { max: 1_000_000, types: ["pdf"] }],
+    ["Minimum 10 KB, maximum 200 KB", "", { min: 10_240, max: 200_000 }],
+    ["3.5 cm x 4.5 cm", "", { width: null, ratio: 3.5 / 4.5 }],
+    ["அதிகபட்சம் 50 கேபி", "", { max: 50_000 }],
+    [
+      "Upload your photo",
+      "",
+      { min: null, max: null, width: null, ratio: null, types: [] },
+    ],
+  ])("%s", (words, accept, wanted) => {
+    expect(readLimits(words, accept)).toMatchObject(wanted);
+  });
+});
+
+describe("a third reading", () => {
+  const page = (third?: string) =>
+    ({
+      id: 1,
+      role: "applicant",
+      kind: "aadhaar",
+      fieldSource: "sarvam",
+      fields: { name: "Lakshni Maragan" },
+      readings: {
+        eye: { name: "Lakshmi Murugan" },
+        reader: { name: "Lakshni Maragan" },
+        ...(third ? { third: { name: third } } : {}),
+      },
+    }) as unknown as Doc;
+  it("settles which of two readings is right", () => {
+    expect(findConflicts([page()]).length).toBe(1);
+    const right = settle(page(), { name: "Lakshmi Murugan" });
+    expect(right.fields?.name).toBe("Lakshmi Murugan");
+    expect(findConflicts([{ ...page(), ...right }])).toEqual([]);
+  });
+  it("leaves the choice to the operator when it agrees with neither", () => {
+    const other = settle(page(), { name: "Someone Else" });
+    expect(other.fields?.name).toBe("Lakshni Maragan");
+    expect(findConflicts([{ ...page(), ...other }]).length).toBe(1);
   });
 });

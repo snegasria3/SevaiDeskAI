@@ -13,11 +13,15 @@ import { detailName, plain } from "../src/lib/details";
 import { ERROR } from "../src/lib/words";
 import { addStep, runJob } from "./jobs";
 import {
-  look,
-  rememberForm,
+  afterYou,
   fillRows,
+  goButton,
+  look,
   needs,
+  rememberForm,
+  stillThere,
   workForm,
+  type Control,
   type Result,
 } from "./work";
 import { rowValue, type Row } from "./matching";
@@ -51,6 +55,18 @@ export interface Run {
   rows: Row[];
 }
 
+/** The operator's part of a page, while the autopilot waits. */
+export interface Turn {
+  /** The boxes that are still empty. */
+  open: string[];
+  /** Seconds until it goes on, 0 while it does, or null. */
+  count: number | null;
+  /** Why the portal did not accept the last try. */
+  problems: string[];
+}
+const NO_TURN: Turn = { open: [], count: null, problems: [] };
+const ASKS_TO_SUBMIT = /submit|சமர்ப்பி|சமர்பி|சப்மிட்/i;
+
 /** A test may name the tab to work on, because its panel is a tab of its own. */
 const FIXED = Number(new URLSearchParams(location.search).get("tab")) || null;
 async function currentTab(): Promise<chrome.tabs.Tab | null> {
@@ -81,6 +97,7 @@ export function useDesk() {
   const [heard, setHeard] = useState("");
   const [asking, setAsking] = useState(false);
   const [run, setRun] = useState<Run | null>(null);
+  const [turn, setTurn] = useState<Turn>(NO_TURN);
   const [recording, setRecording] = useState<{ steps: Step[] } | null>(null);
 
   const lang = link?.lang ?? "ta";
@@ -90,8 +107,8 @@ export function useDesk() {
   );
   const person = people[chosen] ?? null;
   const ai = link?.ai === "live";
-  const now = useRef({ person, prefs, ai, jobs, rows, people, page });
-  now.current = { person, prefs, ai, jobs, rows, people, page };
+  const now = useRef({ person, prefs, ai, jobs, rows, people, page, result });
+  now.current = { person, prefs, ai, jobs, rows, people, page, result };
   const stopper = useRef<AbortController | null>(null);
   const lastUse = useRef(Date.now());
 
@@ -170,26 +187,39 @@ export function useDesk() {
   }, []);
 
   /** Shows what the open page asks for, without touching it. */
-  const peek = useCallback(async () => {
-    if (stopper.current) return;
-    const tab = await openTab();
-    if (stopper.current) return;
-    setResult(null);
-    if (!tab) {
-      setPage(null);
-      setRows([]);
-      return;
-    }
-    const seen = await look(
-      tab,
-      now.current.person,
-      false,
-      new AbortController().signal,
-    ).catch(() => null);
-    if (stopper.current) return;
-    setPage(seen?.page ?? null);
-    setRows(seen?.rows ?? []);
-  }, [openTab]);
+  const peek = useCallback(
+    async (again = false) => {
+      if (stopper.current) return;
+      const tab = await openTab();
+      if (stopper.current) return;
+      if (!tab) {
+        setResult(null);
+        setPage(null);
+        setRows([]);
+        return;
+      }
+      const seen = await look(
+        tab,
+        now.current.person,
+        false,
+        new AbortController().signal,
+      ).catch(() => null);
+      if (stopper.current) return;
+      // The page only finished loading. What was said about it still holds.
+      const { result: last } = now.current;
+      if (
+        !again &&
+        seen &&
+        last?.stop === "done" &&
+        portal.shape(seen.page) === portal.shape(last.page)
+      )
+        return;
+      setResult(null);
+      setPage(seen?.page ?? null);
+      setRows(seen?.rows ?? []);
+    },
+    [openTab],
+  );
   useEffect(() => void peek(), [peek, chosen]);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -232,6 +262,38 @@ export function useDesk() {
     stopper.current = null;
     setBusy(null);
   }, []);
+
+  const control = useRef<Control>({ now: false, hold: false });
+  /** Tells whoever asked to submit how it went. */
+  const outcome = useRef<((how: string) => void) | null>(null);
+  const settle = useCallback((how: string) => {
+    outcome.current?.(how);
+    outcome.current = null;
+  }, []);
+  /** What a form and a job share while the operator does their part. */
+  const waiting = useCallback(
+    (alive: () => boolean) => {
+      const put = (part: Partial<Turn>) =>
+        alive() && setTurn((t) => ({ ...t, ...part }));
+      control.current.now = control.current.hold = false;
+      setTurn(NO_TURN);
+      let shown = "";
+      return {
+        control: control.current,
+        open(ids: string[]) {
+          if (ids.join() !== shown) put({ open: ids });
+          shown = ids.join();
+        },
+        count: (count: number | null) =>
+          put(count === null ? { count } : { count, problems: [] }),
+        problem(words: string[]) {
+          put({ problems: words.length ? words : ["–"] });
+          settle("stuck");
+        },
+      };
+    },
+    [settle],
+  );
 
   /** Pages already worked on for this customer. Seeing one again means a new application. */
   const visited = useRef(new Set<string>());
@@ -277,6 +339,7 @@ export function useDesk() {
           void note(out.page.title, who.fields.name ?? "", true);
         finish(mine);
         if (["yours", "submit"].includes(out.stop)) goOn.current(out, tab);
+        settle(out.stop);
         return out;
       } catch {
         if (stopper.current === mine)
@@ -289,27 +352,94 @@ export function useDesk() {
         return null;
       }
     },
-    [begin, finish, note, openTab, say],
+    [begin, finish, note, openTab, say, settle],
   );
   goOn.current = (out, tab) => {
     const who = now.current.person;
     const mine = begin();
+    const alive = () => stopper.current === mine;
     setBusy("waiting");
-    void portal
-      .moved(tab, portal.shape(out.page), 20 * 60_000, mine.signal)
-      .then((after) => {
-        if (stopper.current !== mine) return;
-        finish(mine);
-        if (!after || !who) return;
-        // The operator opened the form again, which is usually for the next customer.
-        if (visited.current.has(portal.shape(after))) return void peek();
-        if (after.boxes.some((b) => !b.yours)) return void fillAll(who, true);
+    const hooks = waiting(alive);
+    hooks.open(
+      out.rows
+        .filter((r) => r.state === "yours" && r.box.empty)
+        .map((r) => r.box.id),
+    );
+    void (async () => {
+      const start = await portal.scan(tab).catch(() => out.page);
+      visited.current.add(portal.shape(start));
+      const after = await afterYou(tab, start, now.current.prefs, {
+        ...hooks,
+        signal: mine.signal,
+        async verify() {
+          const next = await stillThere(tab, now.current.rows, who);
+          if (alive()) setRows(next);
+          return next.every((r) => r.state !== "changed");
+        },
+      });
+      if (!alive()) return settle("stopped");
+      finish(mine);
+      setTurn(NO_TURN);
+      if (after === "changed") {
+        setResult({ ...out, stop: "details" });
+        say(
+          "Something in the form is different now. Check it before I submit.",
+          "படிவத்தில் ஏதோ மாறியுள்ளது. சமர்ப்பிக்கும் முன் சரிபார்க்கவும்.",
+          "bad",
+        );
+        return settle("differences");
+      }
+      if (!after || !who) return settle("stuck");
+      // The operator opened the form again, which is usually for the next customer.
+      if (visited.current.has(portal.shape(after))) {
+        settle("done");
+        return void peek();
+      }
+      const show = (stop: Result["stop"]) => {
+        const next: Result = { ...out, page: after, rows: [], stop };
         setPage(after);
         setRows([]);
-        setResult({ ...out, page: after, rows: [], stop: "done" });
-        void note(out.page.title, who.fields.name ?? "", true);
-      });
+        setResult(next);
+        settle(stop);
+        return next;
+      };
+      if (after.payment) return void show("payment");
+      if (after.boxes.length) return void fillAll(who, true);
+      if (start.boxes.some((b) => b.yours === "password"))
+        return goOn.current(show("home"), tab);
+      show("done");
+      void note(out.page.title, who.fields.name ?? "", true);
+    })();
   };
+
+  /** Submits now, on the operator's word. The page still refuses while a box is open. */
+  const submitNow = useCallback(async (): Promise<string> => {
+    const { page: here, person: who, rows: list } = now.current;
+    const tab = here?.tab;
+    if (!tab || !who) return "no_page";
+    const fresh = await portal.scan(tab).catch(() => null);
+    if (!fresh) return "no_page";
+    if (fresh.payment) return "payment";
+    const open = fresh.boxes.some((b) => b.yours && b.empty);
+    if (!open && !goButton(fresh)) return "no_button";
+    if (!stopper.current) {
+      const out: Result = {
+        stop: open ? "yours" : "submit",
+        page: fresh,
+        rows: list,
+        pages: 1,
+        filled: 0,
+      };
+      setResult(out);
+      goOn.current(out, tab);
+    }
+    if (open) return "yours";
+    return new Promise((done) => {
+      outcome.current = done;
+      control.current.now = true;
+      setTimeout(() => settle("stuck"), 60_000);
+    });
+  }, [settle]);
 
   /** Fills some rows again after the operator corrected them. */
   const fillSome = useCallback(
@@ -318,25 +448,61 @@ export function useDesk() {
       if (!here) return;
       stopper.current?.abort();
       stopper.current = null;
-      const filled = await fillRows(
-        here.tab,
-        next,
-        who,
-        now.current.prefs,
-        (r) => ids.includes(r.box.id),
+      const done = await fillRows(here.tab, next, who, now.current.prefs, (r) =>
+        ids.includes(r.box.id),
       ).catch(() => next);
+      // The operator may have corrected another box meanwhile. Only these ones are new.
+      const filled = now.current.rows.map((r) =>
+        ids.includes(r.box.id)
+          ? (done.find((x) => x.box.id === r.box.id) ?? r)
+          : r,
+      );
+      now.current.rows = filled;
       setRows(filled);
       setBusy(null);
-      setResult((r) => r && { ...r, rows: filled });
       await rememberForm(here, filled);
+      const { result: last } = now.current;
+      if (!last) return;
+      const stop = needs(filled).length
+        ? "details"
+        : here.payment
+          ? "payment"
+          : filled.some((r) => r.state === "yours")
+            ? "yours"
+            : goButton(here)?.role === "next"
+              ? "next"
+              : "submit";
+      const out: Result = { ...last, page: here, rows: filled, stop };
+      setResult(out);
+      // Everything is in now, so the autopilot takes over again.
+      if (stop !== "details" && stop !== "payment") goOn.current(out, here.tab);
     },
     [],
   );
   const setRow = useCallback(
     async (id: string, part: Partial<Row>) => {
+      const old = now.current.rows.find((r) => r.box.id === id);
+      const known = now.current.person;
+      // Confirmed once, it counts as a normal detail of the customer.
+      if (old?.unsure && old.key && known?.guessed?.includes(old.key)) {
+        const { key } = old;
+        const next = {
+          ...known,
+          guessed: known.guessed.filter((k) => k !== key),
+        };
+        setPeople((all) => ({ ...all, [next.id]: next }));
+        now.current.person = next;
+        await changePerson(next);
+      }
       const next = now.current.rows.map((r): Row => {
         if (r.box.id !== id) return r;
-        const row: Row = { ...r, how: "you", state: "waiting", ...part };
+        const row: Row = {
+          ...r,
+          unsure: false,
+          how: "you",
+          state: "waiting",
+          ...part,
+        };
         // Known at once, so what is typed next is kept for the customer.
         if (!rowValue(row, now.current.person))
           row.state = row.key ? "missing" : "unknown";
@@ -353,7 +519,11 @@ export function useDesk() {
     async (key: string, value: string) => {
       const who = now.current.person;
       if (!who || !value.trim()) return;
-      const next = { ...who, fields: { ...who.fields, [key]: value.trim() } };
+      const next = {
+        ...who,
+        fields: { ...who.fields, [key]: value.trim() },
+        guessed: who.guessed?.filter((k) => k !== key),
+      };
       setPeople((all) => ({ ...all, [who.id]: next }));
       now.current.person = next;
       await changePerson(next);
@@ -520,6 +690,7 @@ export function useDesk() {
             signal: mine.signal,
             at(index, kind, list) {
               step = index;
+              if (kind !== "yours") setTurn(NO_TURN);
               place({ index, note: kind, rows: list ?? [] });
               setBusy(kind === "yours" ? "waiting" : "filling");
             },
@@ -542,6 +713,7 @@ export function useDesk() {
               return mark;
             },
             check: () => ask("check"),
+            wait: waiting(() => stopper.current === mine),
             learned(next) {
               current = next;
               void saveJobs(
@@ -574,11 +746,18 @@ export function useDesk() {
             "போர்டலில் அடுத்த படி கிடைக்கவில்லை.",
             "bad",
           );
+        if (out === "check")
+          say(
+            "The portal shows something else in a box, so I stopped before submitting.",
+            "ஒரு கட்டத்தில் வேறு மதிப்பு உள்ளது. சமர்ப்பிக்கும் முன் நிறுத்தினேன்.",
+            "bad",
+          );
+        setTurn(NO_TURN);
         finish(mine);
       }
       return out;
     },
-    [begin, choose, finish, note, saveJobs, say],
+    [begin, choose, finish, note, saveJobs, say, waiting],
   );
   const pauseRun = useCallback(() => {
     paused.current = true;
@@ -595,6 +774,7 @@ export function useDesk() {
     stopper.current = null;
     setBusy(null);
     setRun(null);
+    setTurn(NO_TURN);
   }, []);
 
   /** Saved customers whose name sounds like the words. */
@@ -682,6 +862,10 @@ export function useDesk() {
               .slice(0, 10),
           };
         }
+        case "submit_form": {
+          const how = await submitNow();
+          return { did: a.type, ok: how === "done", result: how };
+        }
         case "run_job": {
           const job = now.current.jobs.find((j) => j.name === a.name);
           const who = now.current.person;
@@ -705,7 +889,7 @@ export function useDesk() {
           return null;
       }
     },
-    [addDetail, choose, fillAll, named, start],
+    [addDetail, choose, fillAll, named, start, submitNow],
   );
 
   /** One request in the operator's own words, worked on until a person is needed. */
@@ -721,6 +905,7 @@ export function useDesk() {
         );
       try {
         if (!now.current.ai) {
+          if (ASKS_TO_SUBMIT.test(text)) return void (await submitNow());
           // Without AI a name in the sentence is enough to start.
           const said = ` ${plain(text)} `;
           const job = now.current.jobs.find((j) =>
@@ -805,7 +990,7 @@ export function useDesk() {
         setAsking(false);
       }
     },
-    [choose, fillAll, lang, perform, say, start],
+    [choose, fillAll, lang, perform, say, start, submitNow],
   );
 
   /** Someone else is at the counter: nothing may go on for the last customer. */
@@ -846,6 +1031,10 @@ export function useDesk() {
     leave,
     words,
     setWords,
+    clearTalk: () => {
+      setWords(null);
+      setHeard("");
+    },
     heard,
     asking,
     ask,
@@ -859,6 +1048,9 @@ export function useDesk() {
     record,
     stopRecording,
     run,
+    turn,
+    submitNow,
+    hold: () => (control.current.hold = true),
     start,
     pauseRun,
     reply,

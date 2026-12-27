@@ -16,24 +16,29 @@ export type BoxType =
   | "radio"
   | "checkbox"
   | "file"
-  /** Passwords, OTP, CAPTCHA and declarations. */
+  /** Passwords, OTP, CAPTCHA, card details and declarations. */
   | "yours";
 export interface Box {
   id: number;
   mark: Mark;
   type: BoxType;
-  /** "captcha", "password", "otp" or "declaration", when the box is the operator's. */
-  yours: "captcha" | "password" | "otp" | "declaration" | null;
+  /** Why the box is the operator's own, or null. */
+  yours: "captcha" | "password" | "otp" | "declaration" | "payment" | null;
   options: string[];
   empty: boolean;
   required: boolean;
   accept: string;
+  /** Words beside a file box, which often hold its size limit. */
+  note: string;
 }
 export interface Button {
   id: number;
   mark: Mark;
-  /** Only "next" may be pressed without a recorded job. "yours" is never pressed. */
-  role: "next" | "yours" | "other";
+  /**
+   * "next" is pressed by the autopilot. "submit" also covers signing in and verifying; it is
+   * pressed only after the operator did their own part. "yours" is never pressed.
+   */
+  role: "next" | "submit" | "yours" | "other";
 }
 export interface PageScan {
   url: string;
@@ -42,6 +47,11 @@ export interface PageScan {
   buttons: Button[];
   /** Red messages the portal shows. */
   problems: string[];
+  /** The page asks for money. Nothing is pressed on it. */
+  payment: boolean;
+  /** How often the operator typed or clicked here, and the milliseconds since the last time. */
+  touches: number;
+  idle: number;
 }
 
 export interface FileData {
@@ -90,7 +100,7 @@ export interface PageCommands {
     wait: number;
   }): Promise<FillResult[]>;
   check(a: { items: FillItem[] }): FillResult[];
-  press(a: { id: number }): "pressed" | "yours" | "missing";
+  press(a: { id: number; submit?: boolean }): "pressed" | "yours" | "missing";
   find(a: { mark: Mark; button: boolean }): number | null;
   /** The box the operator clicked last. */
   focused(a: null): number | null;

@@ -1,0 +1,57 @@
+import { SquarePen } from "lucide-react";
+import { useState } from "react";
+import { practiceFor } from "../lib/portals";
+import { go } from "../lib/router";
+import type { Service } from "../lib/types";
+import { useWorkspace } from "../lib/workspace";
+
+/** Saves the customer, then opens the portal with the assistant beside it. */
+export function ToPortal({
+  service,
+  main,
+}: {
+  service: Service;
+  main?: boolean;
+}) {
+  const { L, openConflicts, extension, fillOnPortal } = useWorkspace();
+  const [nameless, setNameless] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const start = async (url: string) => {
+    // Without the extension the operator first sees how to add it.
+    setBusy(true);
+    const name = await fillOnPortal(extension ? url : null);
+    setBusy(false);
+    setNameless(!name);
+    if (name && !extension) go("/fill");
+  };
+  const stopped = busy || openConflicts.length > 0;
+  return (
+    <>
+      <button
+        className={"btn" + (main ? " main" : "")}
+        disabled={stopped}
+        onClick={() => void start(service.official_url)}
+      >
+        <SquarePen aria-hidden size={16} />
+        {L("Fill on the portal", "போர்டலில் நிரப்பு")}
+      </button>
+      {extension && (
+        <button
+          className="btn quiet"
+          disabled={stopped}
+          onClick={() => void start(practiceFor(service))}
+        >
+          {L("Practise first", "முதலில் பயிற்சி")}
+        </button>
+      )}
+      {nameless && (
+        <p className="error" role="alert">
+          {L(
+            "Type the applicant's name under Check first.",
+            "முதலில் சரிபார்ப்பில் விண்ணப்பதாரர் பெயரை எழுதவும்.",
+          )}
+        </p>
+      )}
+    </>
+  );
+}

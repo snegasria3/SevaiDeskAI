@@ -1,9 +1,12 @@
 import {
+  ArrowLeft,
   Check,
+  ChevronsUpDown,
   CircleAlert,
   CircleCheck,
   CircleStop,
   ExternalLink,
+  ListVideo,
   LoaderCircle,
   Mic,
   Pause,
@@ -13,15 +16,16 @@ import {
   SquarePen,
   X,
 } from "lucide-react";
-import { useState } from "react";
-import { InfoBox } from "../src/components/InfoBox";
+import { useEffect, useRef, useState } from "react";
 import { matchesText } from "../src/lib/customers";
-import { detailName, isHidden, masked } from "../src/lib/details";
+import { masked } from "../src/lib/details";
 import { useMic } from "../src/lib/useMic";
 import { ERROR } from "../src/lib/words";
-import { FormRows } from "./FormRows";
+import { rowValue } from "./matching";
+import { AllBoxes, NeedsYou } from "./FormRows";
 import { Jobs } from "./JobsTab";
 import { Preferences } from "./Preferences";
+import { YourTurn } from "./Turn";
 import { useDesk, type Desk } from "./useDesk";
 
 export function Panel() {
@@ -49,53 +53,85 @@ export function Panel() {
   return (
     <div className="desk">
       <header>
-        <Customer d={d} locked={working} />
-        <nav aria-label={L("Parts", "பகுதிகள்")}>
-          {(
-            [
-              ["fill", L("Fill", "நிரப்பு")],
-              ["jobs", L("Jobs", "பணிகள்")],
-            ] as const
-          ).map(([id, name]) => (
+        {tab === "fill" ? (
+          <>
+            <Customer d={d} locked={working} />
             <button
-              key={id}
-              aria-current={tab === id ? "page" : undefined}
-              onClick={() => setTab(id)}
+              className="btn icon quiet"
+              aria-label={L("Jobs", "பணிகள்")}
+              title={L("Jobs", "பணிகள்")}
+              onClick={() => setTab("jobs")}
             >
-              {name}
+              <ListVideo aria-hidden size={19} />
             </button>
-          ))}
-          <button
-            className="gear"
-            aria-current={tab === "settings" ? "page" : undefined}
-            aria-label={L("Settings", "அமைப்புகள்")}
-            onClick={() => setTab("settings")}
-          >
-            <Settings2 aria-hidden size={17} />
-          </button>
-        </nav>
+            <button
+              className="btn icon quiet"
+              aria-label={L("Settings", "அமைப்புகள்")}
+              title={L("Settings", "அமைப்புகள்")}
+              onClick={() => setTab("settings")}
+            >
+              <Settings2 aria-hidden size={19} />
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              className="btn icon quiet"
+              aria-label={L("Back", "பின்")}
+              onClick={() => setTab("fill")}
+            >
+              <ArrowLeft aria-hidden size={19} />
+            </button>
+            <h1 className="grow">
+              {tab === "jobs" ? L("Jobs", "பணிகள்") : L("Settings", "அமைப்புகள்")}
+            </h1>
+          </>
+        )}
       </header>
       <main>
-        {d.words && (
-          <p
-            className={"notice " + (d.words.tone || "good")}
-            role={d.words.tone ? "alert" : "status"}
-          >
-            <span className="grow">{d.words.text[d.lang]}</span>
-            <button
-              className="plain"
-              aria-label={L("Close", "மூடு")}
-              onClick={() => d.setWords(null)}
-            >
-              <X aria-hidden size={16} />
-            </button>
-          </p>
-        )}
-        {tab === "fill" && <FillTab d={d} />}
-        {tab === "jobs" && <Jobs d={d} />}
+        {tab === "fill" && !d.run && <FillTab d={d} />}
+        {(tab === "jobs" || (tab === "fill" && d.run)) && <Jobs d={d} />}
         {tab === "settings" && <Preferences d={d} />}
+        <Talk d={d} />
       </main>
       <Ask d={d} />
+    </div>
+  );
+}
+
+/** The last request and the answer to it. */
+function Talk({ d }: { d: Desk }) {
+  const { L } = d;
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (d.heard || d.words) end.current?.scrollIntoView({ block: "nearest" });
+  }, [d.heard, d.words]);
+  if (!d.heard && !d.words && !d.asking) return null;
+  return (
+    <div className="talk" ref={end}>
+      {d.heard && <p className="bubble mine">{d.heard}</p>}
+      {d.words ? (
+        <div
+          className={"bubble " + d.words.tone}
+          role={d.words.tone ? "alert" : "status"}
+        >
+          <p className="grow">{d.words.text[d.lang]}</p>
+          <button
+            className="plain"
+            aria-label={L("Close", "மூடு")}
+            onClick={d.clearTalk}
+          >
+            <X aria-hidden size={15} />
+          </button>
+        </div>
+      ) : (
+        d.asking && (
+          <p className="bubble" role="status">
+            <LoaderCircle aria-hidden size={16} className="spin" />
+            {L("Working on it", "செய்கிறேன்")}
+          </p>
+        )
+      )}
     </div>
   );
 }
@@ -109,26 +145,28 @@ function Customer({ d, locked }: { d: Desk; locked: boolean }) {
     .slice(0, 8);
   if (person && !open)
     return (
-      <div className="who">
+      <button
+        className="who"
+        aria-label={L("Change customer", "வாடிக்கையாளரை மாற்று")}
+        disabled={locked || Boolean(d.busy && d.busy !== "waiting")}
+        onClick={() => {
+          setQuery("");
+          setOpen(true);
+        }}
+      >
+        <span className="face" aria-hidden>
+          {[...(person.fields.name ?? "")][0]}
+        </span>
         <span className="two">
           <strong>{person.fields.name}</strong>
           <span>
             {d.prefs.hide && person.fields.mobile
               ? masked(person.fields.mobile)
-              : person.fields.mobile}
+              : person.fields.mobile || person.fields.village}
           </span>
         </span>
-        <button
-          className="btn small"
-          disabled={locked || Boolean(d.busy && d.busy !== "waiting")}
-          onClick={() => {
-            setQuery("");
-            setOpen(true);
-          }}
-        >
-          {L("Change", "மாற்று")}
-        </button>
-      </div>
+        <ChevronsUpDown aria-hidden size={16} />
+      </button>
     );
   return (
     <div className="picker">
@@ -136,12 +174,10 @@ function Customer({ d, locked }: { d: Desk; locked: boolean }) {
         type="search"
         autoFocus={open}
         aria-label={L("Search customers", "வாடிக்கையாளரைத் தேடு")}
-        placeholder={L(
-          "Customer's name or mobile",
-          "வாடிக்கையாளர் பெயர் அல்லது கைபேசி",
-        )}
+        placeholder={L("Name or mobile", "பெயர் அல்லது கைபேசி")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
       />
       {found.length ? (
         <ul>
@@ -177,34 +213,23 @@ const BUSY = {
   moving: ["Going to the next page", "அடுத்த பக்கம் செல்கிறது"],
   waiting: ["Waiting for you", "உங்களுக்காகக் காத்திருக்கிறது"],
 } as const;
-const YOURS = {
-  captcha: ["Type the CAPTCHA", "CAPTCHA எழுதவும்"],
-  password: ["Type the password", "கடவுச்சொல்லை எழுதவும்"],
-  otp: ["Type the OTP", "OTP எழுதவும்"],
-  declaration: [
-    "Read and tick the declaration",
-    "உறுதிமொழியைப் படித்து டிக் செய்யவும்",
-  ],
-} as const;
-
 function FillTab({ d }: { d: Desk }) {
-  const { L, busy, page, result, rows } = d;
+  const { L, busy, page, result, rows, person } = d;
   if (d.leave)
     return (
       <section className="card">
         <h2>{L("Allow this site?", "இந்தத் தளத்தை அனுமதிக்கவா?")}</h2>
-        <p className="hint">{d.leave.replace("/*", "")}</p>
-        <button className="btn main" onClick={() => void d.allow()}>
-          {L("Allow and look", "அனுமதி")}
+        <p className="hint">{new URL(d.leave.replace("/*", "")).hostname}</p>
+        <button className="btn main wide" onClick={() => void d.allow()}>
+          {L("Allow", "அனுமதி")}
         </button>
       </section>
     );
   const active = busy && busy !== "waiting";
-  const yours = rows.filter((r) => r.state === "yours" && r.box.empty);
-  const boxes = page?.boxes.filter((b) => !b.yours).length ?? 0;
-  const submit = page?.buttons.find((b) => b.role === "yours");
-  const pick = (t: readonly [string, string] | readonly string[]) =>
-    L(t[0], t[1]);
+  const boxes = rows.filter((r) => r.state !== "yours");
+  const filled = rows.filter((r) => r.state === "filled").length;
+  const known = boxes.filter((r) => rowValue(r, person)).length;
+  const first = person?.fields.name?.split(" ")[0] ?? "";
   return (
     <>
       <section className="card">
@@ -214,7 +239,7 @@ function FillTab({ d }: { d: Desk }) {
             className="plain"
             aria-label={L("Look again", "மீண்டும் பார்")}
             disabled={Boolean(active)}
-            onClick={() => void d.peek()}
+            onClick={() => void d.peek(true)}
           >
             <RefreshCw aria-hidden size={16} />
           </button>
@@ -222,7 +247,7 @@ function FillTab({ d }: { d: Desk }) {
         {active ? (
           <div className="working" role="status">
             <LoaderCircle aria-hidden size={18} className="spin" />
-            <span className="grow">{pick(BUSY[busy])}</span>
+            <span className="grow">{L(BUSY[busy][0], BUSY[busy][1])}</span>
             <button className="btn small" onClick={d.stop}>
               <CircleStop aria-hidden size={15} />
               {L("Stop", "நிறுத்து")}
@@ -233,101 +258,76 @@ function FillTab({ d }: { d: Desk }) {
             <CircleCheck aria-hidden size={18} />
             {L("Finished", "முடிந்தது")}
           </p>
-        ) : (
-          boxes > 0 && (
-            <button
-              className={"btn wide" + (result ? "" : " main")}
-              disabled={!d.person}
-              onClick={() => void d.fillAll()}
-            >
-              <SquarePen aria-hidden size={17} />
-              {d.person
-                ? result
-                  ? L("Fill again", "மீண்டும் நிரப்பு")
-                  : L("Fill this form", "இந்தப் படிவத்தை நிரப்பு")
-                : L(
-                    "Choose a customer first",
-                    "முதலில் வாடிக்கையாளரைத் தேர்வு செய்யவும்",
-                  )}
-            </button>
+        ) : !boxes.length ? (
+          !result && (
+            <p className="hint">
+              {L(
+                "Open the application on the portal.",
+                "போர்டலில் விண்ணப்பத்தைத் திறக்கவும்.",
+              )}
+            </p>
           )
+        ) : result ? (
+          <>
+            <progress
+              value={filled}
+              max={boxes.length}
+              aria-label={L("Filled", "நிரம்பியவை")}
+            />
+            <div className="title">
+              <span className="hint">
+                {L(
+                  `${filled} of ${boxes.length} boxes filled and checked`,
+                  `${boxes.length} கட்டங்களில் ${filled} நிரப்பிச் சரிபார்த்தேன்`,
+                )}
+              </span>
+              <button
+                className="btn small quiet"
+                onClick={() => void d.fillAll()}
+              >
+                {L("Fill again", "மீண்டும் நிரப்பு")}
+              </button>
+            </div>
+          </>
+        ) : person ? (
+          <>
+            <p className="hint">
+              {L(
+                `I have ${known} of ${boxes.length} details for ${first}.`,
+                `${first}: ${boxes.length} விவரங்களில் ${known} உள்ளன.`,
+              )}
+            </p>
+            <button className="btn main wide" onClick={() => void d.fillAll()}>
+              <SquarePen aria-hidden size={17} />
+              {L("Fill this form", "இந்தப் படிவத்தை நிரப்பு")}
+            </button>
+          </>
+        ) : (
+          <p className="hint">
+            {L(
+              "Choose a customer first.",
+              "முதலில் வாடிக்கையாளரைத் தேர்வு செய்யவும்.",
+            )}
+          </p>
         )}
       </section>
-      {result && !active && result.stop !== "done" && (
-        <>
-          {result.stop === "stuck" && (
-            <div className="notice bad" role="alert">
-              <CircleAlert aria-hidden size={18} />
-              <p className="grow">
-                {L("The portal did not go on.", "போர்டல் அடுத்த பக்கம் செல்லவில்லை.")}
-                {page?.problems.map((p) => (
-                  <span key={p} className="quote">
-                    {p}
-                  </span>
-                ))}
-              </p>
-            </div>
-          )}
-          {(yours.length > 0 || result.stop === "submit") && (
-            <section className="card turn">
-              <h2>{L("Your turn", "உங்கள் முறை")}</h2>
-              <ul>
-                {yours.map((r) => (
-                  <li key={r.box.id}>
-                    <button onClick={() => void d.showBox(r.box.id)}>
-                      {pick(YOURS[r.box.yours!])}
-                    </button>
-                  </li>
-                ))}
-                {submit && (
-                  <li>
-                    <button onClick={() => void d.showBox(submit.id)}>
-                      {L(
-                        `Check the form, then press “${submit.mark.label}”`,
-                        `படிவத்தைச் சரிபார்த்து “${submit.mark.label}” அழுத்தவும்`,
-                      )}
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </section>
-          )}
-        </>
+      {result?.stop === "stuck" && !active && (
+        <div className="notice bad" role="alert">
+          <CircleAlert aria-hidden size={18} />
+          <p className="grow">
+            {L("The portal did not go on.", "போர்டல் அடுத்த பக்கம் செல்லவில்லை.")}
+            {page?.problems.map((p) => (
+              <span key={p} className="quote">
+                {p}
+              </span>
+            ))}
+          </p>
+        </div>
       )}
-      <FormRows d={d} />
-      {d.person && boxes > 0 && !active && <PutHere d={d} />}
+      <NeedsYou d={d} />
+      {!active && <YourTurn d={d} />}
+      {person && boxes.length > 0 && !active && <AllBoxes d={d} />}
     </>
-  );
-}
-
-/** For portals nobody can match: click a box there, then a detail here. */
-function PutHere({ d }: { d: Desk }) {
-  const { L, person, lang } = d;
-  const list = Object.entries(person!.fields).filter(([, v]) => v);
-  return (
-    <details className="card">
-      <summary>
-        {L("Put one detail in a box", "ஒரு விவரத்தை மட்டும் எழுது")}{" "}
-        <InfoBox label={L("More information", "மேலும் விவரம்")}>
-          {L(
-            "Click a box on the portal, then choose the detail here.",
-            "போர்டலில் ஒரு கட்டத்தைச் சொடுக்கி, இங்கே விவரத்தைத் தேர்வு செய்யவும்.",
-          )}
-        </InfoBox>
-      </summary>
-      <ul className="details-list">
-        {list.map(([key, value]) => (
-          <li key={key}>
-            <button onClick={() => void d.putHere(key)}>
-              <span>{detailName(key, lang)}</span>
-              <strong>
-                {d.prefs.hide && isHidden(key) ? masked(value) : value}
-              </strong>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </details>
   );
 }
 
@@ -367,12 +367,6 @@ function Ask({ d }: { d: Desk }) {
     );
   return (
     <footer>
-      {(d.asking || d.heard) && (
-        <p className="heard">
-          {d.asking && <LoaderCircle aria-hidden size={14} className="spin" />}
-          {d.heard}
-        </p>
-      )}
       <form
         className="ask"
         onSubmit={(e) => {
@@ -385,7 +379,7 @@ function Ask({ d }: { d: Desk }) {
             "Tell the agent what to do",
             "என்ன செய்ய வேண்டும் எனச் சொல்லவும்",
           )}
-          placeholder={L("Fill this for Lakshmi", "லட்சுமிக்கு இதை நிரப்பு")}
+          placeholder={L("Fill for the current person", "இவருக்கு நிரப்பு")}
           maxLength={500}
           value={text}
           onChange={(e) => setText(e.target.value)}

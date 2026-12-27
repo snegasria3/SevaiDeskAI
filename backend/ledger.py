@@ -31,11 +31,16 @@ def chat_cost(input_tokens: int, output_tokens: int, model: str = "sarvam-105b")
 
 
 def translate_cost(characters: int) -> float:
-    return characters * 5 / 1000
+    """Translating and transliterating cost the same."""
+    return characters * 2 / 1000
 
 
 def speech_cost(seconds: float) -> float:
     return seconds * 0.49 / 60
+
+
+def dictate_cost(seconds: float) -> float:
+    return seconds * 0.5 / 60
 
 
 def voice_cost(characters: int) -> float:

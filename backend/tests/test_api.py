@@ -229,6 +229,63 @@ def test_transcribe(make):
     assert len(fake.sent) == 1
 
 
+def test_dictation_is_tidied_and_falls_back(make):
+    tidy = {
+        "request_id": "x",
+        "model": "dictate-v1-2026-11-05",
+        "transcript": "um income certificate",
+        "text": "Income certificate",
+        "corrections": [],
+        "usage": {"audio_duration_s": 1, "words": 2},
+    }
+    plain = {"request_id": "x", "transcript": "income", "language_code": "ta-IN"}
+    client, fake = make(tidy, httpx.Response(503), plain)
+    assert client.post("/api/transcribe?tidy=true", content=wav()).json()["text"] == (
+        "Income certificate"
+    )
+    assert client.post("/api/transcribe?tidy=true", content=wav()).json() == {"text": "income"}
+    assert [r.url.path for r in fake.sent][-1] == "/speech-to-text"
+
+
+def test_tamil_heard_as_telugu_is_heard_again_as_tamil(make):
+    # What happened when a first-time user spoke Tamil on a phone.
+    wrong, right = "ఎన్నెన్న documents తేవప్పుడు?", "என்னென்ன documents தேவைப்படும்?"
+    plain = {"request_id": "x", "language_code": "te-IN"}
+    tidy = {
+        "request_id": "x",
+        "model": "dictate-v1-2026-11-05",
+        "corrections": [],
+        "usage": {"audio_duration_s": 1, "words": 2},
+    }
+    client, fake = make(
+        {**plain, "transcript": wrong},
+        {**plain, "transcript": right},
+        {**tidy, "transcript": wrong, "text": wrong},
+        {**tidy, "transcript": right, "text": right},
+    )
+    for path in ("/api/transcribe", "/api/transcribe?tidy=true"):
+        assert client.post(path, content=wav()).json() == {"text": right}
+    assert [b"ta-IN" in r.content for r in fake.sent] == [False, True, False, True]
+
+
+def test_a_third_reader_is_independent(make):
+    client, fake = make(chat('{"name": "Surendra", "date_of_birth": null, "address": "x"}'))
+    photo = {"content": b"\xff\xd8\xffphoto", "headers": {"Content-Type": "image/jpeg"}}
+    assert code(client.post("/api/look/again", **photo)) == "consent"
+    assert client.post("/api/look/again?consent=true", **photo).json() == {"name": "Surendra"}
+    assert json.loads(fake.sent[0].content)["model"] == "gemma4"
+
+
+def test_a_name_in_tamil_letters(make):
+    client, fake = make(
+        {"request_id": "x", "transliterated_text": "லட்சுமி", "source_language_code": "en-IN"}
+    )
+    r = client.post("/api/tamil-name", json={"consent": True, "name": "Lakshmi"})
+    assert r.json() == {"name": "லட்சுமி"}
+    assert client.post("/api/tamil-name", json={"name": "Lakshmi"}).status_code == 422
+    assert len(fake.sent) == 1
+
+
 def test_speech_text_comes_from_the_rules(make):
     client, fake = make({"request_id": "x", "audios": ["SUQz"]})
     r = client.post("/api/speak", json={"service_id": "income", "lang": "en"})
@@ -364,7 +421,7 @@ def test_a_failure_in_the_middle_is_reported_in_the_stream(make):
 
 SEEN = {
     "found": True,
-    "corners": [[900, 200], [900, 800], [100, 800], [100, 200]],
+    "papers": [[[900, 200], [900, 800], [100, 800], [100, 200]]],
     "text_top": "right",
     "kind": "salary_certificate",
     "title": "SALARY CERTIFICATE",
@@ -380,7 +437,7 @@ def test_look_finds_turns_and_names_a_page(make):
     assert code(client.post("/api/look", **photo)) == "consent"
     r = client.post("/api/look?consent=true", **photo)
     seen = r.json()
-    assert seen["corners"][0] == [0.1, 0.2] and seen["corners"][1] == [0.9, 0.2]
+    assert seen["papers"][0][:2] == [[0.1, 0.2], [0.9, 0.2]]
     assert (seen["turns"], seen["kind"]) == (3, "salary_certificate")
     assert seen["fields"]["name"] == "Kavitha Murugan"
     assert json.loads(r.headers["x-used"])[0]["op"] == "vision"
@@ -400,16 +457,28 @@ def test_look_finds_turns_and_names_a_page(make):
     ],
 )
 def test_an_unusable_crop_is_dropped(make, corners):
-    client, _ = make(*[chat(json.dumps({**SEEN, "corners": corners}))] * 2)
+    client, _ = make(*[chat(json.dumps({**SEEN, "papers": [corners]}))] * 2)
     photo = {"content": b"\xff\xd8\xffphoto", "headers": {"Content-Type": "image/jpeg"}}
-    assert client.post("/api/look?consent=true", **photo).json()["corners"] is None
+    assert client.post("/api/look?consent=true", **photo).json()["papers"] == []
+
+
+def test_both_sides_of_a_card_are_kept_and_one_bad_detail_drops_alone(make):
+    front, back = ([[50, y], [950, y], [950, y + 380], [50, y + 380]] for y in (80, 540))
+    fields = {"name": "Kavitha", "father_name": "Murugan", "district": "Salem", "pincode": "12"}
+    answer = {**SEEN, "papers": [front, back], "side": "both", "fields": fields}
+    client, _ = make(*[chat(json.dumps(answer))] * 2)
+    photo = {"content": b"\xff\xd8\xffphoto", "headers": {"Content-Type": "image/jpeg"}}
+    seen = client.post("/api/look?consent=true", **photo).json()
+    assert [p[0][1] for p in seen["papers"]] == [0.08, 0.54]
+    assert seen["side"] == "both"
+    assert (seen["fields"]["district"], seen["fields"]["pincode"]) == ("Salem", "")
 
 
 def test_nonsense_from_the_vision_model_is_harmless(make):
     client, _ = make(*[chat("I cannot help with that")] * 2)
     photo = {"content": b"\xff\xd8\xffphoto", "headers": {"Content-Type": "image/jpeg"}}
     seen = client.post("/api/look?consent=true", **photo).json()
-    assert (seen["found"], seen["kind"], seen["corners"]) == (False, "other", None)
+    assert (seen["found"], seen["kind"], seen["papers"]) == (False, "other", [])
 
 
 def test_name_judgement_is_a_hint_with_consent(make):

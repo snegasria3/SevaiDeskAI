@@ -122,9 +122,9 @@ class CustomerNote(Args):
 
 
 class HandToPortal(Args):
-    """Save the details read from the papers as a customer record, with the prepared files, so the
-    browser extension can fill the portal's form. Use it when the operator wants to apply or fill
-    the form."""
+    """Save the details read from the papers as a customer record with the prepared files, and open
+    the service's portal in a new tab, where the assistant in the browser fills the form. Use it
+    when the operator wants to apply, open the portal or fill the form."""
 
 
 class ClearWorkspace(Args):
@@ -344,7 +344,8 @@ class Runner:
         if self.turn.mismatches:
             return {"error": "the operator must settle the differences first"}
         self.actions.append({"type": "hand_to_portal"})
-        return {"saved": "The operator can now open the portal and fill the form."}
+        opens = bool(self.service)
+        return {"saved": True, "portal_opens": opens, "next": "The assistant there fills the form."}
 
     def customer_note(self, a: CustomerNote) -> dict[str, Any]:
         if not self.service or not self.service.requirements:

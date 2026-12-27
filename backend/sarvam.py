@@ -20,14 +20,20 @@ from .ledger import (
     Ledger,
     OwnKeyLedger,
     chat_cost,
+    dictate_cost,
     document_cost,
     speech_cost,
     translate_cost,
     voice_cost,
 )
-from .vision import FIND, READ, Look, read_look
+from .vision import AGAIN, FIND, READ, Look, read_again, read_look
 
 ONCE: Any = {"max_retries": 0}
+
+
+# Automatic detection sometimes takes Tamil for a neighbouring language, such as Telugu. The counter
+# works in Tamil and English, so letters of another script mean: listen again, as Tamil.
+OTHER_SCRIPT = re.compile(r"[\u0600-\u06ff\u0900-\u0963\u0966-\u0b7f\u0c00-\u0dff]")
 
 
 class ProviderError(Exception):
@@ -153,8 +159,8 @@ class Sarvam:
         self._note("chat", model, started, self._chat_paid(result, model, estimate))
         return result.choices[0]
 
-    def _see(self, prompt: str, data: str) -> str:
-        model = self.settings.vision_model
+    def _see(self, prompt: str, data: str, model: str | None = None) -> str:
+        model = model or self.settings.vision_model
         started = time.monotonic()
         estimate = chat_cost(2000, 2000, model)
         self.ledger.reserve("vision", estimate)
@@ -167,7 +173,7 @@ class Sarvam:
             model=model,
             messages=[{"role": "user", "content": content}],
             stream=False,
-            reasoning_effort="low",
+            reasoning_effort=None if model == "gemma4" else "low",
             temperature=0,
             max_tokens=2000,
             response_format={"type": "json_object"},
@@ -185,10 +191,43 @@ class Sarvam:
             read = both.submit(self._see, READ, data)
             return read_look(found.result(), read.result())
 
-    def same_person(self, pairs: list[tuple[str, str]]) -> list[float]:
-        """How likely each pair of written names is one person. Advice for the operator only."""
+    def third_look(self, picture: bytes) -> dict[str, str]:
+        """An independent reading. It is not told what the first two readers saw."""
+        data = "data:image/jpeg;base64," + base64.b64encode(picture).decode()
+        return read_again(self._see(AGAIN, data, self.settings.third_eye_model))
+
+    def _decide(self, questions: dict[str, Any], state: dict[str, Any], tokens: int) -> list[float]:
+        """The probability of "yes" for each question, from the decisions model."""
         model = self.settings.judge_model
         started = time.monotonic()
+        estimate = chat_cost(tokens, 0, model)
+        self.ledger.reserve("decide", estimate)
+        result = self._call(
+            self.sdk.decisions.create, model=model, state=state, questions=questions
+        )
+        self._note("decide", model, started, estimate)
+        return [round(float(getattr(result.answers[q], "noul", 0.5)), 3) for q in questions]
+
+    def fits(self, pairs: list[tuple[str, str]]) -> list[float]:
+        """How likely each box of a form really asks for the detail another model chose."""
+        questions: dict[str, Any] = {
+            f"p{i}": {
+                "type": "noul",
+                "instructions": f"In pair p{i}, does the box on the form ask for this detail of the "
+                "applicant?",
+                "criteria": {
+                    "true": "The box means the same detail, in any language or wording",
+                    "false": "The box asks for something else, or is about another person, a shop, "
+                    "a school or a bank",
+                },
+            }
+            for i in range(len(pairs))
+        }
+        state = {f"p{i}": {"box": a, "detail": b} for i, (a, b) in enumerate(pairs)}
+        return self._decide(questions, state, 300 + 150 * len(pairs))
+
+    def same_person(self, pairs: list[tuple[str, str]]) -> list[float]:
+        """How likely each pair of written names is one person. Advice for the operator only."""
         questions: dict[str, Any] = {
             f"p{i}": {
                 "type": "noul",
@@ -202,14 +241,7 @@ class Sarvam:
             for i in range(len(pairs))
         }
         state = {f"p{i}": {"first": a, "second": b} for i, (a, b) in enumerate(pairs)}
-        estimate = chat_cost(300 + 150 * len(pairs), 0, model)
-        self.ledger.reserve("decide", estimate)
-        result = self._call(
-            self.sdk.decisions.create, model=model, state=state, questions=questions
-        )
-        self._note("decide", model, started, estimate)
-        answers = [result.answers[f"p{i}"] for i in range(len(pairs))]
-        return [round(float(getattr(a, "noul", 0.5)), 3) for a in answers]
+        return self._decide(questions, state, 300 + 150 * len(pairs))
 
     def translate(self, text: str, language: str) -> str:
         started = time.monotonic()
@@ -224,6 +256,20 @@ class Sarvam:
         )
         self._note("translate", "sarvam-translate:v1", started, inr)
         return result.translated_text
+
+    def in_tamil(self, name: str) -> str:
+        """The same name in Tamil letters. A suggestion, because English spelling is not exact."""
+        started = time.monotonic()
+        inr = translate_cost(len(name))
+        self.ledger.reserve("transliterate", inr)
+        result = self._call(
+            self.sdk.text.transliterate,
+            input=name,
+            source_language_code="en-IN",
+            target_language_code="ta-IN",
+        )
+        self._note("transliterate", "transliterate", started, inr)
+        return result.transliterated_text.strip()
 
     def check_key(self) -> None:
         """Asks for the free model list, which only a working key can read."""
@@ -250,7 +296,32 @@ class Sarvam:
             mode="transcribe" if language == "en-IN" else "codemix",
         )
         self._note("speech_to_text", self.settings.stt_model, started, inr)
-        return result.transcript.strip()[:500]
+        text = result.transcript.strip()[:500]
+        if language == "unknown" and OTHER_SCRIPT.search(text):
+            return self.transcribe(clip, "ta-IN")
+        return text
+
+    def dictate(
+        self, clip: bytes, terms: list[str], language: Literal["auto", "ta-IN"] = "auto"
+    ) -> str:
+        """A spoken request as clean written text, without "um" and with our own words spelled right."""
+        started = time.monotonic()
+        inr = dictate_cost(wav_seconds(clip))
+        self.ledger.reserve("dictate", inr)
+        result = self._call(
+            self.sdk.dictate.transcribe,
+            file=("request.wav", clip, "audio/wav"),
+            model=self.settings.dictate_model,
+            language_code=language,
+            mode="codemix",
+            style={"preset": "clean"},
+            vocabulary=[{"word": t} for t in terms],
+        )
+        self._note("dictate", self.settings.dictate_model, started, inr)
+        text = result.text.strip()[:500]
+        if language == "auto" and OTHER_SCRIPT.search(text):
+            return self.dictate(clip, terms, "ta-IN")
+        return text
 
     def speak(self, text: str, language: Literal["ta-IN", "en-IN"]) -> bytes:
         started = time.monotonic()

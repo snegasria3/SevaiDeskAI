@@ -1,7 +1,13 @@
-import { LoaderCircle, RotateCw, ScanLine, TriangleAlert } from "lucide-react";
+import {
+  LoaderCircle,
+  Plus,
+  RotateCw,
+  ScanLine,
+  TriangleAlert,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Corner, Doc } from "../lib/types";
-import { ERROR, FIELD, ROLE } from "../lib/words";
+import { ERROR, FIELD, ROLE, SIDE } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Corners } from "./Cropper";
 
@@ -11,6 +17,8 @@ const WHOLE: Corner[] = [
   { x: 1, y: 1 },
   { x: 0, y: 1 },
 ];
+const sidesOf = (d: Doc): Corner[][] =>
+  d.page?.corners ? [d.page.corners, ...(d.page.more ?? [])] : [WHOLE];
 const line = (c: Corner[], w = 100, h = 100) =>
   c.map((p) => `${p.x * w},${p.y * h}`).join(" ");
 
@@ -42,10 +50,13 @@ export function PaperCard({ doc: d }: { doc: Doc }) {
           {d.thumb && <img className="paper-photo" src={d.thumb} alt="" />}
           {d.page?.corners && (
             <svg viewBox={`0 0 ${d.width} ${d.height}`} aria-hidden>
-              <polygon
-                points={line(d.page.corners, d.width!, d.height!)}
-                pathLength={1}
-              />
+              {sidesOf(d).map((side, i) => (
+                <polygon
+                  key={i}
+                  points={line(side, d.width!, d.height!)}
+                  pathLength={1}
+                />
+              ))}
             </svg>
           )}
           {d.cleanThumb && !busy && (
@@ -56,7 +67,8 @@ export function PaperCard({ doc: d }: { doc: Doc }) {
         <span className="paper-text">
           <strong>
             {d.kind ? (
-              kindName(d.kind)
+              kindName(d.kind) +
+              (d.side && d.side !== "one" ? `, ${SIDE[d.side][lang]}` : "")
             ) : (
               <span className="fname">{d.name}</span>
             )}
@@ -106,7 +118,8 @@ export function PaperDialog({
     useWorkspace();
   const dialog = useRef<HTMLDialogElement>(null);
   const [src, setSrc] = useState("");
-  const [corners, setCorners] = useState(d.page?.corners ?? WHOLE);
+  const [sides, setSides] = useState(() => sidesOf(d));
+  const [at, setAt] = useState(0);
   const [turns, setTurns] = useState(d.page?.turns ?? 0);
   const [busy, setBusy] = useState(false);
   const picture = d.mime !== "application/pdf";
@@ -119,11 +132,15 @@ export function PaperDialog({
   const apply = async (t: number) => {
     setTurns(t);
     setBusy(true);
-    await reshape(d.id, { corners, turns: t, by: "you" });
+    const [corners, ...more] = sides;
+    await reshape(d.id, { corners, more, turns: t, by: "you" });
     setBusy(false);
   };
   const changed =
-    line(corners) !== line(d.page?.corners ?? WHOLE) || turns !== d.page?.turns;
+    sides.map((s) => line(s)).join("|") !==
+      sidesOf(d)
+        .map((s) => line(s))
+        .join("|") || turns !== (d.page?.turns ?? 0);
   return (
     <dialog
       ref={dialog}
@@ -149,9 +166,52 @@ export function PaperDialog({
           </figcaption>
           {picture
             ? src && (
-                <Corners src={src} corners={corners} onChange={setCorners} />
+                <Corners
+                  src={src}
+                  corners={sides[at]}
+                  onChange={(c) => setSides(sides.with(at, c))}
+                />
               )
             : d.thumb && <img src={d.thumb} alt="" />}
+          {picture && (
+            <div className="row tight sides">
+              {sides.map((_, i) => (
+                <button
+                  key={i}
+                  className="btn"
+                  aria-pressed={i === at}
+                  onClick={() => setAt(i)}
+                >
+                  {sides.length === 1
+                    ? L("One page", "ஒரு பக்கம்")
+                    : L(`Side ${i + 1}`, `பக்கம் ${i + 1}`)}
+                </button>
+              ))}
+              {sides.length < 4 && (
+                <button
+                  className="btn quiet"
+                  onClick={() => {
+                    setSides([...sides, WHOLE]);
+                    setAt(sides.length);
+                  }}
+                >
+                  <Plus aria-hidden size={16} />
+                  {L("Add a side", "பக்கம் சேர்")}
+                </button>
+              )}
+              {sides.length > 1 && (
+                <button
+                  className="btn quiet"
+                  onClick={() => {
+                    setSides(sides.toSpliced(at, 1));
+                    setAt(0);
+                  }}
+                >
+                  {L("Remove this side", "இந்தப் பக்கத்தை நீக்கு")}
+                </button>
+              )}
+            </div>
+          )}
         </figure>
         <figure>
           <figcaption>{L("Clean page", "சீரான பக்கம்")}</figcaption>

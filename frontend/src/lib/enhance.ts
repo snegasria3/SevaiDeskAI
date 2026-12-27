@@ -6,6 +6,7 @@ import {
   inspect,
   makeCanvas,
   render,
+  stack,
   straighten,
   type Drawable,
 } from "./image";
@@ -46,18 +47,19 @@ const area = (p: Point[]) =>
     }, 0),
   ) / 2;
 
-/**
- * Finds a sheet or card lying on a darker surface. Returns its corners in 0..1 units,
- * or null when it is not certain, because a wrong crop could cut off part of a document.
- */
-export function findPaper(
-  grey: Uint8Array,
-  w: number,
-  h: number,
-): Point[] | null {
+interface Sheet {
+  corners: Point[];
+  share: number;
+  size: number;
+  left: number[];
+  right: number[];
+}
+
+/** Every bright area with four straight sides, whatever is printed inside it. */
+function sheetsIn(grey: Uint8Array, w: number, h: number): Sheet[] {
   const level = split(grey);
   const seen = new Uint8Array(grey.length);
-  let sheet: number[] = [];
+  const areas: number[][] = [];
   for (let start = 0; start < grey.length; start++) {
     if (seen[start] || grey[start] <= level) continue;
     const found = [start];
@@ -76,63 +78,95 @@ export function findPaper(
           found.push(n);
         }
     }
-    if (found.length > sheet.length) sheet = found;
+    if (found.length >= grey.length * 0.05) areas.push(found);
   }
-  if (sheet.length < grey.length * 0.15) return null;
-  const pick = (score: (x: number, y: number) => number) => {
-    let top = -Infinity;
-    let at = { x: 0, y: 0 };
+  return areas.flatMap((sheet): Sheet[] => {
+    const pick = (score: (x: number, y: number) => number) => {
+      let top = -Infinity;
+      let at = { x: 0, y: 0 };
+      for (const p of sheet) {
+        const x = p % w;
+        const y = (p - x) / w;
+        const s = score(x, y);
+        if (s > top) {
+          top = s;
+          at = { x, y };
+        }
+      }
+      return at;
+    };
+    const corners = [
+      pick((x, y) => -x - y),
+      pick((x, y) => x - y),
+      pick((x, y) => x + y),
+      pick((x, y) => y - x),
+    ];
+    const quad = area(corners);
+    // Compare the outline with the four-sided shape. Print inside the sheet does not matter.
+    const left = new Array<number>(h).fill(Infinity);
+    const right = new Array<number>(h).fill(-1);
     for (const p of sheet) {
       const x = p % w;
       const y = (p - x) / w;
-      const s = score(x, y);
-      if (s > top) {
-        top = s;
-        at = { x, y };
-      }
+      if (x < left[y]) left[y] = x;
+      if (x > right[y]) right[y] = x;
     }
-    return at;
-  };
-  const corners = [
-    pick((x, y) => -x - y),
-    pick((x, y) => x - y),
-    pick((x, y) => x + y),
-    pick((x, y) => y - x),
-  ];
-  const quad = area(corners);
-  const share = quad / (w * h);
-  // Nothing to cut when the paper already fills the picture.
-  if (share < 0.2 || share > 0.93) return null;
-  // Compare the outline with the four-sided shape. Print inside the sheet does not matter.
-  const left = new Array<number>(h).fill(Infinity);
-  const right = new Array<number>(h).fill(-1);
-  for (const p of sheet) {
-    const x = p % w;
-    const y = (p - x) / w;
-    if (x < left[y]) left[y] = x;
-    if (x > right[y]) right[y] = x;
-  }
-  const outline = right.reduce(
-    (n, r, y) => n + (r < 0 ? 0 : r - left[y] + 1),
-    0,
-  );
-  if (outline / quad < 0.93 || outline / quad > 1.09) return null;
-  // The table must really be darker, or a pale shadow on the page could be taken for an edge.
-  let inside = 0;
+    const outline = right.reduce(
+      (n, r, y) => n + (r < 0 ? 0 : r - left[y] + 1),
+      0,
+    );
+    if (outline / quad < 0.93 || outline / quad > 1.09) return [];
+    return [
+      { corners, share: quad / (w * h), size: sheet.length, left, right },
+    ];
+  });
+}
+
+/** The table must really be darker, or a pale shadow on the page could be taken for an edge. */
+function standOut(grey: Uint8Array, w: number, sheets: Sheet[]): boolean {
   let outside = 0;
   let others = 0;
+  const inside = sheets.map(() => ({ sum: 0, n: 0 }));
   for (let i = 0; i < grey.length; i++) {
     const x = i % w;
     const y = (i - x) / w;
-    if (x >= left[y] && x <= right[y]) inside += grey[i];
-    else {
+    const at = sheets.findIndex((s) => x >= s.left[y] && x <= s.right[y]);
+    if (at < 0) {
       outside += grey[i];
       others++;
+    } else {
+      inside[at].sum += grey[i];
+      inside[at].n++;
     }
   }
-  if (!others) return null;
-  if (inside / (grey.length - others) - outside / others < 45) return null;
-  return corners.map((p) => ({ x: (p.x + 0.5) / w, y: (p.y + 0.5) / h }));
+  return (
+    others > 0 && inside.every((s) => s.sum / s.n - outside / others >= 45)
+  );
+}
+
+const inUnits = (s: Sheet, w: number, h: number) =>
+  s.corners.map((p) => ({ x: (p.x + 0.5) / w, y: (p.y + 0.5) / h }));
+
+/**
+ * Finds the sheets or cards lying on a darker surface. Returns their corners in 0..1 units, from
+ * top to bottom. Empty when it is not certain, because a wrong crop could cut off part of a paper.
+ */
+export function findPapers(grey: Uint8Array, w: number, h: number): Point[][] {
+  const all = sheetsIn(grey, w, h).sort((a, b) => b.size - a.size);
+  // The front and back of a card are about the same size.
+  const alike = all.filter((s) => s.share > 0.07 && s.share > all[0].share / 2);
+  if (alike.length > 1 && alike.length <= 4 && standOut(grey, w, alike))
+    return alike
+      .map((s) => inUnits(s, w, h))
+      .sort((a, b) => {
+        const [low, high] = [a, b].map((p) => (p[0].y + p[2].y) / 2);
+        return Math.abs(low - high) > 0.12 ? low - high : a[0].x - b[0].x;
+      });
+  const [one] = all;
+  // Nothing to cut when the paper already fills the picture.
+  if (!one || one.size < grey.length * 0.15) return [];
+  if (one.share < 0.2 || one.share > 0.93) return [];
+  return standOut(grey, w, [one]) ? [inUnits(one, w, h)] : [];
 }
 
 function greyOf(source: Drawable, side: number) {
@@ -149,22 +183,40 @@ function greyOf(source: Drawable, side: number) {
   return { grey, w, h };
 }
 
-export function paperIn(source: Drawable): Point[] | null {
+export function papersIn(source: Drawable): Point[][] {
   const small = greyOf(source, 420);
-  return findPaper(small.grey, small.w, small.h);
+  return findPapers(small.grey, small.w, small.h);
 }
 
 /**
  * The vision model knows what is paper, even white on white. The local search is exact to a
- * pixel when the table is dark. When both agree, take the exact one.
+ * pixel when the table is dark. When both agree, take the exact one. In doubt more is kept.
  */
-export function bestCorners(
-  ai: Point[] | null,
-  local: Point[] | null,
-): Point[] | null {
-  if (!ai || !local) return ai;
+export function bestPapers(ai: Point[][], local: Point[][]): Point[][] {
+  if (local.length > 1 && local.length >= ai.length) return local;
+  if (ai.length > 1) {
+    // Two cards on one pale sheet: one cut around everything, so that nothing between is lost.
+    const all = ai.flat();
+    const [xs, ys] = [all.map((p) => p.x), all.map((p) => p.y)];
+    const [left, right] = [Math.min(...xs) - 0.015, Math.max(...xs) + 0.015];
+    const [top, bottom] = [Math.min(...ys) - 0.015, Math.max(...ys) + 0.015];
+    const [x0, x1, y0, y1] = [left, right, top, bottom].map((v) =>
+      Math.max(0, Math.min(1, v)),
+    );
+    return [
+      [
+        { x: x0, y: y0 },
+        { x: x1, y: y0 },
+        { x: x1, y: y1 },
+        { x: x0, y: y1 },
+      ],
+    ];
+  }
+  if (!ai.length || !local.length) return ai;
   const apart = Math.max(
-    ...ai.map((p, i) => Math.hypot(p.x - local[i].x, p.y - local[i].y)),
+    ...ai[0].map((p, i) =>
+      Math.hypot(p.x - local[0][i].x, p.y - local[0][i].y),
+    ),
   );
   return apart < 0.04 ? local : ai;
 }
@@ -174,7 +226,8 @@ export async function findCorners(file: Blob): Promise<Point[] | null> {
   const bitmap = await decode(file);
   const small = greyOf(bitmap, 420);
   bitmap.close();
-  return findPaper(small.grey, small.w, small.h);
+  const found = findPapers(small.grey, small.w, small.h);
+  return found.length === 1 ? found[0] : null;
 }
 
 /** Removes uneven light and shadow. It only brightens, so print and stamps stay as they are. */
@@ -253,11 +306,15 @@ export function cleanScan(
   steps: string[];
 } {
   const steps: string[] = [];
-  const corners = page ? page.corners : paperIn(source);
+  const papers = !page
+    ? papersIn(source)
+    : page.corners
+      ? [page.corners, ...(page.more ?? [])]
+      : [];
   let canvas: Drawable = source;
-  if (corners) {
-    canvas = straighten(source, corners);
-    steps.push("straightened");
+  if (papers.length) {
+    canvas = stack(papers.map((p) => straighten(source, p)));
+    steps.push("straightened", ...(papers.length > 1 ? ["both_sides"] : []));
   } else if (Math.max(source.width, source.height) > 2200) {
     const scale = 2200 / Math.max(source.width, source.height);
     canvas = render(source, {
@@ -295,7 +352,12 @@ export function guessKind(source: Drawable): Kind {
   const bright = grey.filter((v) => v > 200).length / grey.length;
   if (ratio > 1.9 && bright > 0.75) return "signature";
   const middle = grey.filter((v) => v > 50 && v < 200).length / grey.length;
-  if (ratio > 0.68 && ratio < 0.9 && middle > 0.45 && !findPaper(grey, w, h))
+  if (
+    ratio > 0.68 &&
+    ratio < 0.9 &&
+    middle > 0.45 &&
+    !findPapers(grey, w, h).length
+  )
     return "photo";
   return "document";
 }

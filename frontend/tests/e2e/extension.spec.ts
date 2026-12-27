@@ -65,8 +65,13 @@ async function office(edge: BrowserContext, ai = false) {
   const picture = Buffer.from(
     await app.evaluate(() => {
       const c = document.createElement("canvas");
-      c.width = 200;
-      c.height = 230;
+      c.width = 600;
+      c.height = 690;
+      const g = c.getContext("2d")!;
+      for (let i = 0; i < 900; i++) {
+        g.fillStyle = `hsl(${i * 47} 60% ${30 + (i % 50)}%)`;
+        g.fillRect((i * 97) % 600, (i * 61) % 690, 60, 40);
+      }
       return c.toDataURL("image/jpeg").split(",")[1];
     }),
     "base64",
@@ -146,10 +151,27 @@ test("fills a long certificate form and leaves the rest to the operator", async 
   await panel.screenshot({ path: "test-results/panel-fill.png" });
   await portal.screenshot({ path: "test-results/portal-fill.png" });
 
+  // The portal refuses a wrong CAPTCHA. The extension says so and waits for the operator.
   await portal.locator("[name=declaration]").check();
-  await captcha(portal);
-  await portal.getByRole("button", { name: "Submit application" }).click();
-  await expect(portal.getByText("Application received")).toBeVisible();
+  await portal.locator("[name=captcha]").fill("0");
+  await expect(panel.getByText(/Pressing “Submit application”/)).toBeVisible();
+  await panel.getByRole("button", { name: "Wait" }).click();
+  await panel.screenshot({ path: "test-results/panel-turn.png" });
+  await panel
+    .getByRole("button", { name: "Check and press “Submit application”" })
+    .click();
+  await expect(panel.getByRole("alert")).toContainText(
+    "The CAPTCHA does not match.",
+    { timeout: 20_000 },
+  );
+  await expect(portal).toHaveURL(/certificate/);
+  // Once it is right, nobody has to press Submit.
+  const code = await portal.locator("canvas").getAttribute("data-code");
+  await portal.locator("[name=captcha]").fill("");
+  await portal.locator("[name=captcha]").pressSequentially(code!);
+  await expect(portal.getByText("Application received")).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(panel.getByText("Finished")).toBeVisible();
 });
 
@@ -171,7 +193,7 @@ test("goes through three pages by itself, with AI for unclear boxes", async ({
     return r.fulfill({
       json: {
         matches: body.boxes.flatMap((b: { id: number; label: string }) =>
-          keys[b.label] ? [{ id: b.id, key: keys[b.label] }] : [],
+          keys[b.label] ? [{ id: b.id, key: keys[b.label], sure: true }] : [],
         ),
       },
     });
@@ -188,8 +210,9 @@ test("goes through three pages by itself, with AI for unclear boxes", async ({
   expect(JSON.stringify(asked)).not.toMatch(/Lakshmi|Murugan|9000000001|72000/);
 
   await portal.locator("[name=declaration]").check();
-  await portal.getByRole("button", { name: "Final submit" }).click();
-  await expect(portal.locator("dl")).toContainText("12-04-1998");
+  await expect(portal.locator("dl")).toContainText("12-04-1998", {
+    timeout: 15_000,
+  });
   await expect(portal.locator("dl")).toContainText("Maathiripuram");
   await expect(portal.locator("dl")).toContainText("72000");
 
@@ -531,7 +554,10 @@ test("refuses passwords, CAPTCHA, declarations and Submit, whoever asks", async 
         return {
           kinds: yours.map((b: { yours: string }) => b.yours),
           states: filled.map((f: { state: string }) => f.state),
-          pressed: s.press({ id: sign.id }),
+          pressed: [
+            s.press({ id: sign.id }),
+            s.press({ id: sign.id, submit: true }),
+          ],
         };
       },
     });
@@ -540,10 +566,146 @@ test("refuses passwords, CAPTCHA, declarations and Submit, whoever asks", async 
   expect(answers).toEqual({
     kinds: ["password", "captcha"],
     states: ["refused", "refused"],
-    pressed: "yours",
+    pressed: ["yours", "yours"],
   });
   await expect(portal.locator("[name=password]")).toHaveValue("");
   await expect(portal).toHaveURL(/licence\.html/);
+});
+
+test("goes from checked papers to the portal in one press", async ({
+  edge,
+}) => {
+  await office(edge);
+  const app = await edge.newPage();
+  await app.goto(APP + "/services");
+  await app.getByRole("searchbox").fill("REV-103");
+  await app.locator(".service").first().click();
+  await app.getByRole("link", { name: /^Open the form,/ }).click();
+  await app.locator(".steps button").nth(1).click();
+  await app.getByRole("button", { name: "Try with sample papers" }).click();
+  await expect(app.locator(".pages li")).toHaveCount(5, { timeout: 30_000 });
+  await app.locator(".steps button").nth(2).click();
+  await app.locator('input[value="21/04/1998"]').fill("12/04/1998");
+  await app.locator(".steps button").nth(3).click();
+  const opened = edge.waitForEvent("page");
+  await app.getByRole("button", { name: "Practise first" }).click();
+  const portal = await opened;
+  await expect(portal).toHaveURL(/practice\/certificate/);
+  const panel = await beside(edge, portal);
+  // The customer is chosen already. Nothing is filled before the operator says so.
+  await expect(panel.getByText(/I have \d+ of \d+ details/)).toBeVisible();
+  await expect(portal.locator("[name=applicant_name]")).toHaveValue("");
+  await panel.screenshot({ path: "test-results/panel-ready.png" });
+  await panel.getByRole("textbox").fill("fill for the current person");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await expect(portal.locator("[name=applicant_name]")).not.toHaveValue("", {
+    timeout: 15_000,
+  });
+});
+
+test("asks before it writes a name that AI spelled", async ({ edge }) => {
+  await office(edge);
+  await edge.route("**/practice/tamil.html", (r) =>
+    r.fulfill({
+      contentType: "text/html",
+      body: `<h1>Name (practice)</h1><p>Invented portal.</p>
+        <label>Applicant name <input name="a" required></label>
+        <label>Applicant name in Tamil <input name="b" required></label>
+        <button type="button">Submit</button>`,
+    }),
+  );
+  const portal = await edge.newPage();
+  await portal.goto(APP + "/practice/tamil.html");
+  const panel = await beside(edge, portal);
+  await panel.evaluate(async () => {
+    const { people } = (await chrome.storage.session.get("people")) as {
+      people: Record<string, { fields: object; guessed?: string[] }>;
+    };
+    for (const p of Object.values(people)) {
+      p.fields = { ...p.fields, name_ta: "கவின் ராஜா" };
+      p.guessed = ["name_ta"];
+    }
+    await chrome.storage.session.set({ people });
+  });
+  await who(panel, "Kavin");
+  await panel.getByRole("button", { name: "Fill this form" }).click();
+  await expect(portal.locator("[name=a]")).toHaveValue("Kavin Raja");
+  await expect(portal.locator("[name=b]")).toHaveValue("");
+  await panel.getByRole("button", { name: /கவின் ராஜா/ }).click();
+  await expect(portal.locator("[name=b]")).toHaveValue("கவின் ராஜா");
+  // Nothing here is the operator's to fill, so only their word submits it.
+  await expect(
+    panel.getByRole("button", { name: "Check and press “Submit”" }),
+  ).toBeVisible();
+});
+
+test("never presses anything on a page that asks for money", async ({
+  edge,
+}) => {
+  await office(edge);
+  await edge.route("**/practice/fee.html", (r) =>
+    r.fulfill({
+      contentType: "text/html",
+      body: `<h1>Fee payment (practice)</h1><p>Invented portal.</p>
+        <label>Applicant name <input name="applicant"></label>
+        <button type="button" onclick="document.title='pressed'">Submit</button>
+        <button type="button" onclick="document.title='pressed'">Next</button>`,
+    }),
+  );
+  const portal = await edge.newPage();
+  await portal.goto(APP + "/practice/fee.html");
+  const panel = await beside(edge, portal);
+  await who(panel, "Kavin");
+  await panel.getByRole("button", { name: "Fill this form" }).click();
+  await expect(panel.getByText("Payment is yours")).toBeVisible();
+  await panel.getByRole("textbox").fill("submit it");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await panel.waitForTimeout(1_500);
+  expect(await portal.title()).not.toBe("pressed");
+});
+
+test("makes each file fit what the portal asks for", async ({ edge }) => {
+  await office(edge);
+  await edge.route("**/practice/files.html", (r) =>
+    r.fulfill({
+      contentType: "text/html",
+      body: `<h1>Uploads (practice)</h1><p>Invented portal.</p>
+        <div><label>Photo <input type="file" name="photo" accept=".jpg"></label>
+          <small>JPG, 10 KB to 50 KB, 300 x 400 px</small></div>
+        <div><label>Signature <input type="file" name="sign" accept=".jpg"></label></div>
+        <p class="error" id="e"></p>
+        <script>
+          document.querySelector("[name=sign]").addEventListener("change", (e) => {
+            createImageBitmap(e.target.files[0]).then((b) => {
+              if (b.width === 140 && b.height === 60) { e.target.dataset.ok = "1"; return; }
+            });
+            if (e.target.files[0].size > 4000) {
+              e.target.value = "";
+              document.getElementById("e").textContent =
+                "Signature must be 140 x 60 pixels and under 4 KB.";
+            }
+          });
+        </script>`,
+    }),
+  );
+  const portal = await edge.newPage();
+  await portal.goto(APP + "/practice/files.html");
+  const panel = await beside(edge, portal);
+  await who(panel, "Lakshmi");
+  await panel.getByRole("button", { name: "Fill this form" }).click();
+  await expect(portal.locator("[name=sign]")).toHaveAttribute("data-ok", "1", {
+    timeout: 15_000,
+  });
+  const photo = await portal
+    .locator("[name=photo]")
+    .evaluate(async (e: HTMLInputElement) => {
+      const file = e.files![0];
+      const { width, height } = await createImageBitmap(file);
+      return { size: file.size, width, height };
+    });
+  expect(photo).toMatchObject({ width: 300, height: 400 });
+  expect(photo.size).toBeGreaterThanOrEqual(10 * 1024);
+  expect(photo.size).toBeLessThanOrEqual(50_000);
 });
 
 test("an open app page connects again after the extension is reloaded", async ({

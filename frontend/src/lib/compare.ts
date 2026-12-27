@@ -151,18 +151,43 @@ export function fieldsFromText(text: string): Fields {
   return fields;
 }
 
+/** The one of two readings that a third reader also saw, or null when it helps neither. */
+function agreed(
+  a: string,
+  b: string,
+  third: string | undefined,
+  compare: typeof compareNames,
+): string | null {
+  const same = third?.trim()
+    ? [a, b].filter((v) => !compare(v, third.trim()))
+    : [];
+  return same.length === 1 ? same[0] : null;
+}
+
+/** What two of the three readers of one page agree on. Papers that differ are never settled here. */
+export function settle(doc: Doc, third: Fields): Partial<Doc> {
+  const fields = { ...doc.fields };
+  for (const { field, items } of findConflicts([doc])) {
+    const compare = field === "date_of_birth" ? compareDates : compareNames;
+    const right = agreed(items[0].value, items[1].value, third[field], compare);
+    if (right) fields[field] = right;
+  }
+  return { fields, readings: { ...doc.readings, third } };
+}
+
 /** Compares documents only within the same person's role. */
 export function findConflicts(docs: Doc[]): Conflict[] {
   const conflicts: Conflict[] = [];
   // Two models read the same page. Where they differ, one of them misread it.
   for (const d of docs) {
-    const { eye, reader } = d.readings;
+    const { eye, reader, third } = d.readings;
     if (!eye || !reader || d.fieldSource !== "sarvam") continue;
     for (const field of ["name", "date_of_birth", "father_name"] as const) {
       const [a, b] = [eye[field]?.trim(), reader[field]?.trim()];
       if (!a || !b || d.fields[field] !== reader[field]) continue;
       const compare = field === "date_of_birth" ? compareDates : compareNames;
       if (!compare(a, b)) continue;
+      if (agreed(a, b, third?.[field], compare)) continue;
       conflicts.push({
         id: ["read", field, d.id, a, b].join("|"),
         field,

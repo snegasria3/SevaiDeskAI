@@ -7,7 +7,7 @@ import {
   type Customer,
   type CustomerFile,
 } from "./details";
-import type { Doc, Output, Service } from "./types";
+import type { Doc, Fields, Output, Service } from "./types";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** A printed date as 1998-04-12. Text that is no date stays as it is. */
@@ -50,15 +50,30 @@ export function splitAddress(address: string): Record<string, string> {
   return out;
 }
 
+const PARTS = [
+  "mother_name",
+  "spouse_name",
+  "gender",
+  "house",
+  "street",
+  "village",
+  "taluk",
+  "district",
+  "state",
+  "pincode",
+] as const satisfies (keyof Fields)[];
+
 /** Makes a customer from papers the agent read and the operator checked. */
 export function fromCase(
   docs: Doc[],
   outputs: Record<string, Output>,
   service: Service | null,
   known: Customer | null,
+  /** Clean copies of papers that belong to no requirement. */
+  copies: { doc: Doc; blob: Blob }[] = [],
 ): Customer {
   const own = docs.filter((d) => d.role === "applicant");
-  const first = (key: "name" | "father_name" | "date_of_birth" | "address") =>
+  const first = (key: keyof Fields) =>
     own.map((d) => d.fields[key]?.trim()).find(Boolean) ?? "";
   const address = first("address");
   const read: Record<string, string> = {
@@ -67,6 +82,16 @@ export function fromCase(
     date_of_birth: isoDate(first("date_of_birth")),
     ...(address ? splitAddress(address) : {}),
   };
+  // The model sees where a printed address breaks, so its parts win over a cut at the commas.
+  for (const key of PARTS) {
+    const value = first(key);
+    if (value)
+      read[key] =
+        key === "pincode"
+          ? value.replace(/\s/g, "")
+          : // Lists on portals say "Salem", not "Salem District".
+            value.replace(/[\s,]+(district|taluk|dt|tk|மாவட்டம்|வட்டம்)\.?$/i, "");
+  }
   const files: CustomerFile[] = Object.values(outputs).map((o) => {
     const need = service?.requirements.find((r) => r.id === o.requirementId);
     const doc = docs.find((d) => o.docIds.includes(d.id));
@@ -80,12 +105,24 @@ export function fromCase(
       blob: o.blob,
     };
   });
+  for (const { doc, blob } of copies) {
+    const kind = doc.kind && doc.kind !== "other" ? doc.kind : "paper";
+    const twins = files.filter((f) => f.kind === kind).length;
+    const name = kind + (twins ? `_${twins + 1}` : "");
+    files.push({
+      id: `${name}-${blob.size}`,
+      name: `${name}.${blob.type === "application/pdf" ? "pdf" : "jpg"}`,
+      kind,
+      blob,
+    });
+  }
   const fields = { ...known?.fields };
   for (const [k, v] of Object.entries(read)) if (v) fields[k] = v;
   return {
     id: known?.id ?? crypto.randomUUID(),
     at: Date.now(),
     fields,
+    guessed: known?.guessed,
     files: [
       ...files,
       ...(known?.files ?? []).filter(

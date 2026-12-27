@@ -7,6 +7,7 @@ import { toWav } from "./wav";
 export function useMic(
   onText: (t: string) => void,
   onError: (code: string) => void,
+  tidy = false,
 ) {
   const [state, setState] = useState<"idle" | "recording" | "sending">("idle");
   const recorder = useRef<MediaRecorder | null>(null);
@@ -46,6 +47,7 @@ export function useMic(
       try {
         const text = await api.transcribe(
           await toWav(new Blob(chunks, { type: r.mimeType })),
+          tidy,
         );
         if (!alive.current) return;
         if (text) onText(text);

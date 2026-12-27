@@ -9,7 +9,9 @@ import {
   plain,
   valueOf,
 } from "../src/lib/details";
+import { readLimits } from "../src/lib/fileLimits";
 import { datePart, type Part } from "../src/lib/options";
+import { fitFile } from "./fit";
 import type { Box, FillState, Mark } from "./shapes";
 import type { Fill, Page, Seen } from "./portal";
 import { fileOf, type Form, type Person, type Rule } from "./store";
@@ -23,7 +25,11 @@ export interface Row {
   once?: string;
   /** Who decided: words on the form, an earlier visit, AI, or the operator. */
   how: "words" | "learned" | "ai" | "you" | null;
-  state: FillState | "unknown" | "yours" | "waiting";
+  state: FillState | "unknown" | "yours" | "waiting" | "too_big";
+  /** AI was not certain of the box or worked out the value, so the operator looks first. */
+  unsure?: boolean;
+  /** The size of the copy that was made for this box. */
+  made?: string;
 }
 
 const FILES: [string, RegExp][] = [
@@ -155,12 +161,14 @@ export async function matchWithAi(
   const found = new Map(
     matches.flatMap((m) => {
       const r = unclear[m.id - 1];
-      return r ? [[r.box.id, m.key] as const] : [];
+      return r ? [[r.box.id, m] as const] : [];
     }),
   );
   return rows.map((r) => {
-    const key = found.get(r.box.id);
-    return key ? { ...r, key, how: "ai", state: "waiting" } : r;
+    const m = found.get(r.box.id);
+    return m
+      ? { ...r, key: m.key, unsure: !m.sure, how: "ai", state: "waiting" }
+      : r;
   });
 }
 
@@ -174,20 +182,40 @@ export const rowValue = (r: Row | Rule, person: Person | null): string => {
 };
 
 /** The value, and the file itself when the box wants one. */
-export async function toFill(row: Row, person: Person | null): Promise<Fill> {
+export async function toFill(
+  row: Row,
+  person: Person | null,
+  /** What the portal complained about after the first try. */
+  complaint = "",
+): Promise<Fill & { made?: string }> {
   const note = person?.files.find((f) => "file:" + f.kind === row.key);
+  const own = note && person ? await fileOf(person.id, note.id) : null;
+  if (own && note) {
+    const fit = await fitFile(
+      own,
+      note.kind,
+      readLimits(complaint || row.box.note, row.box.accept),
+    );
+    return {
+      id: row.box.id,
+      value: fit.file.name,
+      part: null,
+      file: fit.file,
+      made: `${Math.max(1, Math.round(fit.bytes / 1000))} KB`,
+    };
+  }
   return {
     id: row.box.id,
     value: rowValue(row, person),
     part: row.once ? null : row.part,
-    file: note && person ? await fileOf(person.id, note.id) : null,
+    file: null,
   };
 }
 
 /** What to remember about a form, so the next visit needs no thinking. */
 export const learn = (rows: Row[]): Rule[] =>
   rows
-    .filter((r) => r.key || r.fixed !== null)
+    .filter((r) => (r.key || r.fixed !== null) && !r.unsure)
     .map(({ box, key, part, fixed }) => ({
       mark: box.mark,
       type: box.type,

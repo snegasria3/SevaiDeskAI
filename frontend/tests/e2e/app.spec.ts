@@ -651,7 +651,8 @@ test("nothing moves when the device asks for less motion", async ({ page }) => {
 
 const eye = (paper: keyof typeof PAPERS, more: object = {}) => ({
   found: true,
-  corners: PAPERS[paper].corners,
+  papers: [PAPERS[paper].corners],
+  side: "one",
   turns: 0,
   kind: "salary_certificate",
   title: "SALARY CERTIFICATE",
@@ -797,10 +798,14 @@ test("refusing AI reading keeps every paper on the computer", async ({
   expect(paths).not.toContain("/api/extract");
 });
 
-test("two readings that differ are shown and the operator decides", async ({
-  page,
-}) => {
+/** Two models read one page differently. A third one says what it saw. */
+async function misread(page: Page, third: string | null) {
   await aiOn(page);
+  await page.route("**/api/look/again*", (r) =>
+    third
+      ? r.fulfill({ json: { date_of_birth: third } })
+      : r.fulfill({ status: 503, json: { code: "unavailable" } }),
+  );
   await silent(page);
   await page.route("**/api/look*", (r) => r.fulfill({ json: eye("wood") }));
   await page.route(/api\/extract/, (r) =>
@@ -829,9 +834,20 @@ test("two readings that differ are shown and the operator decides", async ({
   );
   await toForm(page);
   await step(page, 3);
-  const item = page.locator(".conflicts li");
-  await expect(item).toContainText("read this page differently");
-  await item.getByRole("button", { name: "It says 12/04/1998" }).click();
+  return page.locator(".conflicts li");
+}
+test("an unclear reading is shown once and the operator decides", async ({
+  page,
+}) => {
+  const item = await misread(page, null);
+  await expect(item).toContainText("What does the paper say?");
+  await expect(item.getByText("13/04/1998")).toHaveCount(1);
+  await item.getByRole("button", { name: "12/04/1998" }).click();
+  await expect(item).toHaveCount(0);
+});
+test("a third reading settles it without the operator", async ({ page }) => {
+  const item = await misread(page, "12/04/1998");
+  await expect(page.locator('input[value="12/04/1998"]').first()).toBeVisible();
   await expect(item).toHaveCount(0);
 });
 
@@ -1217,7 +1233,7 @@ test("checked papers become a customer for the portal", async ({ page }) => {
   await samples(page);
   await expect(page.locator(".pages li")).toHaveCount(5, { timeout: 30_000 });
   await step(page, 4);
-  const fill = page.getByRole("button", { name: "Fill the portal form" });
+  const fill = page.getByRole("button", { name: "Fill on the portal" });
   // Not while two papers still disagree.
   await expect(fill).toBeDisabled();
   await step(page, 3);

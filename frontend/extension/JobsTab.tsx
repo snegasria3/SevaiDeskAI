@@ -10,12 +10,14 @@ import { useState } from "react";
 import { InfoBox } from "../src/components/InfoBox";
 import { matchesText } from "../src/lib/customers";
 import { customKeys, detailName, DETAILS } from "../src/lib/details";
+import { GoOn } from "./Turn";
 import type { Job, Rule, Step } from "./store";
 import type { Desk } from "./useDesk";
 
 const WHAT: Record<string, readonly [string, string]> = {
   captcha: ["CAPTCHA", "CAPTCHA"],
   password: ["password", "கடவுச்சொல்"],
+  payment: ["payment", "கட்டணம்"],
   otp: ["OTP", "OTP"],
   declaration: ["declaration", "உறுதிமொழி"],
 };
@@ -469,6 +471,7 @@ function Running({ d }: { d: Desk }) {
           )}
         </div>
       )}
+      {run.note === "yours" && <GoOn d={d} />}
       <Steps d={d} steps={run.job.steps} at={run.index} />
     </section>
   );

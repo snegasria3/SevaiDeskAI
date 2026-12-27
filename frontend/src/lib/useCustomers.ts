@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "./api";
 import { fromCase, sameCustomer } from "./customers";
 import type { Customer } from "./details";
 import {
@@ -6,11 +7,14 @@ import {
   findExtension,
   forgetExtension,
   onExtension,
+  openInExtension,
+  openPanel,
   syncExtension,
   type LinkFacts,
 } from "./extension";
+import { copyOf } from "./prepare";
 import type { Settings } from "./settings";
-import type { AiMode } from "./types";
+import type { AiMode, Doc } from "./types";
 import type { CaseStore } from "./useCaseStore";
 import * as vault from "./vault";
 
@@ -102,14 +106,16 @@ export function useCustomers(
         saved = [];
         if (!changed?.length) continue;
         await saveCustomers(
-          changed.map(({ id, at, fields }) => ({
+          changed.map(({ id, at, fields, guessed }) => ({
             id,
             at,
             fields,
+            guessed,
             files: latest.current.find((c) => c.id === id)?.files ?? [],
           })),
         );
-        saved = changed.map((c) => c.id);
+        // With the time, so a change made while this one was saved is not lost.
+        saved = changed.flatMap((c) => [c.id, `${c.id}@${c.at}`]);
         again.current = true;
       }
     } finally {
@@ -147,25 +153,56 @@ export function useCustomers(
     was.current = Boolean(session);
   }, [session]);
 
-  /** Turns the open case into a customer and chooses it in the extension. Returns the name. */
-  const handToPortal = useCallback(async (): Promise<string | null> => {
-    const { docs, outputs, service } = store.latest.current;
-    const fresh = fromCase(docs, outputs, service, null);
-    if (!fresh.fields.name) return null;
-    const known = sameCustomer(latest.current, fresh);
-    const customer = known ? fromCase(docs, outputs, service, known) : fresh;
-    await saveCustomers([customer]);
-    // The operator does not wait for this. Without the extension it only times out.
-    void share().then(() => chooseInExtension(customer.id));
-    return customer.fields.name;
-  }, [saveCustomers, share, store]);
+  /**
+   * Turns the open case into a customer, chooses it in the extension and, given an address, opens
+   * the portal with the assistant beside it. Returns the name, or null when none was read.
+   */
+  const fillOnPortal = useCallback(
+    async (url: string | null): Promise<string | null> => {
+      // Browsers open a side panel only at once after a press, so this cannot wait.
+      if (url && extension) openPanel();
+      const { docs, outputs, service, consent } = store.latest.current;
+      const used = new Set(Object.values(outputs).flatMap((o) => o.docIds));
+      const copies: { doc: Doc; blob: Blob }[] = [];
+      for (const doc of docs.filter(
+        (d) => d.role === "applicant" && !used.has(d.id),
+      )) {
+        const blob = await copyOf(doc).catch(() => null);
+        if (blob) copies.push({ doc, blob });
+      }
+      const build = (known: Customer | null) =>
+        fromCase(docs, outputs, service, known, copies);
+      const known = sameCustomer(latest.current, build(null));
+      const customer = build(known);
+      const { name, name_ta } = customer.fields;
+      if (!name) return null;
+      if (/[\u0b80-\u0bff]/.test(name)) customer.fields.name_ta ||= name;
+      else if (!name_ta && ai === "live" && (consent || settings.autoRead)) {
+        // A form may want the name in Tamil too. The operator sees it before it is used.
+        const tamil = await api.tamilName(name).catch(() => null);
+        if (tamil?.name) {
+          customer.fields.name_ta = tamil.name;
+          customer.guessed = ["name_ta"];
+        }
+      }
+      await saveCustomers([customer]);
+      // The operator does not wait for this. Without the extension it only times out.
+      void share().then(() =>
+        url
+          ? openInExtension(customer.id, url)
+          : chooseInExtension(customer.id),
+      );
+      return name;
+    },
+    [ai, extension, saveCustomers, settings.autoRead, share, store],
+  );
 
   return {
     customers,
     extension,
     saveCustomers,
     removeCustomer,
-    handToPortal,
+    fillOnPortal,
     chooseCustomer: chooseInExtension,
   };
 }

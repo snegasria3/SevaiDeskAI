@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { useState } from "react";
+import { InfoBox } from "../src/components/InfoBox";
 import {
   customKeys,
   detailName,
@@ -16,78 +17,115 @@ const WHY = {
   too_long: ["Too long for this box", "இந்தக் கட்டத்துக்கு நீளம் அதிகம்"],
   missing: ["Not in the customer's details", "வாடிக்கையாளர் விவரத்தில் இல்லை"],
   unknown: ["Choose what goes here", "இங்கு வர வேண்டியதைத் தேர்வு செய்யவும்"],
+  too_big: [
+    "This file cannot meet the portal's limit",
+    "இந்தக் கோப்பு போர்டலின் அளவுக்குப் பொருந்தாது",
+  ],
+  waiting: ["Is this right?", "இது சரியா?"],
 } as const;
 type Bad = keyof typeof WHY;
-const isBad = (r: Row): boolean => r.state in WHY;
+const isBad = (r: Row): boolean =>
+  r.state === "waiting" ? Boolean(r.unsure) : r.state in WHY;
+/** Before filling, a missing detail is worth asking for only when the portal insists on it. */
+const isUrgent = (r: Row) =>
+  isBad(r) && (r.box.required || !["missing", "unknown"].includes(r.state));
 
-/** The boxes of the open page: what needs the operator first, the rest folded away. */
-export function FormRows({ d }: { d: Desk }) {
-  const { L, rows, person } = d;
-  if (!rows.length || !person) return null;
-  const bad = rows.filter(isBad);
-  // Before filling, a missing detail is worth asking for only when the portal insists on it.
-  const first = bad.filter(
-    (r) => r.box.required || !["missing", "unknown"].includes(r.state),
-  );
-  const optional = bad.filter((r) => !first.includes(r));
-  const good = rows.filter((r) => r.state === "filled");
-  const waiting = rows.filter((r) => r.state === "waiting");
-  // An edit while the autopilot writes would stop it halfway.
-  const working = Boolean(d.busy && d.busy !== "waiting");
+/** Only the boxes that cannot be filled without the operator. */
+export function NeedsYou({ d }: { d: Desk }) {
+  const { L, person } = d;
+  const rows = person ? d.rows.filter(isUrgent) : [];
+  if (!rows.length) return null;
   return (
-    <fieldset className="rows" disabled={working}>
-      {first.length > 0 && (
-        <section className="card" aria-label={L("Needs you", "உங்கள் கவனம் தேவை")}>
-          <h2>
-            {L("Needs you", "உங்கள் கவனம் தேவை")}{" "}
-            <span className="count">{first.length}</span>
-          </h2>
-          <ul className="boxes">
-            {first.map((r) => (
-              <Fix key={r.box.id} d={d} r={r} />
-            ))}
-          </ul>
-        </section>
+    <fieldset disabled={Boolean(d.busy && d.busy !== "waiting")}>
+      <section className="card" aria-label={L("Needs you", "உங்கள் கவனம் தேவை")}>
+        <h2>
+          {L("Needs you", "உங்கள் கவனம் தேவை")}{" "}
+          <span className="count">{rows.length}</span>
+        </h2>
+        <ul className="boxes">
+          {rows.map((r) => (
+            <Fix key={r.box.id} d={d} r={r} />
+          ))}
+        </ul>
+      </section>
+    </fieldset>
+  );
+}
+
+/** Every other box, in one place for whoever wants to look. */
+export function AllBoxes({ d }: { d: Desk }) {
+  const { L, rows } = d;
+  const known = (r: Row) =>
+    r.state === "waiting" && !r.unsure && rowValue(r, d.person);
+  const optional = rows.filter(
+    (r) => !isUrgent(r) && (isBad(r) || (r.state === "waiting" && !known(r))),
+  );
+  const filled = rows.filter((r) => r.state === "filled");
+  const waiting = rows.filter(known);
+  const parts = [
+    [L("Filled", "நிரம்பியவை"), filled],
+    [L("Ready to fill", "நிரப்பத் தயார்"), waiting],
+  ] as const;
+  return (
+    <details className="card">
+      <summary>{L("All boxes", "எல்லாக் கட்டங்களும்")}</summary>
+      {parts.map(
+        ([name, list]) =>
+          list.length > 0 && (
+            <section key={name}>
+              <h3>
+                {name} <span className="count">{list.length}</span>
+              </h3>
+              <Plain d={d} rows={list} />
+            </section>
+          ),
       )}
       {optional.length > 0 && (
-        <details className="card">
-          <summary>
-            {L(
-              `Left empty, not required: ${optional.length}`,
-              `காலியாக உள்ளவை, கட்டாயமில்லை: ${optional.length}`,
-            )}
-          </summary>
+        <section>
+          <h3>
+            {L("Empty, not required", "காலியானவை, கட்டாயமில்லை")}{" "}
+            <span className="count">{optional.length}</span>
+          </h3>
           <ul className="boxes">
             {optional.map((r) => (
               <Fix key={r.box.id} d={d} r={r} />
             ))}
           </ul>
-        </details>
+        </section>
       )}
-      {good.length > 0 && (
-        <details className="card">
-          <summary className="good">
-            <Check aria-hidden size={16} />
-            {L(
-              `Filled and checked: ${good.length}`,
-              `நிரப்பிச் சரிபார்த்தவை: ${good.length}`,
-            )}
-          </summary>
-          <Plain d={d} rows={good} />
-        </details>
-      )}
-      {waiting.length > 0 && (
-        <details className="card">
-          <summary>
-            {L(
-              `Ready to fill: ${waiting.length}`,
-              `நிரப்பத் தயார்: ${waiting.length}`,
-            )}
-          </summary>
-          <Plain d={d} rows={waiting} />
-        </details>
-      )}
-    </fieldset>
+      <PutHere d={d} />
+    </details>
+  );
+}
+
+/** For portals nobody can match: click a box there, then a detail here. */
+function PutHere({ d }: { d: Desk }) {
+  const { L, person, lang } = d;
+  const list = Object.entries(person!.fields).filter(([, v]) => v);
+  return (
+    <details>
+      <summary>
+        {L("Put one detail in a box", "ஒரு விவரத்தை மட்டும் எழுது")}{" "}
+        <InfoBox label={L("More information", "மேலும் விவரம்")}>
+          {L(
+            "Click a box on the portal, then choose the detail here.",
+            "போர்டலில் ஒரு கட்டத்தைச் சொடுக்கி, இங்கே விவரத்தைத் தேர்வு செய்யவும்.",
+          )}
+        </InfoBox>
+      </summary>
+      <ul className="details-list">
+        {list.map(([key, value]) => (
+          <li key={key}>
+            <button onClick={() => void d.putHere(key)}>
+              <span>{detailName(key, lang)}</span>
+              <strong>
+                {d.prefs.hide && isHidden(key) ? masked(value) : value}
+              </strong>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -106,6 +144,7 @@ function Plain({ d, rows }: { d: Desk; rows: Row[] }) {
             <button className="where" onClick={() => void d.showBox(r.box.id)}>
               {nameOf(r)}
               {r.how === "ai" && <span className="tag">AI</span>}
+              {r.made && <span className="tag">{r.made}</span>}
             </button>
             <span className="value">
               {d.prefs.hide && r.key && isHidden(r.key)
@@ -123,9 +162,12 @@ function Plain({ d, rows }: { d: Desk; rows: Row[] }) {
 function Fix({ d, r }: { d: Desk; r: Row }) {
   const { L } = d;
   const [text, setText] = useState("");
-  const why = WHY[r.state as Bad];
+  const why =
+    WHY[r.state === "waiting" && !r.unsure ? "missing" : (r.state as Bad)];
   const file = r.box.type === "file";
-  const store = r.state === "missing" && r.key && !r.key.startsWith("file:");
+  const guess = Boolean(r.key && d.person?.guessed?.includes(r.key));
+  const store =
+    (r.state === "missing" || (r.unsure && guess)) && r.key && !file;
   const send = (value: string) =>
     store ? d.addDetail(r.key!, value) : d.setRow(r.box.id, { once: value });
   return (
@@ -134,6 +176,15 @@ function Fix({ d, r }: { d: Desk; r: Row }) {
         {nameOf(r)}
       </button>
       <span className="why">{L(why[0], why[1])}</span>
+      {r.unsure && (
+        <button
+          className="btn small"
+          onClick={() => void d.setRow(r.box.id, {})}
+        >
+          <Check aria-hidden size={15} />
+          {detailName(r.key!, d.lang)}: {rowValue(r, d.person)}
+        </button>
+      )}
       {file ? (
         <button className="btn small" onClick={() => void d.openApp()}>
           {L("Add the file", "கோப்பைச் சேர்")}

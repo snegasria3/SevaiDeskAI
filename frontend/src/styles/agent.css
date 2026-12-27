@@ -600,3 +600,31 @@ dialog.paper-dialog {
   align-items: center;
   gap: 4px;
 }
+.sides {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.sides [aria-pressed="true"] {
+  border-color: var(--teal);
+  background: var(--teal-pale);
+}
+.applicant {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 22px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.applicant dt {
+  font-size: 0.84rem;
+  color: var(--soft);
+}
+.applicant dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.applicant > :nth-child(4) {
+  grid-column: 1 / -1;
+}
