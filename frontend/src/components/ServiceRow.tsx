@@ -13,7 +13,7 @@ export function coverageText(
   if (s.window_status === "closed")
     return L("Applications closed", "விண்ணப்பம் முடிந்தது");
   if (s.coverage === "directory_only")
-    return L("Official link only", "அதிகாரப்பூர்வ இணைப்பு மட்டும்");
+    return L("Official link", "அதிகாரப்பூர்வ இணைப்பு");
   return L("Checklist", "ஆவணப் பட்டியல்");
 }
 
@@ -32,14 +32,11 @@ export function ServiceRow({ s }: { s: ServiceSummary }) {
           );
         }}
       >
-        <span className="service-name">
+        <span className="two-line">
           <strong>{L(s.label_en, s.label_ta)}</strong>
-          <span>
-            {[lang === "ta" ? s.label_en : s.label_ta, s.official_code]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
+          <span>{lang === "ta" ? s.label_en : s.label_ta}</span>
         </span>
+        <span className="quiet-text code">{s.official_code}</span>
         <span
           className={
             "tag " +

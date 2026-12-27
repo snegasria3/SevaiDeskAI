@@ -6,9 +6,12 @@
 }
 .tools {
   display: grid;
-  grid-template-columns: 270px minmax(0, 1fr);
-  gap: 28px;
+  grid-template-columns: 262px minmax(0, 1fr);
+  gap: 32px;
   align-items: start;
+}
+.tool-pick {
+  display: none;
 }
 .tools > nav {
   display: grid;
@@ -18,34 +21,34 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  color: var(--ink);
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--soft);
+  font-size: 0.95rem;
   text-decoration: none;
   line-height: 1.45;
 }
 .tools > nav a svg {
-  color: var(--teal);
   flex: none;
 }
 .tools > nav a:hover {
-  background: #e6eeec;
+  background: var(--fill);
+  color: var(--ink);
 }
 .tools > nav a[aria-current] {
   background: var(--teal-pale);
-  font-weight: 650;
+  color: var(--teal-dark);
+  font-weight: 600;
 }
 .tool {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 22px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-.tool h1 {
-  font-size: 1.4rem;
 }
 .tool > .btn.main {
   align-self: flex-start;
@@ -141,7 +144,7 @@
   grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
   gap: 20px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius);
   padding: 14px;
 }
 .fix-view {
@@ -176,7 +179,6 @@
   gap: 4px 10px;
 }
 .sizes strong {
-  font-family: var(--display);
   font-size: 1.7rem;
   line-height: 1.2;
   color: var(--teal);
@@ -267,13 +269,14 @@
   .tools {
     grid-template-columns: minmax(0, 1fr);
   }
-  .tools > nav {
-    grid-template-columns: 1fr 1fr;
+  .tools {
+    gap: 16px;
   }
-}
-@media (max-width: 420px) {
   .tools > nav {
-    grid-template-columns: 1fr;
+    display: none;
+  }
+  .tool-pick {
+    display: block;
   }
 }
 @media (max-width: 680px) {

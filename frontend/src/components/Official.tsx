@@ -230,71 +230,64 @@ export function OfficialServices() {
   });
   return (
     <>
-      <div className="filters">
+      <div className="toolbar">
         <input
           type="search"
           aria-label={L(
             "Search the official list",
             "அதிகாரப்பூர்வ பட்டியலில் தேடு",
           )}
-          placeholder={L(
-            "Name or department in English",
-            "ஆங்கிலத்தில் பெயர் அல்லது துறை",
-          )}
+          placeholder={L("Search in English", "ஆங்கிலத்தில் தேடவும்")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         {list && <LiveBadge live={list.live} at={list.checked_at} />}
-      </div>
-      <p className="hint">
-        {L(
-          "Charges as printed on the official page.",
-          "கட்டணங்கள் அதிகாரப்பூர்வ பக்கத்தில் உள்ளபடி.",
-        )}{" "}
         {list && (
-          <>
-            <a href={list.url} target="_blank" rel="noopener noreferrer">
-              {L("Open it", "திற")} <ExternalLink aria-hidden size={14} />
-            </a>
-          </>
+          <a
+            className="outside"
+            href={list.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {L("Official page", "அதிகாரப்பூர்வ பக்கம்")}
+            <ExternalLink aria-hidden size={14} />
+          </a>
         )}
-      </p>
+        <span className="quiet-text" role="status">
+          {shown && L(`${shown.length} services`, `${shown.length} சேவைகள்`)}
+        </span>
+      </div>
       {!shown ? (
-        <ul className="service-list" aria-busy>
+        <ul className="panel" aria-busy>
           {[1, 2, 3, 4, 5, 6].map((n) => (
-            <li key={n} className="service">
+            <li key={n} className="loading-row">
               <span className="skeleton" />
             </li>
           ))}
         </ul>
       ) : (
-        <>
-          <p role="status">
-            {L(`${shown.length} services`, `${shown.length} சேவைகள்`)}
-          </p>
-          <ul className="service-list official-list">
-            {shown.map((r, i) => (
-              <li key={i}>
-                <div className="grow">
-                  <strong lang="en">{r.name}</strong>
-                  <p className="spec" lang="en">
-                    {r.department}
-                    {r.days && ` · ${r.days}`}
-                  </p>
-                  <Papers row={r} />
-                </div>
-                <span className="charge">
-                  {rupees(r.service_charge, L)}
-                  {/^[1-9]\d*$/.test(r.application_fee) && (
-                    <small>
-                      +{rupees(r.application_fee, L)} {L("fee", "கட்டணம்")}
-                    </small>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
+        <ul className="panel official-list">
+          {shown.map((r, i) => (
+            <li key={i}>
+              <div className="grow">
+                <strong lang="en">{r.name}</strong>
+                <p className="spec" lang="en">
+                  {r.department}
+                  {r.days && ` · ${r.days}`}
+                </p>
+                <Papers row={r} />
+              </div>
+              <span className="charge">
+                {rupees(r.service_charge, L)}
+                {/^[1-9]\d*$/.test(r.application_fee) && (
+                  <small>
+                    +{rupees(r.application_fee, L)} {L("fee", "கட்டணம்")}
+                  </small>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );

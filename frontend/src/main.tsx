@@ -1,4 +1,4 @@
-import "@fontsource-variable/anek-tamil";
+import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-tamil";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

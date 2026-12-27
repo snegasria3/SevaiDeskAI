@@ -22,20 +22,21 @@ const PAGES: Partial<Record<string, () => ReactNode>> = {
   cases: Cases,
   activity: Activity,
   settings: SettingsPage,
-  signin: SignIn,
 };
 
 export function App() {
   const { L, lang, loadError, load } = useWorkspace();
   const path = useRoute();
-  const Page = PAGES[path.split("/")[1]];
+  const page = path.split("/")[1];
+  if (page === "signin") return <SignIn />;
+  const Page = PAGES[page] ?? Agent;
   return (
     <>
       <a className="skip" href="#main">
         {L("Skip to content", "உள்ளடக்கத்திற்குச் செல்")}
       </a>
       <Rail path={path} />
-      <main id="main" className={Page ? "page" : "work"} tabIndex={-1}>
+      <main id="main" tabIndex={-1}>
         {loadError && (
           <div className="notice bad" role="alert">
             <p>{ERROR[loadError][lang]}</p>
@@ -44,10 +45,7 @@ export function App() {
             </button>
           </div>
         )}
-        {Page ? <Page /> : <Agent />}
-        <footer className="foot">
-          {L("Not a government website.", "இது அரசு இணையதளம் அல்ல.")}
-        </footer>
+        <Page />
       </main>
       <ClearDialog />
     </>

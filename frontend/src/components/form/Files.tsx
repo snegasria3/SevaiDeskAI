@@ -9,7 +9,7 @@ import { FilePick, PICTURES } from "../FilePick";
 import { Info } from "../Info";
 import { PaperDialog } from "../Papers";
 
-import { limitText } from "../../lib/limits";
+import { limitText, pagesText } from "../../lib/limits";
 import { StatusIcon } from "./StatusIcon";
 export function Files({ service }: { service: Service }) {
   const {
@@ -52,20 +52,18 @@ export function Files({ service }: { service: Service }) {
     (d) => !slots.some((r) => r.id === d.requirementId),
   );
   const choose = (d: Doc) => (
-    <label className="inline">
-      {L("This is", "இது")}
-      <select
-        value={d.requirementId ?? ""}
-        onChange={(e) => void assign(d.id, e.target.value || null)}
-      >
-        <option value="">{L("Choose…", "தேர்வு செய்…")}</option>
-        {slots.map((r) => (
-          <option key={r.id} value={r.id}>
-            {L(r.label_en, r.label_ta)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <select
+      aria-label={L("This is", "இது")}
+      value={d.requirementId ?? ""}
+      onChange={(e) => void assign(d.id, e.target.value || null)}
+    >
+      <option value="">{L("Choose…", "தேர்வு செய்…")}</option>
+      {slots.map((r) => (
+        <option key={r.id} value={r.id}>
+          {L(r.label_en, r.label_ta)}
+        </option>
+      ))}
+    </select>
   );
   const remove = (d: Doc) => (
     <button
@@ -136,7 +134,7 @@ export function Files({ service }: { service: Service }) {
           </ul>
         </section>
       )}
-      <ul className="slots">
+      <ul className="panel slots">
         {slots.map((r) => {
           const state = status(r.id);
           const docs = job.docs.filter((d) => d.requirementId === r.id);
@@ -187,14 +185,14 @@ export function Files({ service }: { service: Service }) {
                             {L("Original", "மூலம்")}: {kb(d.file.size)}
                             {d.width
                               ? `, ${d.width}×${d.height} px`
-                              : `, ${d.pages} ${L("page(s)", "பக்கம்")}`}
+                              : `, ${pagesText(d.pages, L)}`}
                           </p>
                           {choose(d)}
                           {d.suggested && (
                             <span className="hint">
                               {" "}
                               {L(
-                                "Our guess. Please check.",
+                                "Our guess. Check it.",
                                 "எங்கள் ஊகம். சரிபார்க்கவும்.",
                               )}
                             </span>
@@ -248,60 +246,64 @@ export function Files({ service }: { service: Service }) {
                             alt={L("Prepared copy", "தயாரித்த நகல்")}
                           />
                         )}
-                        <p className="result">
-                          {L("Prepared", "தயார்")}:{" "}
-                          <strong>{kb(out.blob.size)}</strong>
-                          {out.width ? `, ${out.width}×${out.height} px` : ""}
-                        </p>
-                        {out.notes.map((n) => (
-                          <p key={n} className="spec">
-                            {NOTE[n][lang]}
+                        <div className="made-text">
+                          <p className="result">
+                            {L("Prepared", "தயார்")}:{" "}
+                            <strong>{kb(out.blob.size)}</strong>
+                            {out.width ? `, ${out.width}×${out.height} px` : ""}
                           </p>
-                        ))}
-                        {(job.options[r.id]?.plain ||
-                          out.notes.includes("straightened") ||
-                          out.notes.includes("brightened")) && (
-                          <label className="check">
-                            <input
-                              type="checkbox"
-                              checked={!job.options[r.id]?.plain}
-                              onChange={(e) =>
-                                void adjust(r.id, { plain: !e.target.checked })
-                              }
-                            />
-                            {L("Clean this scan", "ஸ்கேனைச் சீராக்கு")}
-                          </label>
-                        )}
-                        {state?.issues
-                          .filter(
-                            (i) =>
-                              i !== "quality" ||
-                              !out.notes.includes("strip_empty"),
-                          )
-                          .map((i) => (
-                            <p key={i} className="error">
-                              {ISSUE[i][lang]}
+                          {out.notes.map((n) => (
+                            <p key={n} className="spec">
+                              {NOTE[n][lang]}
                             </p>
                           ))}
-                        <div className="row">
-                          {docs.length === 1 &&
-                            docs[0].mime !== "application/pdf" && (
-                              <button
-                                className="btn"
-                                onClick={() => setAdjusting(r.id)}
-                              >
-                                <SlidersHorizontal aria-hidden size={16} />
-                                {L("Adjust", "சரிசெய்")}
-                              </button>
-                            )}
-                          <a
-                            className="btn"
-                            href={out.url}
-                            download={outputName(out, service)}
-                          >
-                            <Download aria-hidden size={16} />
-                            {L("Save", "சேமி")}
-                          </a>
+                          {(job.options[r.id]?.plain ||
+                            out.notes.includes("straightened") ||
+                            out.notes.includes("brightened")) && (
+                            <label className="check">
+                              <input
+                                type="checkbox"
+                                checked={!job.options[r.id]?.plain}
+                                onChange={(e) =>
+                                  void adjust(r.id, {
+                                    plain: !e.target.checked,
+                                  })
+                                }
+                              />
+                              {L("Clean this scan", "ஸ்கேனைச் சீராக்கு")}
+                            </label>
+                          )}
+                          {state?.issues
+                            .filter(
+                              (i) =>
+                                i !== "quality" ||
+                                !out.notes.includes("strip_empty"),
+                            )
+                            .map((i) => (
+                              <p key={i} className="error">
+                                {ISSUE[i][lang]}
+                              </p>
+                            ))}
+                          <div className="row">
+                            {docs.length === 1 &&
+                              docs[0].mime !== "application/pdf" && (
+                                <button
+                                  className="btn"
+                                  onClick={() => setAdjusting(r.id)}
+                                >
+                                  <SlidersHorizontal aria-hidden size={16} />
+                                  {L("Adjust", "சரிசெய்")}
+                                </button>
+                              )}
+                            <a
+                              className="btn"
+                              href={out.url}
+                              download={outputName(out, service)}
+                            >
+                              <Download aria-hidden size={16} />
+                              {L("Save", "சேமி")}
+                            </a>
+                          </div>
                         </div>
                       </>
                     ) : (

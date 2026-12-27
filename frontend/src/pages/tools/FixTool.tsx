@@ -20,6 +20,7 @@ import {
 import { download, kb } from "../../lib/export";
 import { bytesOf, FileProblem, MAX_FILE, sniff } from "../../lib/image";
 import { compressPdf, pdfInfo, scansToPdf } from "../../lib/pdf";
+import { pagesText } from "../../lib/limits";
 import { ERROR, NOTE, QUALITY } from "../../lib/words";
 import { useWorkspace } from "../../lib/workspace";
 
@@ -304,11 +305,7 @@ export function FixTool() {
               {i.pdf ? (
                 <div className="fix-pdf">
                   <FileText aria-hidden size={44} />
-                  {i.made?.pages && (
-                    <span>
-                      {i.made.pages} {L("page(s)", "பக்கம்")}
-                    </span>
-                  )}
+                  {i.made?.pages && <span>{pagesText(i.made.pages, L)}</span>}
                 </div>
               ) : i.state === "done" && i.made ? (
                 <Compare before={i.source} after={i.made.url} />

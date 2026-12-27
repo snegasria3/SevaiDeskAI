@@ -8,8 +8,10 @@ import {
 import { AccessCode } from "../components/AccessCode";
 import { Info } from "../components/Info";
 import { Link } from "../components/Link";
+import { Page } from "../components/Page";
 import { api } from "../lib/api";
 import { errorCode } from "../lib/case";
+import { daysText } from "../lib/limits";
 import { MODELS, type AgentModel } from "../lib/settings";
 import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
@@ -18,7 +20,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="setting-group">
       <h2>{title}</h2>
-      <div>{children}</div>
+      <div className="panel">{children}</div>
     </section>
   );
 }
@@ -89,17 +91,11 @@ export function SettingsPage() {
   const [sure, setSure] = useState(false);
   const mode = {
     live: s.apiKey
-      ? L("On, with your own key", "இயக்கத்தில், உங்கள் விசையுடன்")
-      : L("On, with this server's key", "இயக்கத்தில், சேவையகத்தின் விசையுடன்"),
-    locked: L(
-      "Needs an access code or your own key",
-      "அணுகல் குறியீடு அல்லது உங்கள் விசை தேவை",
-    ),
-    off: L("Off. Add a key to turn it on", "நிறுத்தத்தில். இயக்க விசையைச் சேர்க்கவும்"),
-    budget: L(
-      "This server's limit is used up. Add your own key",
-      "சேவையக வரம்பு முடிந்தது. உங்கள் விசையைச் சேர்க்கவும்",
-    ),
+      ? L("On, your key", "இயக்கத்தில், உங்கள் விசை")
+      : L("On, shared key", "இயக்கத்தில், பொது விசை"),
+    locked: L("Needs a code or key", "குறியீடு அல்லது விசை தேவை"),
+    off: L("Off", "நிறுத்தத்தில்"),
+    budget: L("Shared limit used up", "பொது வரம்பு முடிந்தது"),
   }[ai];
   async function save() {
     const before = s.apiKey;
@@ -115,100 +111,108 @@ export function SettingsPage() {
     }
   }
   return (
-    <>
-      <h1>{L("Settings", "அமைப்புகள்")}</h1>
+    <Page title={L("Settings", "அமைப்புகள்")}>
       {!session && (
-        <p className="notice">
-          {L(
-            "These last until this tab closes. ",
-            "இவை இந்தப் பக்கத்தை மூடும் வரை மட்டுமே இருக்கும். ",
-          )}
-          <Link to="/signin">
-            {L("Sign in to keep them", "வைத்திருக்க உள்நுழையவும்")}
+        <div className="notice">
+          <p>
+            {L(
+              "As a guest, your changes last until you close this tab.",
+              "விருந்தினராக இருந்தால், மாற்றங்கள் இந்தப் பக்கத்தை மூடும் வரை மட்டுமே.",
+            )}
+          </p>
+          <Link to="/signin" className="btn">
+            {L("Sign in", "உள்நுழை")}
           </Link>
-        </p>
+        </div>
       )}
       <Group title={L("AI connection", "AI இணைப்பு")}>
-        <p>
-          <strong>{L("Sarvam AI", "Sarvam AI")}:</strong>{" "}
-          <span role="status">{mode}</span>
-        </p>
-        {s.apiKey ? (
-          <div className="row">
-            <code>{"•".repeat(12) + s.apiKey.slice(-4)}</code>
-            <button
-              className="btn"
-              onClick={() => {
-                change({ apiKey: "" });
-                setState("");
-              }}
-            >
-              {L("Remove key", "விசையை அகற்று")}
-            </button>
-          </div>
-        ) : (
-          <form
-            className="key-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void save();
-            }}
+        <div className="field">
+          <strong>Sarvam AI</strong>
+          <span
+            role="status"
+            className={"tag" + (ai === "live" ? " good" : "")}
           >
-            <label>
-              {L("Your Sarvam API key", "உங்கள் Sarvam API விசை")}
-              <input
-                type="password"
-                value={key}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(e) => {
-                  setKey(e.target.value);
+            {mode}
+          </span>
+        </div>
+        <div className="key-box">
+          {s.apiKey ? (
+            <div className="row">
+              <code>{"•".repeat(12) + s.apiKey.slice(-4)}</code>
+              <button
+                className="btn"
+                onClick={() => {
+                  change({ apiKey: "" });
                   setState("");
                 }}
-              />
-            </label>
-            <button
-              className="btn main"
-              disabled={state === "busy" || key.trim().length < 12}
+              >
+                {L("Remove key", "விசையை அகற்று")}
+              </button>
+            </div>
+          ) : (
+            <form
+              className="key-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void save();
+              }}
             >
-              {state === "busy"
-                ? L("Checking…", "சரிபார்க்கிறது…")
-                : L("Check and use", "சரிபார்த்துப் பயன்படுத்து")}
-            </button>
-          </form>
-        )}
-        {state === "good" && s.apiKey && (
-          <p className="good-text" role="status">
-            {L("The key works.", "விசை வேலை செய்கிறது.")}
+              <label>
+                {L("Your Sarvam API key", "உங்கள் Sarvam API விசை")}
+                <input
+                  type="password"
+                  value={key}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(e) => {
+                    setKey(e.target.value);
+                    setState("");
+                  }}
+                />
+              </label>
+              <button
+                className="btn main"
+                disabled={state === "busy" || key.trim().length < 12}
+              >
+                {state === "busy"
+                  ? L("Checking…", "சரிபார்க்கிறது…")
+                  : L("Save key", "விசையைச் சேமி")}
+              </button>
+            </form>
+          )}
+          {state === "good" && s.apiKey && (
+            <p className="good-text" role="status">
+              {L("The key works.", "விசை வேலை செய்கிறது.")}
+            </p>
+          )}
+          {state && !["busy", "good"].includes(state) && (
+            <p className="error" role="alert">
+              {state === "provider_key"
+                ? L(
+                    "Sarvam did not accept this key.",
+                    "Sarvam இந்த விசையை ஏற்கவில்லை.",
+                  )
+                : ERROR[state][lang]}
+            </p>
+          )}
+          <p className="hint">
+            {L("Get a key at ", "விசை பெற: ")}
+            <a
+              href="https://indus.sarvam.ai/key-management"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              indus.sarvam.ai
+            </a>
+            <Info>
+              {L(
+                "Calls are paid from your Sarvam credits. The key passes through this app's server for each call and is not stored there.",
+                "அழைப்புகளுக்கு உங்கள் Sarvam கிரெடிட் பயன்படும். ஒவ்வொரு அழைப்பிலும் விசை இந்தச் செயலியின் சேவையகம் வழியாகச் செல்லும்; அங்கு சேமிக்கப்படாது.",
+              )}
+            </Info>
           </p>
-        )}
-        {state && !["busy", "good"].includes(state) && (
-          <p className="error" role="alert">
-            {state === "provider_key"
-              ? L(
-                  "Sarvam did not accept this key.",
-                  "Sarvam இந்த விசையை ஏற்கவில்லை.",
-                )
-              : ERROR[state][lang]}
-          </p>
-        )}
-        <p className="hint">
-          {L("Get a key at ", "விசை பெற: ")}
-          <a
-            href="https://indus.sarvam.ai/key-management"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            indus.sarvam.ai
-          </a>
-          <Info>
-            {L(
-              "Calls are paid from your Sarvam credits. The key passes through this app's server for each call and is not stored there.",
-              "அழைப்புகளுக்கு உங்கள் Sarvam கிரெடிட் பயன்படும். ஒவ்வொரு அழைப்பிலும் விசை இந்தச் செயலியின் சேவையகம் வழியாகச் செல்லும்; அங்கு சேமிக்கப்படாது.",
-            )}
-          </Info>
-        </p>
-        <AccessCode />
+        </div>
+        {ai === "locked" && <AccessCode />}
       </Group>
       <Group title={L("Agent", "முகவர்")}>
         <Field
@@ -294,10 +298,15 @@ export function SettingsPage() {
       </Group>
       {session && (
         <Group title={L("Account and data", "கணக்கும் தரவும்")}>
-          <p>
-            <strong>{session.account.name}</strong>
-            {session.account.centre && ` · ${session.account.centre}`}
-          </p>
+          <div className="field">
+            <span className="two-line">
+              <strong>{session.account.name}</strong>
+              {session.account.centre && <span>{session.account.centre}</span>}
+            </span>
+            <button className="btn" onClick={lock}>
+              {L("Lock now", "இப்போது பூட்டு")}
+            </button>
+          </div>
           <Toggle
             on={s.saveCases}
             set={(saveCases) => change({ saveCases })}
@@ -314,7 +323,7 @@ export function SettingsPage() {
             >
               {[1, 7, 30].map((n) => (
                 <option key={n} value={n}>
-                  {L(`${n} day(s)`, `${n} நாட்கள்`)}
+                  {daysText(n, L)}
                 </option>
               ))}
             </select>
@@ -332,10 +341,8 @@ export function SettingsPage() {
               <option value={0}>{L("Never", "வேண்டாம்")}</option>
             </select>
           </Field>
-          <div className="row">
-            <button className="btn" onClick={lock}>
-              {L("Lock now", "இப்போது பூட்டு")}
-            </button>
+          <div className="field">
+            <strong>{L("Delete account", "கணக்கை நீக்கு")}</strong>
             {sure ? (
               <button
                 className="btn danger"
@@ -354,6 +361,6 @@ export function SettingsPage() {
           </div>
         </Group>
       )}
-    </>
+    </Page>
   );
 }

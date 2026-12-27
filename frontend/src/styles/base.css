@@ -1,7 +1,7 @@
 /* Colours, type and shared controls. */
 :root {
   --card: #fff;
-  --paper: #f7f9f8;
+  --paper: #f8f9f9;
   --fill: #ebf0ee;
   --ink: #14211e;
   --soft: #52615d;
@@ -15,11 +15,11 @@
   --red: #ab2430;
   --red-pale: #fdebec;
   --gold: #f0b429;
-  --radius: 12px;
-  --display: "Anek Tamil Variable", "Noto Sans Tamil Variable", sans-serif;
+  --radius: 10px;
   /* 15px, and it still follows the size set in the browser. */
   font:
-    93.75% / 1.6 "Noto Sans Tamil Variable",
+    93.75% / 1.55 "Inter Variable",
+    "Noto Sans Tamil Variable",
     "Nirmala UI",
     system-ui,
     sans-serif;
@@ -68,14 +68,15 @@ img {
 .btn {
   font: inherit;
   font-size: 0.95rem;
-  line-height: 1.4;
-  min-height: 40px;
+  font-weight: 500;
+  line-height: 1.3;
+  min-height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   padding: 7px 14px;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid var(--line-strong);
   background: var(--card);
   color: var(--ink);
@@ -115,7 +116,7 @@ img {
 }
 .btn.icon {
   padding: 7px;
-  min-width: 42px;
+  min-width: 38px;
 }
 .btn.recording {
   background: var(--red);
@@ -133,10 +134,10 @@ select {
 input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
 select {
   width: 100%;
-  min-height: 40px;
-  padding: 7px 10px;
+  min-height: 38px;
+  padding: 6px 11px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--card);
 }
 input[type="checkbox"],
@@ -177,10 +178,6 @@ input[type="radio"] {
   color: var(--red);
   font-size: 0.95rem;
 }
-.lead {
-  color: var(--soft);
-  max-width: 62ch;
-}
 .fname {
   overflow-wrap: anywhere;
   font-size: 0.92rem;
@@ -193,14 +190,14 @@ input[type="radio"] {
   cursor: pointer;
 }
 .check input {
-  margin-top: 4px;
+  margin-top: calc((1lh - 18px) / 2);
 }
 .tag {
   font-size: 0.8rem;
   line-height: 1.5;
   padding: 1px 8px;
-  border-radius: 4px;
-  background: #e6eeec;
+  border-radius: 6px;
+  background: var(--fill);
   color: #434d4b;
   white-space: nowrap;
   font-weight: 500;
@@ -218,6 +215,9 @@ input[type="radio"] {
   gap: 10px;
   align-items: flex-start;
   justify-content: space-between;
+}
+.notice:has(> .btn) {
+  align-items: center;
 }
 .notice.stack {
   flex-direction: column;
@@ -237,16 +237,13 @@ input[type="radio"] {
   background: var(--red-pale);
   border-color: #e3b1a9;
 }
-.notice svg {
+.notice > svg {
   flex: none;
-  margin-top: 4px;
+  margin-top: calc((1lh - 18px) / 2);
 }
 .notice ul {
   list-style: disc;
   padding-left: 22px;
-}
-.full {
-  flex-basis: 100%;
 }
 .count {
   background: var(--amber);
@@ -392,9 +389,9 @@ h1 {
   font-weight: 680;
 }
 h2 {
-  line-height: 1.45;
-  font-weight: 650;
-  font-size: 1.15rem;
+  line-height: 1.4;
+  font-weight: 620;
+  font-size: 1.05rem;
 }
 .stack {
   display: flex;
@@ -442,8 +439,7 @@ h2 {
 .drop {
   border: 1.5px dashed var(--line-strong);
   background: var(--paper);
-  border-radius: 16px;
-  border-width: 2px;
+  border-radius: var(--radius);
 }
 ::view-transition {
   pointer-events: none;
@@ -451,11 +447,6 @@ h2 {
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.18s;
-}
-.btn > svg,
-.rail nav svg,
-.tools > nav svg {
-  translate: 0 -2px;
 }
 .num {
   font-variant-numeric: tabular-nums;
@@ -474,9 +465,6 @@ h2 {
     transition:
       background 0.12s,
       border-color 0.12s;
-  }
-  .btn:active:not(:disabled) {
-    transform: scale(0.97);
   }
   .kolam-line {
     transition: stroke-dashoffset 1.1s cubic-bezier(0.3, 0, 0.2, 1);
@@ -551,7 +539,7 @@ h2 {
   place-items: center;
   width: 28px;
   height: 28px;
-  margin: -4px 2px;
+  margin: -4px 0;
   padding: 0;
   vertical-align: middle;
   border: 0;
@@ -573,21 +561,11 @@ h2 {
   background: var(--ink);
   color: #fff;
   font:
-    400 0.9rem/1.55 "Noto Sans Tamil Variable",
+    400 0.9rem/1.5 "Inter Variable",
+    "Noto Sans Tamil Variable",
     sans-serif;
   white-space: normal;
   text-align: left;
-}
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.92rem;
-  color: var(--soft);
-  text-decoration: none;
-}
-.back:hover {
-  color: var(--teal);
 }
 /* A phone zooms in on smaller fields. */
 @media (pointer: coarse) {

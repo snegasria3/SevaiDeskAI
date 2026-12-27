@@ -6,9 +6,9 @@
 
 Built for the Sarvam AI Year-End Hackathon, December 2026.
 
-![Home page in Tamil](docs/home.png)
+![Home page](docs/home.png)
 
-![The agent reading five phone photos](docs/agent.png)
+![Before papers go to AI, the agent shows the steps, what is sent and the cost](docs/agent.png)
 
 ![The end of a case: the difference was answered, and the form is one click away](docs/end.png)
 

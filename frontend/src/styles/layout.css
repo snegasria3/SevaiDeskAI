@@ -1,24 +1,51 @@
-/* The frame: navigation, page area and footer. */
+/* The frame: side bar, top bar and the content between two shared edges. */
 #root {
   min-height: 100dvh;
 }
 main {
+  --edge: max(32px, calc((100% - 1080px) / 2));
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-.page {
-  width: 100%;
-  max-width: 1040px;
-  margin-inline: auto;
-  padding: 32px 32px 20px;
-  gap: 22px;
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px var(--edge);
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+.top h1 {
+  min-width: 0;
+  font-size: 1.12rem;
+  line-height: 1.35;
+}
+.top-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin-left: auto;
+}
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px var(--edge) 20px;
 }
 .foot {
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 20px;
   font-size: 0.82rem;
   color: var(--soft);
+}
+main > .notice {
+  margin: 16px var(--edge) 0;
 }
 .skip {
   position: absolute;
@@ -31,11 +58,13 @@ main {
   padding: 8px 14px;
   background: var(--card);
 }
+
+/* Side bar */
 .rail {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px 10px 10px;
+  gap: 12px;
+  padding: 0 12px 12px;
   background: var(--paper);
   border-right: 1px solid var(--line);
   scrollbar-width: thin;
@@ -43,17 +72,20 @@ main {
 .brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
+  height: 56px;
+  flex: none;
   padding-inline: 8px;
-  font-weight: 700;
-  font-size: 1.12rem;
-  color: var(--teal-dark);
+  font-weight: 680;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
 }
 .brand .kolam {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
 }
 .brand .kolam-base {
   display: none;
@@ -66,21 +98,26 @@ main {
 }
 .rail nav {
   display: grid;
-  gap: 1px;
+  gap: 2px;
 }
 .rail nav a {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 38px;
-  padding: 5px 10px;
+  min-height: 36px;
+  padding: 6px 10px;
   border-radius: 8px;
   color: var(--soft);
   text-decoration: none;
+  font-size: 0.95rem;
   line-height: 1.35;
+}
+.rail nav svg {
+  flex: none;
 }
 .rail nav a:hover {
   background: var(--fill);
+  color: var(--ink);
 }
 .rail nav a[aria-current] {
   background: var(--teal-pale);
@@ -93,15 +130,16 @@ main {
 .rail-end {
   margin-top: auto;
   display: grid;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
   font-size: 0.88rem;
 }
 .case-now {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 8px;
+  gap: 4px 8px;
   align-items: center;
-  padding: 10px 10px 6px;
+  padding: 10px 6px 6px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--card);
@@ -123,10 +161,14 @@ main {
 .ai-now {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 4px 10px;
+  gap: 10px;
+  min-height: 32px;
+  padding: 4px 13px;
   color: var(--soft);
   text-decoration: none;
+}
+.ai-now:hover {
+  color: var(--ink);
 }
 .ai-now i {
   width: 8px;
@@ -141,30 +183,24 @@ main {
   display: flex;
   justify-content: space-between;
   gap: 4px;
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--line);
 }
 .rail-row .btn {
   min-width: 0;
-  padding-inline: 8px;
+  padding-inline: 9px;
   font-size: 0.88rem;
 }
 .who {
-  max-width: 82px;
+  max-width: 76px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The Tamil font sits high on its line, so icons move up to meet it. */
-.btn > svg,
-.rail nav svg,
-.tools > nav svg {
-  translate: 0 -1px;
-}
 @media (min-width: 901px) {
-  #root {
+  #root:has(> .rail) {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 232px minmax(0, 1fr);
   }
   .rail {
     position: sticky;
@@ -172,15 +208,29 @@ main {
     height: 100dvh;
     overflow-y: auto;
   }
+  /* Settings and help are not daily work, so they stand apart. */
+  .rail nav .apart {
+    margin-top: 14px;
+  }
 }
 @media (max-width: 900px) {
-  #root {
+  main {
+    --edge: 16px;
+  }
+  #root:has(> .rail) {
     display: flex;
     flex-direction: column;
     padding-top: 52px;
   }
-  main {
+  #root:has(> .rail) main {
     flex: 1;
+  }
+  .top {
+    top: 52px;
+    min-height: 48px;
+  }
+  .content {
+    padding-block: 16px 80px;
   }
   .rail {
     position: fixed;
@@ -195,13 +245,12 @@ main {
     border-bottom: 1px solid var(--line);
   }
   .brand {
-    font-size: 1.02rem;
     margin-right: auto;
   }
   .new-case {
     font-size: 0;
     gap: 0;
-    min-width: 40px;
+    min-width: 38px;
     padding: 6px;
   }
   .rail-end {
@@ -240,7 +289,7 @@ main {
     min-width: 0;
     flex-direction: column;
     justify-content: center;
-    gap: 2px;
+    gap: 3px;
     padding: 2px;
     font-size: 0.75rem;
     text-align: center;
@@ -254,7 +303,14 @@ main {
     top: 2px;
     right: 18%;
   }
-  .page {
-    padding: 18px 16px 80px;
+}
+@media (max-width: 560px) {
+  /* Only the icon shows, and screen readers still hear the words. */
+  .top .roomy {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

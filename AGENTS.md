@@ -7,6 +7,7 @@ Product scope is defined by the `sevaidesk-readiness` skill. README.md describes
 - The model may choose tools. Rules, sizes and readiness stay in code.
 - The agent page is a conversation only. Open questions and differences come from `frontend/src/lib/nextStep.ts`. The form is at `/prepare`.
 - Keep screen text short. Put explanations behind `Info`, the (i) button.
+- Every page uses `components/Page.tsx`: a top bar, then content on the same two edges. Rows go in a `.panel`, filters in one `.toolbar`.
 - The server stores nothing about customers and never logs request text or keys. A page goes to Sarvam only after consent.
 - On the device, store data only through `frontend/src/lib/vault.ts`, encrypted, for a signed-in operator who chose it. Guests leave nothing behind.
 - The planning model gets document kinds and mismatch reasons, never names, dates or file names from papers.

@@ -210,10 +210,7 @@ test("lost and damaged mark sheets ask for different papers", async ({
 
 test("service without a verified list invents nothing", async ({ page }) => {
   await english(page, "/services");
-  await page
-    .locator(".service", { hasText: "Official link only" })
-    .first()
-    .click();
+  await page.locator(".service", { hasText: "Official link" }).first().click();
   await expect(page.getByText("I have no verified paper list")).toBeVisible();
   await expect(page.locator(".reqs")).toHaveCount(0);
   await expect(
@@ -434,7 +431,9 @@ test("assistant shows what it did and falls back to search", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Community/);
 });
 
-test("no sideways scrolling @phone", async ({ page }) => {
+test("pages share one left edge and never scroll sideways @phone", async ({
+  page,
+}) => {
   for (const path of [
     "/",
     "/services",
@@ -455,6 +454,22 @@ test("no sideways scrolling @phone", async ({ page }) => {
       ),
       path,
     ).toBeLessThanOrEqual(0);
+    const faults = await page.evaluate(() => {
+      const found: string[] = [];
+      const box = document.querySelector(".content");
+      const left = (e: Element) => Math.round(e.getBoundingClientRect().left);
+      if (box) {
+        const edge = left(box) + parseFloat(getComputedStyle(box).paddingLeft);
+        for (const e of box.children)
+          if (e.clientWidth && Math.abs(left(e) - edge) > 1)
+            found.push("off the edge: " + e.className);
+      }
+      for (const e of document.querySelectorAll(".tabs, .steps, .toolbar"))
+        if (e.scrollHeight > e.clientHeight + 1)
+          found.push("scrolls: " + e.className);
+      return found;
+    });
+    expect(faults, path).toEqual([]);
   }
 });
 
@@ -549,7 +564,7 @@ test("official fees and the full e-Sevai list", async ({ page }) => {
     /Saved copy|Live/,
   );
   await page.getByRole("link", { name: "Services" }).click();
-  await page.getByRole("link", { name: "Full official e-Sevai list" }).click();
+  await page.getByRole("link", { name: "Official e-Sevai list" }).click();
   await expect
     .poll(() => page.locator(".official-list > li").count())
     .toBeGreaterThan(100);
@@ -833,7 +848,7 @@ test("account keeps cases and the key encrypted, and opens them again", async ({
   await signUp(page);
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByLabel("Your Sarvam API key").fill(key);
-  await page.getByRole("button", { name: "Check and use" }).click();
+  await page.getByRole("button", { name: "Save key" }).click();
   await expect(page.getByText("The key works.")).toBeVisible();
   expect(keys).toEqual([key]);
 
@@ -902,7 +917,7 @@ test("a rejected key is not kept", async ({ page }) => {
   );
   await english(page, "/settings");
   await page.getByLabel("Your Sarvam API key").fill("sk_practice_not_real_111");
-  await page.getByRole("button", { name: "Check and use" }).click();
+  await page.getByRole("button", { name: "Save key" }).click();
   await expect(page.getByRole("alert")).toContainText("did not accept");
   await expect(page.getByRole("button", { name: "Remove key" })).toHaveCount(0);
 });

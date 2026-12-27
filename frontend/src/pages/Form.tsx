@@ -1,10 +1,11 @@
-import { Consent } from "../components/Consent";
-import { ArrowLeft, ExternalLink, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileText, TriangleAlert } from "lucide-react";
 import { useRef } from "react";
-import { Info } from "../components/Info";
+import { Consent } from "../components/Consent";
+import { Empty } from "../components/Empty";
 import { Kolam } from "../components/Kolam";
 import { Link } from "../components/Link";
 import { OfficialPanel } from "../components/Official";
+import { Page } from "../components/Page";
 import { type CaseStep } from "../lib/case";
 import type { Service } from "../lib/types";
 import { ERROR } from "../lib/words";
@@ -20,25 +21,60 @@ const STEPS = ["list", "files", "check", "download"] as const;
 /** The form of one service: everything about the case, for one last check. */
 export function Form() {
   const { L, job } = useWorkspace();
+  const { service } = job;
   return (
-    <div className="case">
-      <Link to="/" className="back">
-        <ArrowLeft aria-hidden size={16} />
-        {L("Back to the agent", "முகவரிடம் திரும்பு")}
-      </Link>
-      {job.service ? (
-        <CaseForm service={job.service} />
+    <Page
+      title={
+        service
+          ? L(service.label_en, service.label_ta)
+          : L("No case is open", "பணி எதுவும் திறக்கப்படவில்லை")
+      }
+      info={
+        service?.summary_en
+          ? L(service.summary_en, service.summary_ta)
+          : undefined
+      }
+      before={
+        <Link
+          to="/"
+          className="btn quiet icon"
+          label={L("Back to the agent", "முகவரிடம் திரும்பு")}
+        >
+          <ArrowLeft aria-hidden size={18} />
+        </Link>
+      }
+      actions={
+        service && (
+          <a
+            className="btn"
+            href={service.official_url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span className="roomy">
+              {L("Official site", "அதிகாரப்பூர்வ தளம்")}
+            </span>
+            <ExternalLink aria-hidden size={16} />
+          </a>
+        )
+      }
+    >
+      {service ? (
+        <CaseForm service={service} />
       ) : (
-        <>
-          <h1>{L("No case is open", "பணி எதுவும் திறக்கப்படவில்லை")}</h1>
-          <div>
-            <Link to="/services" className="btn main">
-              {L("Choose a service", "சேவையைத் தேர்வு செய்")}
-            </Link>
-          </div>
-        </>
+        <Empty
+          icon={FileText}
+          title={L(
+            "Choose a service to start.",
+            "தொடங்க ஒரு சேவையைத் தேர்வு செய்யவும்.",
+          )}
+        >
+          <Link to="/services" className="btn main">
+            {L("Choose a service", "சேவையைத் தேர்வு செய்")}
+          </Link>
+        </Empty>
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -59,7 +95,7 @@ function CaseForm({ service }: { service: Service }) {
   if (!service.requirements.length)
     return (
       <>
-        <ServiceHeader service={service} />
+        <Closed service={service} />
         <DirectoryOnly service={service} />
         <OfficialPanel service={service} />
       </>
@@ -82,106 +118,94 @@ function CaseForm({ service }: { service: Service }) {
     list: "",
   };
   return (
-    <>
-      <ServiceHeader service={service} />
-      {evaluation && evaluation.total > 0 && (
-        <div className="whole">
-          <Kolam progress={evaluation.done / evaluation.total} />
-          <p>
-            <span className="progress">
-              {L(
-                `${evaluation.done} of ${evaluation.total} ready`,
-                `${evaluation.total}-இல் ${evaluation.done} தயார்`,
-              )}
-            </span>
-          </p>
-        </div>
-      )}
-      {asking > 0 ? (
-        <Consent count={asking} />
-      ) : (
-        thinking && (
-          <p className="hint" role="status">
-            {L("Reading the papers…", "ஆவணங்களைப் படிக்கிறது…")}
-          </p>
-        )
-      )}
-      <ol className="steps">
-        {STEPS.map((s) => (
-          <li key={s}>
-            <button
-              aria-current={s === step ? "step" : undefined}
-              onClick={() => move(s)}
-            >
-              {names[s]}
-              {s === "check" && openConflicts.length > 0 && (
-                <span className="count">{openConflicts.length}</span>
-              )}
+    <div className="case">
+      <div className="case-main">
+        <Closed service={service} />
+        {asking > 0 ? (
+          <Consent count={asking} />
+        ) : (
+          thinking && (
+            <p className="hint" role="status">
+              {L("Reading the papers…", "ஆவணங்களைப் படிக்கிறது…")}
+            </p>
+          )
+        )}
+        <ol className="steps">
+          {STEPS.map((s) => (
+            <li key={s}>
+              <button
+                aria-current={s === step ? "step" : undefined}
+                onClick={() => move(s)}
+              >
+                {names[s]}
+                {s === "check" && openConflicts.length > 0 && (
+                  <span className="count">{openConflicts.length}</span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <h2 ref={heading} tabIndex={-1} className="step-title">
+          {names[step]}
+        </h2>
+        {evaluationError && (
+          <div className="notice bad" role="alert">
+            <p>{ERROR[evaluationError][lang]}</p>
+            <button className="btn" onClick={retryEvaluation}>
+              {L("Try again", "மீண்டும் முயல்க")}
             </button>
-          </li>
-        ))}
-      </ol>
-      <h2 ref={heading} tabIndex={-1} className="step-title">
-        {names[step]}
-      </h2>
-      {evaluationError && (
-        <div className="notice bad" role="alert">
-          <p>{ERROR[evaluationError][lang]}</p>
-          <button className="btn" onClick={retryEvaluation}>
-            {L("Try again", "மீண்டும் முயல்க")}
-          </button>
+          </div>
+        )}
+        <div key={step} className="step-body">
+          {step === "list" && <Checklist service={service} />}
+          {step === "files" && <Files service={service} />}
+          {step === "check" && <Review />}
+          {step === "download" && <Finish service={service} />}
         </div>
-      )}
-      <div key={step} className="step-body">
-        {step === "list" && <Checklist service={service} />}
-        {step === "files" && <Files service={service} />}
-        {step === "check" && <Review />}
-        {step === "download" && <Finish service={service} />}
+        {next && (
+          <div className="row end step-next">
+            <button className="btn main" onClick={() => move(next)}>
+              {nextText[next]}
+            </button>
+          </div>
+        )}
       </div>
-      {next && (
-        <div className="row end step-next">
-          <button className="btn main" onClick={() => move(next)}>
-            {nextText[next]}
-          </button>
-        </div>
-      )}
-      {step === "list" && <OfficialPanel service={service} />}
-    </>
+      <aside className="case-side">
+        {evaluation && evaluation.total > 0 && (
+          <div className="panel whole">
+            <Kolam progress={evaluation.done / evaluation.total} />
+            <div className="two-line">
+              <strong className="progress">
+                {L(
+                  `${evaluation.done} of ${evaluation.total} ready`,
+                  `${evaluation.total}-இல் ${evaluation.done} தயார்`,
+                )}
+              </strong>
+              <span>
+                {[service.authority, service.official_code]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </div>
+          </div>
+        )}
+        <OfficialPanel service={service} />
+      </aside>
+    </div>
   );
 }
 
-function ServiceHeader({ service: s }: { service: Service }) {
+function Closed({ service: s }: { service: Service }) {
   const { L } = useWorkspace();
+  if (s.window_status !== "closed") return null;
   return (
-    <header className="service-head">
-      <div>
-        <h1>
-          {L(s.label_en, s.label_ta)}
-          {s.summary_en && <Info>{L(s.summary_en, s.summary_ta)}</Info>}
-        </h1>
-        <p className="spec">
-          {[s.authority, s.official_code].filter(Boolean).join(" · ")}
-        </p>
-      </div>
-      <a
-        className="btn"
-        href={s.official_url}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        {L("Official site", "அதிகாரப்பூர்வ தளம்")}
-        <ExternalLink aria-hidden size={16} />
-      </a>
-      {s.window_status === "closed" && (
-        <p className="notice warn full">
-          <TriangleAlert aria-hidden size={18} />
-          {L(
-            `Applications closed on ${s.closes_at?.slice(0, 10)}. This list is for practice only.`,
-            `விண்ணப்பம் ${s.closes_at?.slice(0, 10)} அன்று முடிந்தது. இந்தப் பட்டியல் பயிற்சிக்கு மட்டும்.`,
-          )}
-        </p>
+    <p className="notice warn">
+      <TriangleAlert aria-hidden size={18} />
+      {L(
+        `Applications closed on ${s.closes_at?.slice(0, 10)}. Use this list for practice only.`,
+        `விண்ணப்பம் ${s.closes_at?.slice(0, 10)} அன்று முடிந்தது. பயிற்சிக்கு மட்டும் பயன்படுத்தவும்.`,
       )}
-    </header>
+    </p>
   );
 }
 

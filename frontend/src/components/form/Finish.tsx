@@ -1,6 +1,7 @@
 import { Download, ExternalLink, FolderArchive, Printer } from "lucide-react";
 import { download, kb, outputName, reportHtml } from "../../lib/export";
 import { toBlob } from "../../lib/image";
+import { pagesText } from "../../lib/limits";
 import type { Service } from "../../lib/types";
 import { STATUS_TEXT } from "../../lib/words";
 import { useWorkspace } from "../../lib/workspace";
@@ -65,7 +66,7 @@ export function Finish({ service }: { service: Service }) {
         </span>
       </div>
       {outputs.length > 0 && (
-        <ul className="artifacts">
+        <ul className="panel artifacts">
           {outputs.map((o) => (
             <li key={o.requirementId}>
               <span className="grow">
@@ -74,7 +75,7 @@ export function Finish({ service }: { service: Service }) {
                   {kb(o.blob.size)}
                   {o.width
                     ? ` · ${o.width}×${o.height} px`
-                    : ` · ${o.pages} ${L("page(s)", "பக்கம்")}`}
+                    : ` · ${pagesText(o.pages, L)}`}
                 </span>
               </span>
               <a className="btn" href={o.url} download={outputName(o, service)}>

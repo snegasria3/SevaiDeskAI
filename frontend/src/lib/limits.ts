@@ -23,3 +23,11 @@ export function limitText(
   );
   return parts.join(" · ");
 }
+
+type Say = (en: string, ta: string) => string;
+
+export const pagesText = (n: number | undefined, L: Say) =>
+  L(`${n} ${n === 1 ? "page" : "pages"}`, `${n} பக்கம்`);
+
+export const daysText = (n: number, L: Say) =>
+  L(`${n} ${n === 1 ? "day" : "days"}`, n === 1 ? "1 நாள்" : `${n} நாட்கள்`);

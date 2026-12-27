@@ -182,7 +182,7 @@ export function Review() {
           </button>
         </div>
       )}
-      <ul className="papers">
+      <ul className="panel papers">
         {papers.map((d) => (
           <li key={d.id}>
             {d.thumb && <img src={d.cleanThumb ?? d.thumb} alt="" />}

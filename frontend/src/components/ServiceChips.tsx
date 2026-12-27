@@ -15,7 +15,13 @@ const COMMON = [
 ];
 
 /** Services as one-tap replies: the ones given, or those asked for most. */
-export function ServiceChips({ services }: { services?: ServiceSummary[] }) {
+export function ServiceChips({
+  services,
+  grid = false,
+}: {
+  services?: ServiceSummary[];
+  grid?: boolean;
+}) {
   const { L, lang, catalogue, openService, post } = useWorkspace();
   const [error, setError] = useState<string | null>(null);
   const shown =
@@ -31,15 +37,17 @@ export function ServiceChips({ services }: { services?: ServiceSummary[] }) {
     }
   }
   return (
-    <div className="replies">
+    <div className={"replies" + (grid ? " grid" : "")}>
       {shown.map((s) => (
         <button key={s.id} className="btn" onClick={() => void choose(s)}>
           {L(s.label_en, s.label_ta)}
         </button>
       ))}
-      <Link className="btn quiet" to="/services">
-        {L("All services", "எல்லா சேவைகளும்")}
-      </Link>
+      {!grid && (
+        <Link className="btn quiet" to="/services">
+          {L("All services", "எல்லா சேவைகளும்")}
+        </Link>
+      )}
       {error && (
         <p className="error" role="alert">
           {ERROR[error][lang]}

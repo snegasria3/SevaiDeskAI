@@ -9,6 +9,37 @@
 }
 .start {
   flex: 1;
+  max-width: 760px;
+  padding: 24px 24px 0;
+  gap: 16px;
+}
+.start h1 {
+  margin: auto 0 8px;
+  text-align: center;
+  font-size: 1.7rem;
+  letter-spacing: -0.015em;
+}
+.start-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  margin-bottom: auto;
+}
+.start .foot {
+  margin: 0;
+  padding: 12px;
+  text-align: center;
+}
+.chat {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+}
+.start {
+  flex: 1;
   max-width: 740px;
   padding: 24px 24px 12vh;
   justify-content: center;
@@ -35,17 +66,6 @@
 .chat {
   flex: none;
   height: 100dvh;
-}
-.chat-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 8px 24px;
-  border-bottom: 1px solid var(--line);
-}
-.chat-head h1 {
-  font-size: 1.05rem;
 }
 .chat-foot {
   width: min(788px, 100%);
@@ -113,7 +133,7 @@
 }
 .problem svg {
   flex: none;
-  margin-top: 5px;
+  margin-top: calc((1lh - 15px) / 2);
 }
 
 /* What it is doing */
@@ -168,7 +188,7 @@
   gap: 8px;
 }
 .run ol svg {
-  margin-top: 5px;
+  margin-top: calc((1lh - 14px) / 2);
 }
 
 /* What it needs */
@@ -190,6 +210,42 @@
 .replies .btn:not(.main, .quiet) {
   border-color: var(--line);
 }
+.replies.grid .btn {
+  line-height: 1.35;
+}
+.replies.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.replies.grid .btn {
+  min-height: 48px;
+  border-radius: 10px;
+  text-align: center;
+}
+.consent > * {
+  padding: 12px 16px;
+}
+.next.consent {
+  gap: 0;
+}
+.consent header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.consent header > svg {
+  flex: none;
+  color: var(--teal);
+}
+.consent footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.consent footer span {
+  margin-right: auto;
+}
 .versus {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -197,7 +253,7 @@
 }
 .versus > div {
   padding: 9px 13px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--red-pale);
 }
 .versus dt {
@@ -257,7 +313,7 @@
   gap: 4px;
   padding: 10px 10px 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--card);
 }
 .composer:focus-within {
@@ -327,17 +383,10 @@
 }
 @media (max-width: 900px) {
   .start {
-    padding: 20px 16px 84px;
-  }
-  .work > .foot {
-    padding-bottom: 72px;
+    padding: 20px 16px 72px;
   }
   .chat {
     height: calc(100dvh - 52px - 60px - env(safe-area-inset-bottom));
-  }
-  .chat-head {
-    min-height: 44px;
-    padding: 6px 16px;
   }
   .log {
     padding: 16px;
@@ -375,7 +424,7 @@
   gap: 12px;
   padding: 9px;
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: 10px;
   background: var(--card);
   cursor: pointer;
 }
@@ -530,5 +579,10 @@ dialog.paper-dialog {
   .paper-clean {
     z-index: 1;
     animation: clean 0.5s 0.8s ease-out backwards;
+  }
+}
+@media (max-width: 680px) {
+  .replies.grid {
+    grid-template-columns: 1fr 1fr;
   }
 }

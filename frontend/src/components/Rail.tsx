@@ -3,7 +3,6 @@ import {
   Bot,
   CircleHelp,
   FolderOpen,
-  Languages,
   LayoutList,
   Lock,
   LogIn,
@@ -15,14 +14,13 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "../lib/workspace";
 import { Kolam } from "./Kolam";
+import { LanguageButton } from "./LanguageButton";
 import { Link } from "./Link";
 
 /** Main navigation: a side bar, or a bar at the bottom of a phone. */
 export function Rail({ path }: { path: string }) {
   const {
     L,
-    lang,
-    change,
     job,
     ai,
     session,
@@ -43,7 +41,7 @@ export function Rail({ path }: { path: string }) {
     ["/services", LayoutList, L("Services", "சேவைகள்")],
     ["/tools", WandSparkles, L("Photo & PDF", "போட்டோ & PDF")],
     ["/activity", Activity, L("Activity", "செயல்பாடு"), "later"],
-    ["/settings", Settings, L("Settings", "அமைப்புகள்")],
+    ["/settings", Settings, L("Settings", "அமைப்புகள்"), "apart"],
     ["/about", CircleHelp, L("Help", "உதவி"), "later"],
   ];
   return (
@@ -53,13 +51,13 @@ export function Rail({ path }: { path: string }) {
         <span>SevaiDesk AI</span>
       </Link>
       <button className="btn new-case" onClick={() => void newCase()}>
-        <Plus aria-hidden size={18} />
+        <Plus aria-hidden size={17} />
         {L("New case", "புதிய பணி")}
       </button>
       <nav aria-label={L("Main", "முதன்மை")}>
         {pages.map(([to, Icon, text, extra]) => (
           <Link key={to} to={to} current={at(to)} className={extra}>
-            <Icon aria-hidden size={19} />
+            <Icon aria-hidden size={18} />
             <span>{text}</span>
             {to === "/" && openConflicts.length > 0 && (
               <span className="count">{openConflicts.length}</span>
@@ -121,14 +119,7 @@ export function Rail({ path }: { path: string }) {
               {L("Sign in", "உள்நுழை")}
             </Link>
           )}
-          <button
-            className="btn quiet"
-            lang={lang === "ta" ? "en" : "ta"}
-            onClick={() => change({ lang: lang === "ta" ? "en" : "ta" })}
-          >
-            <Languages aria-hidden size={17} />
-            {lang === "ta" ? "English" : "தமிழ்"}
-          </button>
+          <LanguageButton />
         </div>
       </div>
     </header>

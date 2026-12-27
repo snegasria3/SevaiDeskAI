@@ -1,3 +1,4 @@
+import { CirclePlay, ClipboardList } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessCode } from "../components/AccessCode";
 import { Composer } from "../components/Composer";
@@ -125,21 +126,30 @@ export function Agent() {
           {L("What does the customer need?", "வாடிக்கையாளருக்கு என்ன வேண்டும்?")}
         </h1>
         {composer}
-        <ServiceChips />
-        <button
-          className="btn quiet sample"
-          disabled={busy}
-          onClick={() => void sample()}
-        >
-          {L("Try a sample case", "மாதிரிப் பணியை முயல்க")}
-        </button>
+        <ServiceChips grid />
+        <div className="start-more">
+          <Link className="btn quiet" to="/services">
+            {L("All services", "எல்லா சேவைகளும்")}
+          </Link>
+          <button
+            className="btn quiet"
+            disabled={busy}
+            onClick={() => void sample()}
+          >
+            <CirclePlay aria-hidden size={17} />
+            {L("Try a sample case", "மாதிரிப் பணியை முயல்க")}
+          </button>
+        </div>
+        <p className="foot">
+          {L("Not a government website.", "இது அரசு இணையதளம் அல்ல.")}
+        </p>
       </DropArea>
     );
 
   return (
     <DropArea className="chat">
       {service && (
-        <header className="chat-head">
+        <header className="top">
           <h1>{L(service.label_en, service.label_ta)}</h1>
           {service.window_status === "closed" && (
             <span className="tag">
@@ -147,16 +157,22 @@ export function Agent() {
             </span>
           )}
           {evaluation && evaluation.total > 0 && (
-            <Link
-              to="/prepare"
-              className="progress"
-              label={L(
-                `Open the form, ${evaluation.done} of ${evaluation.total} ready`,
-                `படிவத்தைத் திற, ${evaluation.total}-இல் ${evaluation.done} தயார்`,
-              )}
-            >
-              {evaluation.done}/{evaluation.total}
-            </Link>
+            <div className="top-actions">
+              <Link
+                to="/prepare"
+                className="btn progress"
+                label={L(
+                  `Open the form, ${evaluation.done} of ${evaluation.total} ready`,
+                  `படிவத்தைத் திற, ${evaluation.total}-இல் ${evaluation.done} தயார்`,
+                )}
+              >
+                <ClipboardList aria-hidden size={16} />
+                {L(
+                  `${evaluation.done} of ${evaluation.total} ready`,
+                  `${evaluation.total}-இல் ${evaluation.done} தயார்`,
+                )}
+              </Link>
+            </div>
           )}
         </header>
       )}

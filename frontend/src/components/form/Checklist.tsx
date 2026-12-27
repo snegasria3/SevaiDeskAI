@@ -38,7 +38,7 @@ export function Checklist({ service }: { service: Service }) {
   return (
     <>
       {service.questions.length > 0 && (
-        <div className="questions">
+        <div className="panel questions">
           {service.questions.map((q) => {
             return (
               <fieldset key={q.id}>
@@ -70,7 +70,7 @@ export function Checklist({ service }: { service: Service }) {
             items.length > 0 && (
               <section key={title} className="req-group">
                 <h3>{title}</h3>
-                <ul className="reqs">
+                <ul className="panel reqs">
                   {items.map((r) => (
                     <li key={r.id} className={"req " + status(r.id)}>
                       <span className={"dot " + status(r.id)}>
