@@ -122,6 +122,19 @@ export interface Quality {
   accepted: boolean;
 }
 
+export interface Corner {
+  x: number;
+  y: number;
+}
+
+/** Where the paper is in the picture and how to turn it upright. */
+export interface PageShape {
+  corners: Corner[] | null;
+  /** Quarter turns clockwise, after straightening. */
+  turns: number;
+  by: "ai" | "device" | "you";
+}
+
 /** One uploaded original. It stays unchanged in this browser tab. */
 export interface Doc {
   id: string;
@@ -139,6 +152,17 @@ export interface Doc {
   role: string;
   fields: Fields;
   fieldSource: "none" | "pdf_text" | "sarvam" | "typed";
+  /** null until the page has been found. Then every copy is made from this shape. */
+  page: PageShape | null;
+  /** The straightened page, small, for the screen. */
+  cleanThumb: string | null;
+  kind: string | null;
+  stage: "new" | "looking" | "reading" | "read" | "failed";
+  problem: string | null;
+  legible: boolean;
+  cutOff: boolean;
+  /** What each of the two models read, kept so differences can be shown. */
+  readings: { eye?: Fields; reader?: Fields };
 }
 
 /** A prepared copy for one requirement, with measured facts. */

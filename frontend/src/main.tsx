@@ -6,6 +6,7 @@ import { App } from "./App";
 import { WorkspaceProvider } from "./lib/workspace";
 import "./styles.css";
 import "./design.css";
+import "./shell.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

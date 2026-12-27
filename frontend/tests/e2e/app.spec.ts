@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { unzipSync } from "fflate";
 import { PDFDocument, StandardFonts } from "pdf-lib";
+import { photograph, PAPERS } from "./photos";
 
 test.beforeEach(({ page }) => {
   page.on("pageerror", (error) => {
@@ -78,6 +79,28 @@ async function picture(page: Page, width: number, height: number) {
     buffer: Buffer.from(url.split(",")[1], "base64"),
   };
 }
+
+/** The agent answers as a stream of lines, ending with "done". */
+const stream = (
+  reply: string,
+  actions: unknown[] = [],
+  steps: unknown[] = [],
+) => ({
+  contentType: "application/x-ndjson",
+  body: [
+    { type: "model", op: "agent", model: "sarvam-105b", ms: 900, inr: 0.02 },
+    ...steps,
+    { type: "done", reply, actions, log: [] },
+  ]
+    .map((x) => JSON.stringify(x) + "\n")
+    .join(""),
+});
+const aiOn = (page: Page) =>
+  page.route("**/api/health", (r) =>
+    r.fulfill({ json: { ok: true, ai: "live", services: 50 } }),
+  );
+const silent = (page: Page) =>
+  page.route("**/api/say", (r) => r.fulfill({ status: 503, json: {} }));
 
 test("income certificate from Tamil search to ZIP @phone", async ({ page }) => {
   await page.goto("/");
@@ -203,7 +226,9 @@ test("clearing leaves nothing for the next customer", async ({
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await page.getByRole("button", { name: "Clear everything" }).click();
   await page.goBack();
-  await expect(page.getByText("No application is open")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "What does the customer need?" }),
+  ).toBeVisible();
   const kept = await page.evaluate(async () => [
     localStorage.length,
     sessionStorage.length,
@@ -364,28 +389,22 @@ test("search still works when the server is down, then recovers", async ({
   await expect(page.getByRole("alert")).toBeVisible();
   await page.unroute("**/api/services");
   await page.getByRole("alert").getByRole("button").click();
-  await expect(page.locator(".service")).toHaveCount(8);
+  await expect(page.locator(".card.service")).toHaveCount(8);
 });
 
 test("assistant shows what it did and falls back to search", async ({
   page,
 }) => {
-  await page.route("**/api/health", (r) =>
-    r.fulfill({ json: { ok: true, ai: "live", services: 50 } }),
-  );
+  await aiOn(page);
   await page.route("**/api/agent", (r) =>
-    r.fulfill({
-      json: {
-        reply: "The income certificate is open.",
-        actions: [
-          { type: "open_service", service_id: "income" },
-          { type: "set_answer", question_id: "salaried", value: true },
-        ],
-        log: [{ tool: "open_service", ok: true }],
-        source: "sarvam",
-      },
-    }),
+    r.fulfill(
+      stream("The income certificate is open.", [
+        { type: "open_service", service_id: "income" },
+        { type: "set_answer", question_id: "salaried", value: true },
+      ]),
+    ),
   );
+  await silent(page);
   await english(page);
   const box = page.getByRole("textbox").first();
   await box.fill("income, father gets a salary");
@@ -403,8 +422,8 @@ test("assistant shows what it did and falls back to search", async ({
   await page.route("**/api/agent", (r) =>
     r.fulfill({ status: 502, json: { detail: { code: "provider_busy" } } }),
   );
-  await page.locator(".hero input").fill("community certificate");
-  await page.locator(".hero input").press("Enter");
+  await page.locator(".composer textarea").fill("community certificate");
+  await page.locator(".composer textarea").press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Community/);
 });
 
@@ -416,6 +435,10 @@ test("no sideways scrolling @phone", async ({ page }) => {
     "/tools/merge",
     "/about",
     "/prepare",
+    "/cases",
+    "/activity",
+    "/settings",
+    "/signin",
   ]) {
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
@@ -455,12 +478,12 @@ async function phonePhoto(page: Page, type = "image/jpeg") {
   return { name: "phone." + type.split("/")[1], mimeType: type, buffer };
 }
 
-test("dropping a crooked photo at home gives a straight, bright, small page @phone", async ({
+test("dropping a crooked photo in the fixer gives a straight, bright, small page @phone", async ({
   page,
 }) => {
-  await english(page);
+  await english(page, "/tools/fix");
   await page
-    .locator(".quick-fix input")
+    .locator(".drop input")
     .setInputFiles([
       await phonePhoto(page),
       await phonePhoto(page, "image/webp"),
@@ -555,23 +578,17 @@ test("replies are spoken in the language of the screen and can be silenced", asy
   page,
 }) => {
   const spoken: { text: string; lang: string }[] = [];
-  await page.route("**/api/health", (r) =>
-    r.fulfill({ json: { ok: true, ai: "live", services: 50 } }),
-  );
-  await page.route("**/api/agent", (r) =>
-    r.fulfill({
-      json: { reply: "சரி. OK.", actions: [], log: [], source: "sarvam" },
-    }),
-  );
+  await aiOn(page);
+  await page.route("**/api/agent", (r) => r.fulfill(stream("சரி. OK.")));
   await page.route("**/api/say", async (r) => {
     spoken.push(r.request().postDataJSON());
     await r.fulfill({ body: Buffer.from("ID3"), contentType: "audio/mpeg" });
   });
   await page.goto("/");
-  await expect(page.locator(".hero .hint")).toBeVisible();
+  await expect(page.locator(".composer .hint")).toBeVisible();
   const send = async () => {
-    await page.locator(".hero input").fill("hello");
-    await page.locator(".hero input").press("Enter");
+    await page.locator(".composer textarea").fill("hello");
+    await page.locator(".composer textarea").press("Enter");
   };
   await send();
   await expect.poll(() => spoken.length).toBe(1);
@@ -582,7 +599,7 @@ test("replies are spoken in the language of the screen and can be silenced", asy
   expect(spoken[1].lang).toBe("en");
   await page.getByRole("button", { name: "Speaks replies" }).click();
   await send();
-  await expect(page.locator(".say.ai:not(.typing)")).toHaveCount(3);
+  await expect(page.locator(".say.ai")).toHaveCount(3);
   expect(spoken).toHaveLength(2);
 });
 
@@ -597,4 +614,330 @@ test("nothing moves when the device asks for less motion", async ({ page }) => {
           .length,
     ),
   ).toBe(0);
+});
+
+const eye = (paper: keyof typeof PAPERS, more: object = {}) => ({
+  found: true,
+  corners: PAPERS[paper].corners,
+  turns: 0,
+  kind: "salary_certificate",
+  title: "SALARY CERTIFICATE",
+  legible: true,
+  cut_off: false,
+  fields: { name: "Kavitha Murugan", date_of_birth: "12/04/1998" },
+  ...more,
+});
+const shot = async (page: Page, paper: keyof typeof PAPERS) => ({
+  name: `IMG_${paper}.jpg`,
+  mimeType: "image/jpeg",
+  buffer: await photograph(page, PAPERS[paper]),
+});
+
+test("agent crops, reads, compares and asks before anything is sent @phone", async ({
+  page,
+}) => {
+  await aiOn(page);
+  await silent(page);
+  const turns: Record<string, unknown>[] = [];
+  const sent: string[] = [];
+  // Both papers belong to the applicant, with different dates of birth.
+  await page.route("**/api/look*", (r) => {
+    sent.push("look");
+    const second = sent.filter((x) => x === "look").length === 2;
+    return r.fulfill({
+      headers: {
+        "X-Used": JSON.stringify([
+          { op: "look", model: "eye-model", ms: 2000, inr: 0.06 },
+        ]),
+      },
+      json: second
+        ? eye("cloth", {
+            kind: "address_proof",
+            fields: { name: "K. Murugan", date_of_birth: "21/04/1998" },
+          })
+        : eye("wood", { kind: "declaration" }),
+    });
+  });
+  await page.route("**/api/judge", (r) => {
+    sent.push("judge");
+    return r.fulfill({ json: { same: {} } });
+  });
+  await page.route("**/api/agent", (r) => {
+    turns.push(r.request().postDataJSON());
+    return r.fulfill(
+      turns.length === 1
+        ? stream("Check the dates.", [
+            { type: "open_service", service_id: "income" },
+          ])
+        : stream("Not expected."),
+    );
+  });
+  await english(page, "/settings");
+  await page.getByLabel(/Reading papers/).selectOption("quick");
+  await page.getByRole("link", { name: "Agent" }).click();
+  await page
+    .locator(".composer input[type=file]")
+    .setInputFiles([await shot(page, "wood"), await shot(page, "cloth")]);
+  const ask = page.locator(".decide");
+  await expect(ask).toContainText("Send 2 papers to Sarvam AI?");
+  expect(sent).toEqual([]);
+  await ask.getByRole("button", { name: "Customer agrees" }).click();
+  await expect(page.locator(".run .paper.read")).toHaveCount(2, {
+    timeout: 30_000,
+  });
+  await expect(page.locator(".say.ai")).toHaveText("Check the dates.", {
+    timeout: 20_000,
+  });
+  // The app itself shows the difference with both values.
+  await expect(page.locator(".differ")).toContainText("12/04/1998");
+  await expect(page.locator(".differ")).toContainText("21/04/1998");
+  await expect(page.locator(".composer textarea")).toBeInViewport();
+
+  // Only kinds and reasons reach the chat model, never a name, date or file name.
+  expect(JSON.stringify(turns)).not.toMatch(/Kavitha|Murugan|1998|IMG_/);
+  const facts = turns[0] as {
+    uploads: { kind: string }[];
+    mismatches: { field: string }[];
+  };
+  expect(facts.uploads.map((u) => u.kind).sort()).toEqual([
+    "address_proof",
+    "declaration",
+  ]);
+  expect(facts.mismatches.length).toBeGreaterThan(0);
+
+  // The clean page has no table left and stands upright.
+  const paper = page.locator(".run .paper").first();
+  const look = await paper.locator(".paper-clean").evaluate(async (img) => {
+    const i = img as HTMLImageElement;
+    await i.decode();
+    const c = document.createElement("canvas");
+    [c.width, c.height] = [i.naturalWidth, i.naturalHeight];
+    const x = c.getContext("2d")!;
+    x.drawImage(i, 0, 0);
+    const at = (u: number, v: number) =>
+      Math.min(...x.getImageData(u * c.width, v * c.height, 1, 1).data);
+    return {
+      ratio: c.height / c.width,
+      edges: [at(0.03, 0.03), at(0.96, 0.03), at(0.96, 0.96), at(0.03, 0.96)],
+    };
+  });
+  expect(look.ratio).toBeGreaterThan(1.2);
+  expect(Math.min(...look.edges)).toBeGreaterThan(200);
+
+  // A corner can be corrected by hand.
+  await paper.click();
+  await page
+    .getByRole("button", { name: "Top left corner" })
+    .press("ArrowRight");
+  await page.getByRole("button", { name: "Use these corners" }).click();
+  await expect(
+    page.getByRole("button", { name: "Use these corners" }),
+  ).toBeDisabled();
+});
+
+test("refusing AI reading keeps every paper on the computer", async ({
+  page,
+}) => {
+  await aiOn(page);
+  await silent(page);
+  const paths: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST") paths.push(new URL(r.url()).pathname);
+  });
+  await page.route("**/api/agent", (r) =>
+    r.fulfill(stream("I kept them here.")),
+  );
+  await english(page);
+  await page
+    .locator(".composer input[type=file]")
+    .setInputFiles(await shot(page, "wood"));
+  await page.getByRole("button", { name: "Keep them here" }).click();
+  await expect(page.locator(".say.ai")).toHaveText("I kept them here.");
+  expect(paths).not.toContain("/api/look");
+  expect(paths).not.toContain("/api/extract");
+});
+
+test("two readings that differ are shown and the operator decides", async ({
+  page,
+}) => {
+  await aiOn(page);
+  await silent(page);
+  await page.route("**/api/look*", (r) => r.fulfill({ json: eye("wood") }));
+  await page.route(/api\/extract/, (r) =>
+    r.fulfill({
+      json: r.request().url().endsWith("/result")
+        ? {
+            status: "completed",
+            fields: { name: "Kavitha Murugan", date_of_birth: "13/04/1998" },
+          }
+        : { token: "t" },
+    }),
+  );
+  await page.route("**/api/agent", (r) =>
+    r.fulfill(stream("Please check f1.")),
+  );
+  await open(page, "REV-103");
+  await page
+    .locator(".composer input[type=file]")
+    .setInputFiles(await shot(page, "wood"));
+  await page.getByRole("button", { name: "Customer agrees" }).click();
+  // The internal id is never shown.
+  await expect(page.locator(".say.ai")).toHaveText(
+    "Please check Salary certificate.",
+    { timeout: 30_000 },
+  );
+  await step(page, 3);
+  const item = page.locator(".conflicts li");
+  await expect(item).toContainText("read this page differently");
+  await item.getByRole("button", { name: "It says 12/04/1998" }).click();
+  await expect(item).toHaveCount(0);
+});
+
+const PASSWORD = "practice words 42";
+async function signUp(page: Page) {
+  await english(page, "/signin");
+  await page.getByLabel("Your name").fill("Practice Operator");
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Password again").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(
+    page.getByRole("button", { name: /^Lock, Practice/ }),
+  ).toBeVisible();
+}
+
+test("account keeps cases and the key encrypted, and opens them again", async ({
+  page,
+}) => {
+  const key = "sk_practice_not_real_000";
+  const keys: (string | undefined)[] = [];
+  await page.route("**/api/key", (r) => {
+    keys.push(r.request().headers()["x-sarvam-key"]);
+    return r.fulfill({ json: { ok: true } });
+  });
+  await signUp(page);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByLabel("Your Sarvam API key").fill(key);
+  await page.getByRole("button", { name: "Check and use" }).click();
+  await expect(page.getByText("The key works.")).toBeVisible();
+  expect(keys).toEqual([key]);
+
+  // With AI off, papers are only prepared on this computer.
+  await page.getByRole("button", { name: "Remove key" }).click();
+  await page.getByRole("link", { name: "Services" }).click();
+  await page.getByRole("searchbox").fill("REV-103");
+  await page.locator(".service").first().click();
+  await samples(page);
+  await expect(page.locator(".pages li")).toHaveCount(5, { timeout: 30_000 });
+  await expect(page.getByText("Saved, encrypted")).toBeVisible({
+    timeout: 15_000,
+  });
+
+  const raw = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((done) => {
+      const o = indexedDB.open("sevaidesk");
+      o.onsuccess = () => done(o.result);
+    });
+    const all = await new Promise<Uint8Array[]>((done) => {
+      const q = db.transaction("sealed").objectStore("sealed").getAll();
+      q.onsuccess = () => done(q.result as Uint8Array[]);
+    });
+    db.close();
+    const text = all.map((b) => new TextDecoder("latin1").decode(b)).join("");
+    return text + JSON.stringify(localStorage);
+  });
+  expect(raw.length).toBeGreaterThan(50_000);
+  expect(raw).not.toMatch(/sk_practice|Meena|sample-|%PDF|practice words/);
+
+  await page.getByRole("button", { name: /^Lock, Practice/ }).click();
+  await expect(page.locator(".steps")).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("button", { name: "English" }).click();
+  await page.getByLabel("Password", { exact: true }).fill("wrong password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("not right");
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("link", { name: "Cases" }).click();
+  await page.locator(".case-open").click();
+  await step(page, 2);
+  await expect(page.locator(".pages li")).toHaveCount(5);
+  await expect(page.locator(".slot .result").first()).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Delete this account" }).click();
+  await page.getByRole("button", { name: /Yes, delete account/ }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(async () => [
+        localStorage.length,
+        (await indexedDB.databases()).length,
+      ]),
+    )
+    .toEqual([0, 0]);
+});
+
+test("a rejected key is not kept", async ({ page }) => {
+  await page.route("**/api/key", (r) =>
+    r.fulfill({ status: 502, json: { detail: { code: "provider_key" } } }),
+  );
+  await english(page, "/settings");
+  await page.getByLabel("Your Sarvam API key").fill("sk_practice_not_real_111");
+  await page.getByRole("button", { name: "Check and use" }).click();
+  await expect(page.getByRole("alert")).toContainText("did not accept");
+  await expect(page.getByRole("button", { name: "Remove key" })).toHaveCount(0);
+});
+
+test("activity shows models and cost, and the export has no customer details", async ({
+  page,
+}) => {
+  await aiOn(page);
+  await silent(page);
+  await page.route("**/api/agent", (r) =>
+    r.fulfill(
+      stream(
+        "Two papers are missing.",
+        [],
+        [
+          { type: "tool", id: 1, tool: "check_readiness", status: "running" },
+          {
+            type: "tool",
+            id: 1,
+            tool: "check_readiness",
+            status: "done",
+            ms: 3,
+          },
+        ],
+      ),
+    ),
+  );
+  await english(page);
+  await page.locator(".composer textarea").fill("What is missing for Meena?");
+  await page.locator(".composer textarea").press("Enter");
+  await expect(page.locator(".run")).toContainText("Checked what is ready");
+  await page.getByRole("link", { name: "Activity" }).click();
+  await expect(page.locator(".data")).toContainText("sarvam-105b");
+  await expect(page.locator(".data")).toContainText("₹0.02");
+  const record = (await saved(page, "Export record")).toString();
+  expect(record).toContain("check_readiness");
+  expect(record).not.toContain("Meena");
+});
+
+test("papers dropped into the document list are read too, after asking @phone", async ({
+  page,
+}) => {
+  await aiOn(page);
+  await silent(page);
+  await page.route("**/api/look*", (r) => r.fulfill({ json: eye("wood") }));
+  await page.route(/api\/extract/, (r) => r.fulfill({ status: 503, json: {} }));
+  await open(page, "REV-103");
+  await step(page, 2);
+  await page.locator(".drop input").setInputFiles(await shot(page, "wood"));
+  await page.getByRole("button", { name: "Customer agrees" }).click();
+  // The second reader failed, so the first reading stands.
+  await expect(page.locator(".run .paper.read")).toContainText(
+    "Latest salary certificate",
+    { timeout: 30_000 },
+  );
 });

@@ -1,4 +1,4 @@
-/* Shell, home page, live panel, file fixer and motion. Shared controls are in styles.css. */
+/* Live panel, file fixer and motion. Shared controls are in styles.css. */
 
 h1,
 h2,
@@ -33,66 +33,6 @@ h2 {
   min-width: 34px;
 }
 
-/* Shell */
-.top {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: rgb(255 255 255 / 0.93);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
-}
-.top-in {
-  min-height: 66px;
-  display: flex;
-  align-items: center;
-  gap: 12px 26px;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  font-size: 1.3rem;
-  color: var(--ink);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.brand .kolam {
-  width: 38px;
-  height: 38px;
-}
-.top nav {
-  display: flex;
-  gap: 4px;
-  margin-right: auto;
-}
-.top nav a {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--ink);
-  text-decoration: none;
-  padding: 8px 13px;
-  border-radius: 10px;
-  white-space: nowrap;
-}
-.top nav a:hover {
-  background: var(--paper);
-}
-.top nav a[aria-current] {
-  color: var(--teal);
-  font-weight: 650;
-  background: var(--teal-pale);
-}
-.foot {
-  border-top: 1px solid var(--line);
-  padding-block: 20px;
-  font-size: 0.9rem;
-  color: var(--soft);
-  background: var(--card);
-}
-
 /* Kolam */
 .kolam {
   display: block;
@@ -125,183 +65,8 @@ h2 {
   r: 2.2px;
 }
 
-/* Home */
-.hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 20px;
-  align-items: center;
-  background: var(--teal-dark);
-  color: #fff;
-  border-radius: 26px;
-  padding: clamp(24px, 4.5vw, 56px);
-  overflow: hidden;
-}
-.hero-text {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.hero h1 {
-  font-size: clamp(1.9rem, 1.2rem + 2.7vw, 3.1rem);
-}
-.hero h1:lang(ta) {
-  font-size: clamp(1.7rem, 1.1rem + 2.1vw, 2.6rem);
-}
-/* The Tamil font sits high on its line, so icons move up to meet it. */
-.btn > svg,
-.top nav svg,
-.areas svg,
-.tools > nav svg {
-  translate: 0 -2px;
-}
-.hero .lead {
-  color: #cfe5e0;
-  font-size: 1.06rem;
-}
-.hero .hint {
-  color: #b5d2cc;
-}
-.hero .error {
-  color: #ffc9c4;
-}
-.hero .ask-line {
-  border-color: transparent;
-  border-radius: 16px;
-  padding: 7px;
-  color: var(--ink);
-}
-.hero .ask-line:focus-within {
-  box-shadow: 0 0 0 4px var(--gold);
-}
-.hero .ask-line input {
-  font-size: 1.12rem;
-  min-height: 50px;
-  padding-inline: 12px;
-}
-.examples {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.examples button {
-  font: inherit;
-  font-size: 0.94rem;
-  color: #fff;
-  background: rgb(255 255 255 / 0.1);
-  border: 1px solid rgb(255 255 255 / 0.32);
-  border-radius: 99px;
-  padding: 5px 14px;
-  cursor: pointer;
-}
-.examples button:hover:not(:disabled) {
-  background: #fff;
-  color: var(--teal-dark);
-}
-.demo {
-  position: relative;
-  height: 340px;
-  display: grid;
-  place-items: center;
-}
-.demo-kolam {
-  position: absolute;
-  width: 430px;
-  max-width: none;
-  height: 430px;
-}
-.demo .kolam-base {
-  stroke: rgb(255 255 255 / 0.07);
-}
-.demo .kolam-line {
-  stroke: var(--gold);
-  stroke-width: 0.75;
-  opacity: 0.75;
-}
-.demo circle {
-  fill: #fff;
-  opacity: 0.6;
-}
-.demo-paper {
-  position: relative;
-  width: 176px;
-  height: 236px;
-  background: #fff;
-  border-radius: 5px;
-  box-shadow: 0 22px 50px rgb(0 20 18 / 0.45);
-  padding: 22px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-}
-.demo-paper b,
-.demo-paper i {
-  height: 8px;
-  border-radius: 4px;
-  background: #c4d2ce;
-}
-.demo-paper b {
-  width: 62%;
-  height: 12px;
-  background: var(--teal);
-  margin-bottom: 8px;
-}
-.demo-paper .short {
-  width: 55%;
-}
-.demo-paper span {
-  margin-top: auto;
-  align-self: flex-end;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 3px solid #c26a70;
-}
-.demo-scan {
-  position: absolute;
-  width: 236px;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--gold);
-  box-shadow: 0 0 22px 5px rgb(240 180 41 / 0.6);
-  opacity: 0;
-}
-.demo-size {
-  position: absolute;
-  bottom: 26px;
-  right: 12%;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: 99px;
-  font-weight: 700;
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 8px 22px rgb(0 20 18 / 0.35);
-}
-.demo-size.from {
-  opacity: 0;
-}
-.demo-size.to {
-  background: var(--gold);
-}
 .results {
   max-width: none;
-}
-.quick-fix {
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 28px;
-  align-items: center;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  padding: clamp(18px, 3vw, 30px);
-}
-.quick-fix h2 {
-  margin-bottom: 8px;
 }
 .section-head {
   align-items: center;
@@ -352,42 +117,6 @@ h2 {
 .tool-grid a {
   padding: 15px 16px;
 }
-.areas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.areas a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 15px;
-  border-radius: 99px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  text-decoration: none;
-}
-.areas a:hover {
-  border-color: var(--teal);
-  color: var(--teal);
-}
-.areas svg {
-  color: var(--teal);
-}
-.promise {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  padding: 20px 24px;
-  border-radius: 18px;
-  background: var(--teal-pale);
-}
-.promise svg {
-  color: var(--teal);
-  flex: none;
-}
-
 /* Services */
 .tabs {
   display: flex;
@@ -530,18 +259,6 @@ h2 {
   background-size: 300% 100%;
 }
 
-/* Work bench */
-.bench {
-  grid-template-columns: minmax(0, 1fr) 350px;
-}
-aside {
-  top: 84px;
-  display: grid;
-  gap: 16px;
-}
-.bench-main {
-  border-radius: 18px;
-}
 .whole {
   display: flex;
   align-items: center;
@@ -561,16 +278,6 @@ aside {
   font-size: 1.15rem;
 }
 
-/* Assistant */
-.assistant {
-  border-radius: 18px;
-}
-.assistant-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
 .turn {
   display: flex;
   align-items: flex-end;
@@ -754,79 +461,12 @@ aside {
   border-width: 2px;
 }
 
-@media (max-width: 960px) {
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .demo {
-    height: 280px;
-  }
+@media (max-width: 1100px) {
   .cards {
     grid-template-columns: 1fr 1fr;
   }
-  .bench {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (max-width: 680px) {
-  .top-in {
-    min-height: 58px;
-    justify-content: space-between;
-  }
-  .top-in > .row {
-    flex-wrap: nowrap;
-    gap: 4px;
-  }
-  .brand {
-    font-size: 1.12rem;
-  }
-  .top {
-    backdrop-filter: none;
-  }
-  /* Main pages move to a bar at the bottom, within reach of a thumb. */
-  .top nav {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 6;
-    justify-content: space-around;
-    gap: 0;
-    background: var(--card);
-    border-top: 1px solid var(--line);
-    padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
-  }
-  .top nav a {
-    flex: 1 1 0;
-    min-width: 0;
-    flex-direction: column;
-    gap: 1px;
-    padding: 5px 2px;
-    font-size: 0.76rem;
-    white-space: normal;
-    text-align: center;
-    line-height: 1.3;
-  }
-  .foot {
-    padding-bottom: 94px;
-  }
-  .hero {
-    border-radius: 20px;
-    margin-inline: -4px;
-    padding: 24px 18px 10px;
-  }
-  .hero .ask-line .btn.main span {
-    display: none;
-  }
-  .demo {
-    height: 250px;
-  }
-  .demo-paper {
-    scale: 0.8;
-  }
-  .demo-kolam {
-    width: 320px;
-    height: 320px;
-  }
-  .quick-fix,
   .fix {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -846,8 +486,7 @@ aside {
 @media (prefers-reduced-motion: no-preference) {
   .card.service,
   .tool-grid a,
-  .areas a,
-  .examples button {
+  .paper {
     transition:
       transform 0.18s,
       box-shadow 0.18s,
@@ -864,21 +503,8 @@ aside {
   .kolam-line {
     transition: stroke-dashoffset 1.1s cubic-bezier(0.3, 0, 0.2, 1);
   }
-  .demo .kolam-line,
   .brand .kolam-line {
     animation: draw 3.6s cubic-bezier(0.4, 0, 0.3, 1) backwards;
-  }
-  .demo-paper {
-    animation: settle 4.6s 0.3s cubic-bezier(0.3, 0, 0.2, 1) 2 both;
-  }
-  .demo-scan {
-    animation: scan 4.6s 0.3s ease-in-out 2 both;
-  }
-  .demo-size.from {
-    animation: size-from 4.6s 0.3s 2 both;
-  }
-  .demo-size.to {
-    animation: size-to 4.6s 0.3s 2 both;
   }
   .step-body,
   .turn,
@@ -933,61 +559,6 @@ aside {
 @keyframes draw {
   from {
     stroke-dashoffset: 1;
-  }
-}
-@keyframes settle {
-  0%,
-  22% {
-    transform: perspective(700px) rotate(-13deg) rotateY(20deg) skewY(3deg)
-      scale(0.93);
-    filter: brightness(0.66) sepia(0.25);
-  }
-  62%,
-  100% {
-    transform: none;
-    filter: none;
-  }
-}
-@keyframes scan {
-  0%,
-  20% {
-    opacity: 0;
-    transform: translateY(-135px);
-  }
-  27% {
-    opacity: 1;
-  }
-  58% {
-    opacity: 1;
-  }
-  64%,
-  100% {
-    opacity: 0;
-    transform: translateY(135px);
-  }
-}
-@keyframes size-from {
-  0%,
-  52% {
-    opacity: 1;
-    transform: none;
-  }
-  60%,
-  100% {
-    opacity: 0;
-    transform: scale(0.7);
-  }
-}
-@keyframes size-to {
-  0%,
-  58% {
-    opacity: 0;
-    transform: scale(0.7);
-  }
-  68%,
-  100% {
-    opacity: 1;
-    transform: none;
   }
 }
 @keyframes rise {

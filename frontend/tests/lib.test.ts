@@ -1,19 +1,22 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { api, ApiError } from "../src/lib/api";
 import {
   compareDates,
   compareNames,
   fieldsFromText,
   findConflicts,
 } from "../src/lib/compare";
+import { bestCorners } from "../src/lib/enhance";
 import { padJpeg, setJpegDpi, sniff } from "../src/lib/image";
 import { sheetLayout } from "../src/lib/pdf";
 import type { Doc } from "../src/lib/types";
+import { pack, seal, unpack, unseal } from "../src/lib/vault";
 import { encodeWav } from "../src/lib/wav";
 import { parsePages } from "../src/lib/pages";
 
 const doc = (id: string, role: string, fields: Doc["fields"]) =>
-  ({ id, role, fields }) as Doc;
+  ({ id, role, fields, readings: {} }) as Doc;
 
 describe("names", () => {
   it.each([
@@ -130,4 +133,99 @@ it("writes a 16 kHz mono WAV", async () => {
     view.getUint32(24, true),
     view.byteLength,
   ]).toEqual([1, 16000, 3244]);
+});
+
+describe("two readings of one page", () => {
+  const paper = (reader: Doc["fields"], fields = reader) => ({
+    ...doc("f1", "applicant", fields),
+    fieldSource: "sarvam" as const,
+    readings: {
+      eye: { name: "Kavitha M", date_of_birth: "12/04/1998" },
+      reader,
+    },
+  });
+  it("reports only what differs, and stops once the operator corrects it", () => {
+    const reader = { name: "Kavitha M", date_of_birth: "13/04/1998" };
+    expect(findConflicts([paper(reader)]).map((c) => c.reason)).toEqual([
+      "two_readings",
+    ]);
+    const corrected = { ...reader, date_of_birth: "12/04/1998" };
+    expect(findConflicts([paper(reader, corrected)])).toEqual([]);
+  });
+});
+
+describe("page corners", () => {
+  const square = (o: number) => [
+    { x: o, y: o },
+    { x: 1 - o, y: o },
+    { x: 1 - o, y: 1 - o },
+    { x: o, y: 1 - o },
+  ];
+  it("uses the exact local edges only when both agree", () => {
+    expect(bestCorners(square(0.1), square(0.11))).toEqual(square(0.11));
+    expect(bestCorners(square(0.1), square(0.3))).toEqual(square(0.1));
+    expect(bestCorners(square(0.1), null)).toEqual(square(0.1));
+    expect(bestCorners(null, square(0.1))).toBeNull();
+  });
+});
+
+describe("sealed storage", () => {
+  const newKey = () =>
+    crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, [
+      "encrypt",
+      "decrypt",
+    ]);
+  it("brings back values and files, and nothing with another key", async () => {
+    const file = new Blob(["paper"], { type: "image/jpeg" });
+    const packed = await pack({
+      a: 1,
+      docs: [{ file, name: "மீனா" }, { file }],
+    });
+    const key = await newKey();
+    const sealed = await seal(key, packed);
+    expect(new TextDecoder().decode(sealed)).not.toContain("paper");
+    const back = unpack(await unseal(key, sealed)) as {
+      docs: { file: Blob; name?: string }[];
+    };
+    expect(back.docs[0].name).toBe("மீனா");
+    expect(await back.docs[1].file.text()).toBe("paper");
+    expect(back.docs[1].file.type).toBe("image/jpeg");
+    await expect(unseal(await newKey(), sealed)).rejects.toThrow();
+  });
+});
+
+describe("agent stream", () => {
+  const reply = (chunks: string[]) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        const all = new TextEncoder().encode(chunks.join("|"));
+        const parts: Uint8Array[] = [];
+        // Cut in the middle of lines and of Tamil letters.
+        for (let i = 0; i < all.length; i += 7) parts.push(all.slice(i, i + 7));
+        return new Response(
+          new ReadableStream({
+            start(c) {
+              parts.forEach((p) => c.enqueue(p));
+              c.close();
+            },
+          }),
+        );
+      }),
+    );
+  it("joins broken pieces", async () => {
+    reply([
+      '{"type":"tool","id":1,"tool":"x","status":"done"}\n{"type":"done","reply":"சரி","actions":[],"log":[]}\n',
+    ]);
+    const seen: string[] = [];
+    const out = await api.agent({}, (e) => seen.push(e.type));
+    expect(out.reply).toBe("சரி");
+    expect(seen).toEqual(["tool", "done"]);
+  });
+  it("fails clearly on an error line or an early end", async () => {
+    reply(['{"type":"error","code":"provider_busy"}\n']);
+    await expect(api.agent({}, () => 0)).rejects.toThrow(ApiError);
+    reply(['{"type":"model"}\n']);
+    await expect(api.agent({}, () => 0)).rejects.toThrow(ApiError);
+  });
 });

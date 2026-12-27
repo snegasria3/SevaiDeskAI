@@ -14,8 +14,9 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "../App";
-import { Assistant } from "../components/Assistant";
 import { AdjustPicture } from "../components/AdjustPicture";
+import { PaperDialog } from "../components/Papers";
+import { usePackage } from "../components/Package";
 import { FilePick, PICTURES } from "../components/FilePick";
 import { Kolam } from "../components/Kolam";
 import { OfficialPanel } from "../components/Official";
@@ -25,18 +26,22 @@ import {
   download,
   kb,
   outputName,
-  packageZip,
   reportHtml,
-  type Package,
 } from "../lib/export";
 import { toBlob } from "../lib/image";
-import { pageForReading } from "../lib/prepare";
-import type { Doc, Fields, Requirement, Service, Status } from "../lib/types";
-import { errorCode, useWorkspace } from "../lib/workspace";
-import { ERROR, ISSUE, NOTE, QUALITY, ROLE, STATUS_TEXT } from "../lib/words";
+import type { Doc, Requirement, Service, Status } from "../lib/types";
+import { errorCode, useWorkspace, type CaseStep } from "../lib/workspace";
+import {
+  ERROR,
+  FIELD,
+  ISSUE,
+  NOTE,
+  QUALITY,
+  ROLE,
+  STATUS_TEXT,
+} from "../lib/words";
 
 const STEPS = ["list", "files", "check", "download"] as const;
-type Step = (typeof STEPS)[number];
 
 function StatusIcon({ status }: { status: Status }) {
   if (status === "done") return <Check aria-hidden size={17} />;
@@ -67,41 +72,38 @@ function limitText(
   return parts.join(" · ");
 }
 
-export function Prepare() {
+/** Everything known about the open application, beside the agent. */
+export function CaseFile({ service }: { service: Service }) {
   const {
     L,
-    job,
     evaluation,
     evaluationError,
     retryEvaluation,
     openConflicts,
     lang,
+    caseStep: step,
+    setCaseStep,
   } = useWorkspace();
-  const [step, setStep] = useState<Step>("list");
   const heading = useRef<HTMLHeadingElement>(null);
-  const { service } = job;
-  useEffect(() => setStep("list"), [service?.id]);
-  if (!service)
+  if (!service.requirements.length)
     return (
-      <section className="empty">
-        <h1>{L("No application is open", "விண்ணப்பம் எதுவும் திறக்கப்படவில்லை")}</h1>
-        <Link to="/services" className="btn main">
-          {L("Choose a service", "சேவையைத் தேர்வு செய்")}
-        </Link>
-      </section>
+      <>
+        <ServiceHeader service={service} />
+        <DirectoryOnly service={service} />
+        <OfficialPanel service={service} />
+      </>
     );
-  const names: Record<Step, string> = {
+  const names: Record<CaseStep, string> = {
     list: L("Checklist", "பட்டியல்"),
     files: L("Documents", "ஆவணங்கள்"),
     check: L("Review", "சரிபார்ப்பு"),
     download: L("Download", "பதிவிறக்கம்"),
   };
-  const move = (to: Step) => {
-    setStep(to);
+  const move = (to: CaseStep) => {
+    setCaseStep(to);
     requestAnimationFrame(() => heading.current?.focus());
   };
   const next = STEPS[STEPS.indexOf(step) + 1];
-  const has = service.requirements.length > 0;
   const nextText = {
     files: L("Add documents", "ஆவணங்களைச் சேர்"),
     check: L("Check details", "விவரங்களைச் சரிபார்"),
@@ -111,91 +113,67 @@ export function Prepare() {
   return (
     <>
       <ServiceHeader service={service} />
-      {!has ? (
-        <div className="bench">
-          <div className="stack">
-            <DirectoryOnly service={service} />
-            <OfficialPanel service={service} />
-          </div>
-          <aside>
-            <Assistant />
-          </aside>
-        </div>
-      ) : (
-        <div className="bench">
-          <div className="stack">
-            <OfficialPanel service={service} />
-            <div className="bench-main">
-              <ol className="steps">
-                {STEPS.map((s, i) => (
-                  <li key={s}>
-                    <button
-                      aria-current={s === step ? "step" : undefined}
-                      onClick={() => move(s)}
-                    >
-                      <span className="n">{i + 1}</span>
-                      {names[s]}
-                      {s === "check" && openConflicts.length > 0 && (
-                        <span className="count">{openConflicts.length}</span>
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <h2 ref={heading} tabIndex={-1} className="step-title">
-                {names[step]}
-                {evaluation && (
-                  <span className="progress">
-                    {L(
-                      `${evaluation.done} of ${evaluation.total} ready`,
-                      `${evaluation.total}-இல் ${evaluation.done} தயார்`,
-                    )}
-                  </span>
-                )}
-              </h2>
-              {evaluationError && (
-                <div className="notice bad" role="alert">
-                  <p>{ERROR[evaluationError][lang]}</p>
-                  <button className="btn" onClick={retryEvaluation}>
-                    {L("Try again", "மீண்டும் முயல்க")}
-                  </button>
-                </div>
+      {evaluation && evaluation.total > 0 && (
+        <div className="whole">
+          <Kolam progress={evaluation.done / evaluation.total} />
+          <p>
+            <strong>
+              {evaluation.done === evaluation.total
+                ? L("Every paper is ready", "எல்லா ஆவணங்களும் தயார்")
+                : L(
+                    `${evaluation.total - evaluation.done} still to go`,
+                    `இன்னும் ${evaluation.total - evaluation.done} மீதம்`,
+                  )}
+            </strong>
+            <span className="progress">
+              {L(
+                `${evaluation.done} of ${evaluation.total} ready`,
+                `${evaluation.total}-இல் ${evaluation.done} தயார்`,
               )}
-              <div key={step} className="step-body">
-                {step === "list" && <Checklist service={service} />}
-                {step === "files" && <Files service={service} />}
-                {step === "check" && <Review />}
-                {step === "download" && <Finish service={service} />}
-              </div>
-              {next && (
-                <div className="row end step-next">
-                  <button className="btn main" onClick={() => move(next)}>
-                    {nextText[next]}
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-          <aside>
-            {evaluation && evaluation.total > 0 && (
-              <div className="whole">
-                <Kolam progress={evaluation.done / evaluation.total} />
-                <p>
-                  <strong>
-                    {evaluation.done === evaluation.total
-                      ? L("Every paper is ready", "எல்லா ஆவணங்களும் தயார்")
-                      : L(
-                          `${evaluation.total - evaluation.done} still to go`,
-                          `இன்னும் ${evaluation.total - evaluation.done} மீதம்`,
-                        )}
-                  </strong>
-                </p>
-              </div>
-            )}
-            <Assistant />
-          </aside>
+            </span>
+          </p>
         </div>
       )}
+      <ol className="steps">
+        {STEPS.map((s) => (
+          <li key={s}>
+            <button
+              aria-current={s === step ? "step" : undefined}
+              onClick={() => move(s)}
+            >
+              {names[s]}
+              {s === "check" && openConflicts.length > 0 && (
+                <span className="count">{openConflicts.length}</span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <h2 ref={heading} tabIndex={-1} className="step-title">
+        {names[step]}
+      </h2>
+      {evaluationError && (
+        <div className="notice bad" role="alert">
+          <p>{ERROR[evaluationError][lang]}</p>
+          <button className="btn" onClick={retryEvaluation}>
+            {L("Try again", "மீண்டும் முயல்க")}
+          </button>
+        </div>
+      )}
+      <div key={step} className="step-body">
+        {step === "list" && <Checklist service={service} />}
+        {step === "files" && <Files service={service} />}
+        {step === "check" && <Review />}
+        {step === "download" && <Finish service={service} />}
+      </div>
+      {next && (
+        <div className="row end step-next">
+          <button className="btn main" onClick={() => move(next)}>
+            {nextText[next]}
+          </button>
+        </div>
+      )}
+      {step === "list" && <OfficialPanel service={service} />}
     </>
   );
 }
@@ -484,6 +462,9 @@ function Files({ service }: { service: Service }) {
     job,
     evaluation,
     addFiles,
+    ai,
+    thinking,
+    readAgain,
     assign,
     removeDoc,
     preparing,
@@ -498,6 +479,7 @@ function Files({ service }: { service: Service }) {
     setFailed([]);
     try {
       setFailed(await addFiles(await load, requirement));
+      if (ai === "live" && !thinking) void readAgain();
     } finally {
       setBusy(false);
     }
@@ -636,7 +618,7 @@ function Files({ service }: { service: Service }) {
                       <li key={d.id}>
                         {d.thumb && (
                           <img
-                            src={d.thumb}
+                            src={d.cleanThumb ?? d.thumb}
                             alt={L("Original file", "மூலக் கோப்பு")}
                           />
                         )}
@@ -777,7 +759,10 @@ function Files({ service }: { service: Service }) {
           );
         })}
       </ul>
-      {adjustReq && adjustDoc && (
+      {adjustReq?.media === "document" && adjustDoc && (
+        <PaperDialog doc={adjustDoc} onClose={() => setAdjusting(null)} />
+      )}
+      {adjustReq && adjustReq.media !== "document" && adjustDoc && (
         <AdjustPicture
           requirement={adjustReq}
           doc={adjustDoc}
@@ -788,13 +773,13 @@ function Files({ service }: { service: Service }) {
   );
 }
 
-const FIELD: [keyof Fields, string, string][] = [
-  ["name", "Name", "பெயர்"],
-  ["date_of_birth", "Date of birth", "பிறந்த தேதி"],
-  ["father_name", "Father's name", "தந்தை பெயர்"],
-];
+const FIELDS = Object.keys(FIELD) as (keyof typeof FIELD)[];
 
 const REASON = {
+  two_readings: [
+    "Two AI models read this page differently. Choose what the paper really says.",
+    "இரண்டு AI மாதிரிகள் இதை வேறுவிதமாகப் படித்தன. ஆவணத்தில் உண்மையில் உள்ளதைத் தேர்ந்தெடுக்கவும்.",
+  ],
   value: [
     "These do not match. Check the original papers.",
     "இவை பொருந்தவில்லை. அசல் ஆவணங்களைச் சரிபார்க்கவும்.",
@@ -826,12 +811,9 @@ function Review() {
     conflicts,
     patchDoc,
     resolve,
-    currentRun,
-    isCurrent,
+    readAgain,
+    thinking,
   } = useWorkspace();
-  const [reading, setReading] = useState<string | null>(null);
-  const [consent, setConsent] = useState(false);
-  const [error, setError] = useState<{ id: string; code: string } | null>(null);
   const papers = job.docs.filter(
     (d) =>
       job.service?.requirements.find((r) => r.id === d.requirementId)?.media ===
@@ -851,19 +833,6 @@ function Review() {
     const r = job.service?.requirements.find((x) => x.id === d?.requirementId);
     return r ? L(r.label_en, r.label_ta) : (d?.name ?? "");
   };
-  async function read(d: Doc) {
-    const run = currentRun();
-    setReading(d.id);
-    setError(null);
-    try {
-      const fields = await api.extract(await pageForReading(d));
-      if (isCurrent(run)) patchDoc(d.id, { fields, fieldSource: "sarvam" });
-    } catch (e) {
-      if (isCurrent(run)) setError({ id: d.id, code: errorCode(e) });
-    } finally {
-      setReading(null);
-    }
-  }
   const origin = {
     none: L("Not read yet", "இன்னும் படிக்கவில்லை"),
     pdf_text: L(
@@ -882,23 +851,61 @@ function Review() {
         <ul className="conflicts">
           {conflicts.map((c) => {
             const ok = job.resolved.includes(c.id);
-            const field = FIELD.find((f) => f[0] === c.field)!;
             return (
               <li key={c.id} className={ok ? "ok" : c.level}>
                 <h3>
-                  {L(field[1], field[2])}
+                  {FIELD[c.field][lang]}
                   <span className="tag">{ROLE[c.role]?.[lang]}</span>
                 </h3>
                 <dl>
-                  {c.items.map((i) => (
-                    <div key={i.docId}>
+                  {c.items.map((i, n) => (
+                    <div key={n}>
                       <dt>{title(i.docId)}</dt>
                       <dd>{i.value}</dd>
                     </div>
                   ))}
                 </dl>
                 <p>{L(REASON[c.reason][0], REASON[c.reason][1])}</p>
-                {!ok && (
+                {c.id in job.hints && (
+                  <p className="judged">
+                    {job.hints[c.id] >= 0.8
+                      ? L(
+                          "AI opinion: probably the same person.",
+                          "AI கருத்து: அநேகமாக ஒரே நபர்.",
+                        )
+                      : job.hints[c.id] <= 0.2
+                        ? L(
+                            "AI opinion: probably different people.",
+                            "AI கருத்து: அநேகமாக வெவ்வேறு நபர்கள்.",
+                          )
+                        : L(
+                            "AI opinion: not sure.",
+                            "AI கருத்து: உறுதியில்லை.",
+                          )}{" "}
+                    {L("You decide.", "முடிவு உங்களுடையது.")}
+                  </p>
+                )}
+                {c.reason === "two_readings" && !ok && (
+                  <div className="row">
+                    {c.items.map((i, n) => (
+                      <button
+                        key={n}
+                        className="btn"
+                        onClick={() => {
+                          const d = job.docs.find((x) => x.id === i.docId)!;
+                          if (n === 0) resolve(c.id, true);
+                          else
+                            patchDoc(d.id, {
+                              fields: { ...d.fields, [c.field]: i.value },
+                            });
+                        }}
+                      >
+                        {L(`It says ${i.value}`, `“${i.value}” என்று உள்ளது`)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {!ok && c.reason !== "two_readings" && (
                   <p className="hint">
                     {L(
                       "If a paper is wrong, the customer must get it corrected by the office that issued it. If it was read wrongly, fix it below.",
@@ -934,23 +941,26 @@ function Review() {
               )}
         </p>
       )}
-      {ai === "live" && (
-        <label className="check consent">
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-          />
-          {L(
-            "The customer agrees to send the page to Sarvam AI for reading. Sarvam keeps it for 45 days by default.",
-            "பக்கத்தைப் படிக்க Sarvam AI-க்கு அனுப்ப வாடிக்கையாளர் சம்மதிக்கிறார். Sarvam அதை இயல்பாக 45 நாட்கள் வைத்திருக்கும்.",
-          )}
-        </label>
+      {ai === "live" && papers.some((d) => d.stage !== "read") && (
+        <div>
+          <button
+            className="btn main"
+            disabled={thinking}
+            onClick={() =>
+              void readAgain(
+                papers.filter((d) => d.stage !== "read").map((d) => d.id),
+              )
+            }
+          >
+            <FileText aria-hidden size={17} />
+            {L("Read these papers with AI", "இந்த ஆவணங்களை AI மூலம் படி")}
+          </button>
+        </div>
       )}
       <ul className="papers">
         {papers.map((d) => (
           <li key={d.id}>
-            {d.thumb && <img src={d.thumb} alt="" />}
+            {d.thumb && <img src={d.cleanThumb ?? d.thumb} alt="" />}
             <div className="grow">
               <h3>{title(d.id)}</h3>
               <p className="spec">{origin[d.fieldSource]}</p>
@@ -968,9 +978,9 @@ function Review() {
                     ))}
                   </select>
                 </label>
-                {FIELD.map(([key, en, ta]) => (
+                {FIELDS.map((key) => (
                   <label key={key}>
-                    {L(en, ta)}
+                    {FIELD[key][lang]}
                     <input
                       value={d.fields[key] ?? ""}
                       maxLength={120}
@@ -985,23 +995,6 @@ function Review() {
                   </label>
                 ))}
               </div>
-              {ai === "live" && (
-                <button
-                  className="btn"
-                  disabled={!consent || reading !== null}
-                  onClick={() => void read(d)}
-                >
-                  <FileText aria-hidden size={16} />
-                  {reading === d.id
-                    ? L("Reading…", "படிக்கிறது…")
-                    : L("Read with Sarvam AI", "Sarvam AI மூலம் படி")}
-                </button>
-              )}
-              {error?.id === d.id && (
-                <p className="error" role="alert">
-                  {ERROR[error.code][lang]}
-                </p>
-              )}
             </div>
           </li>
         ))}
@@ -1011,24 +1004,9 @@ function Review() {
 }
 
 function Finish({ service }: { service: Service }) {
-  const { L, lang, job, evaluation, conflicts, openConflicts, setAskClear } =
-    useWorkspace();
-  const [busy, setBusy] = useState(false);
-  if (!evaluation) return null;
-  const outputs = service.requirements.flatMap((r) => {
-    const status = evaluation.requirements.find((x) => x.id === r.id)?.status;
-    return job.outputs[r.id] && status !== "not_needed"
-      ? [job.outputs[r.id]]
-      : [];
-  });
-  const pack: Package = {
-    service,
-    evaluation,
-    outputs,
-    conflicts,
-    resolved: new Set(job.resolved),
-    lang,
-  };
+  const { L, lang, evaluation, openConflicts, newCase } = useWorkspace();
+  const { pack, outputs, save, busy } = usePackage();
+  if (!evaluation || !pack) return null;
   const left = service.requirements.flatMap((r) => {
     const s = evaluation.requirements.find((x) => x.id === r.id)!;
     return ["missing", "fix", "question", "confirm"].includes(s.status)
@@ -1108,14 +1086,7 @@ function Finish({ service }: { service: Service }) {
         <button
           className="btn main"
           disabled={!outputs.length || busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              download(await packageZip(pack), `sevaidesk-${service.id}.zip`);
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onClick={() => void save()}
         >
           <FolderArchive aria-hidden size={18} />
           {L("Download all (ZIP)", "அனைத்தையும் பதிவிறக்கு (ZIP)")}
@@ -1146,10 +1117,10 @@ function Finish({ service }: { service: Service }) {
         </a>
       </div>
       <p className="step-next">
-        <button className="btn quiet" onClick={() => setAskClear(true)}>
+        <button className="btn quiet" onClick={() => void newCase()}>
           {L(
-            "Finished? Clear for the next customer",
-            "முடிந்ததா? அடுத்த வாடிக்கையாளருக்கு நீக்கு",
+            "Finished? Start the next customer",
+            "முடிந்ததா? அடுத்த வாடிக்கையாளரைத் தொடங்கு",
           )}
         </button>
       </p>

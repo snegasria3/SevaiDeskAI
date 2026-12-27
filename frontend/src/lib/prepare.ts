@@ -9,12 +9,13 @@ import {
   MAX_FILE,
   render,
   sniff,
-  toBlob,
+  straighten,
+  type Drawable,
 } from "./image";
 import { compressPdf, pdfInfo, pdfText, renderPages, scansToPdf } from "./pdf";
-import { cleanScan, toPortalType } from "./enhance";
+import { bestCorners, cleanScan, paperIn, toPortalType } from "./enhance";
 import { fieldsFromText } from "./compare";
-import type { Crop, Doc, Output, Requirement } from "./types";
+import type { Crop, Doc, Output, PageShape, Requirement } from "./types";
 
 export interface PrepareOptions {
   crop?: Crop;
@@ -27,6 +28,12 @@ export interface PrepareOptions {
 const WORDS: [RegExp, RegExp][] = [
   [/photo|portrait|passport.?size|selfie|புகைப்பட/i, /^photo$/],
   [/sign|கையொப்ப/i, /^signature$/],
+  [/income.?certificate|வருமான/i, /income/],
+  [/community|சாதி/i, /community/],
+  [/nativity|பிறப்பிட/i, /nativity/],
+  [/mark.?(sheet|statement)|மதிப்பெண்/i, /mark|sslc|hsc/],
+  [/transfer.?cert|மாற்றுச்/i, /transfer|tc/],
+  [/medical|மருத்துவ/i, /medical|disab/],
   [/salary|payslip|சம்பள/i, /salary/],
   [/\bpan\b|pan.?card/i, /^pan/],
   [/declaration|உறுதிமொழி/i, /^declaration$/],
@@ -81,6 +88,14 @@ export async function readUpload(
     role: "applicant",
     fields: {},
     fieldSource: "none",
+    page: null,
+    cleanThumb: null,
+    kind: null,
+    stage: "new",
+    problem: null,
+    legible: true,
+    cutOff: false,
+    readings: {},
   };
   let guess = suggest(file.name, wanted);
   if (mime === "application/pdf") {
@@ -104,6 +119,8 @@ export async function readUpload(
     if (Object.keys(fields).length) {
       doc.fields = fields;
       doc.fieldSource = "pdf_text";
+      // The PDF already holds its text, so nothing has to be sent to be read.
+      doc.stage = "read";
     }
   } else {
     const bitmap = await decode(blob);
@@ -112,7 +129,7 @@ export async function readUpload(
     const media = wanted.find((r) => r.id === guess)?.media ?? "document";
     // Judge the cleaned page, because that is what will be used.
     doc.quality = inspect(
-      media === "document" ? clean(blob, bitmap).canvas : bitmap,
+      media === "document" ? clean(blob, bitmap, null).canvas : bitmap,
       media,
     );
     doc.thumb = await thumbnail(bitmap);
@@ -126,9 +143,7 @@ export async function readUpload(
   return doc;
 }
 
-async function thumbnail(
-  source: ImageBitmap | HTMLCanvasElement,
-): Promise<string> {
+async function thumbnail(source: Drawable): Promise<string> {
   const scale = Math.min(1, 360 / Math.max(source.width, source.height));
   const canvas = render(source, {
     width: source.width * scale,
@@ -210,7 +225,7 @@ export async function prepare(
     const cleaned =
       options.crop || options.plain
         ? { canvas: bitmap, steps: [] }
-        : clean(first.file, bitmap);
+        : clean(first.file, bitmap, first.page);
     const fit = await fitScan(cleaned.canvas, max, { crop: options.crop });
     return {
       blob: fit.blob,
@@ -229,20 +244,24 @@ export async function prepare(
 }
 
 /** The last cleaned picture. Checking a new upload and preparing it need the same work. */
-let recent: { file: Blob; cleaned: ReturnType<typeof cleanScan> } | null = null;
+let recent: {
+  file: Blob;
+  page: PageShape | null;
+  cleaned: ReturnType<typeof cleanScan>;
+} | null = null;
 export function forgetPictures() {
   recent = null;
 }
-function clean(file: Blob, bitmap: ImageBitmap) {
-  if (recent?.file !== file) {
-    const cleaned = cleanScan(bitmap);
+function clean(file: Blob, bitmap: ImageBitmap, page: PageShape | null) {
+  if (recent?.file !== file || recent.page !== page) {
+    const cleaned = cleanScan(bitmap, page);
     // The bitmap is closed after use, so keep a drawing of it instead.
     if (cleaned.canvas === bitmap)
       cleaned.canvas = render(bitmap, {
         width: bitmap.width,
         height: bitmap.height,
       });
-    recent = { file, cleaned };
+    recent = { file, page, cleaned };
   }
   return recent.cleaned;
 }
@@ -252,7 +271,7 @@ async function cleanDoc(doc: Doc, steps: Set<string>): Promise<Doc> {
   if (doc.mime === "application/pdf") return doc;
   const bitmap = await decode(doc.file);
   try {
-    const cleaned = clean(doc.file, bitmap);
+    const cleaned = clean(doc.file, bitmap, doc.page);
     if (!cleaned.steps.length) return doc;
     cleaned.steps.forEach((s) => steps.add(s));
     const page = render(cleaned.canvas, {
@@ -284,7 +303,12 @@ async function preparePicture(
   options: PrepareOptions,
 ): Promise<Made> {
   const spec = r.file_spec;
-  const bitmap = await decode(doc.file);
+  const original = await decode(doc.file);
+  // A printed photo found on a table is cut out first. A crop by hand uses the original.
+  const bitmap =
+    doc.page && (doc.page.corners || doc.page.turns) && !options.crop
+      ? cutOut(original, doc.page)
+      : original;
   try {
     const ratio = targetRatio(r);
     const crop =
@@ -332,27 +356,104 @@ async function preparePicture(
       height = Math.round(height * 0.85);
     }
   } finally {
+    original.close();
+  }
+}
+
+function cutOut(source: Drawable, page: PageShape): Drawable {
+  const flat = page.corners ? straighten(source, page.corners) : source;
+  if (!page.turns) return flat;
+  const side = page.turns % 2 === 1;
+  return render(flat, {
+    width: side ? flat.height : flat.width,
+    height: side ? flat.width : flat.height,
+    rotate: page.turns as 1 | 2 | 3,
+  });
+}
+
+/** The first page as a picture, before any cleaning. */
+async function firstPage(
+  doc: Doc,
+  side: number,
+  use: (source: Drawable) => Promise<void>,
+) {
+  if (doc.mime === "application/pdf")
+    return void (await renderPages(doc.file, side, use, 1));
+  const bitmap = await decode(doc.file);
+  try {
+    await use(bitmap);
+  } finally {
     bitmap.close();
   }
 }
 
-/** One readable page for Document AI, small enough to send. */
-export async function pageForReading(doc: Doc): Promise<Blob> {
-  if (doc.mime !== "application/pdf") {
-    const bitmap = await decode(doc.file);
-    const fit = await fitScan(bitmap, 1_500_000);
+/** A small picture for the vision model. It needs the whole photo, table included. */
+export async function pageForLooking(doc: Doc): Promise<Blob> {
+  let out: Blob | null = null;
+  await firstPage(doc, 1280, async (source) => {
+    const k = Math.min(1, 1280 / Math.max(source.width, source.height));
+    const small = render(source, {
+      width: source.width * k,
+      height: source.height * k,
+    });
+    out = (await encodeWithin(small, { max: 900_000 }))?.blob ?? null;
+  });
+  if (!out) throw new FileProblem("impossible");
+  return out;
+}
+
+/** Combines what the vision model saw with the exact local edges. */
+export async function shapeOf(
+  doc: Doc,
+  seen: { corners: [number, number][] | null; turns: number },
+): Promise<PageShape> {
+  if (doc.mime === "application/pdf")
+    return { corners: null, turns: 0, by: "ai" };
+  const bitmap = await decode(doc.file);
+  try {
+    const ai = seen.corners?.map(([x, y]) => ({ x, y })) ?? null;
+    return {
+      corners: bestCorners(ai, paperIn(bitmap)),
+      turns: seen.turns,
+      by: "ai",
+    };
+  } finally {
     bitmap.close();
-    return fit.blob;
   }
-  let page: Blob | null = null;
-  await renderPages(
-    doc.file,
-    1800,
-    async (canvas) => {
-      page = (await encodeWithin(canvas, { max: 1_500_000 }))?.blob ?? null;
-    },
-    1,
-  );
-  if (!page) throw new FileProblem("impossible");
-  return toBlob(await bytesOf(page), "image/jpeg");
+}
+
+/** The straight, bright, upright page: a small one to show and its quality. */
+export async function showClean(doc: Doc): Promise<Partial<Doc>> {
+  if (doc.mime === "application/pdf") return { cleanThumb: doc.thumb };
+  const picture = doc.kind === "photo" || doc.kind === "signature";
+  const bitmap = await decode(doc.file);
+  try {
+    const canvas =
+      picture && doc.page
+        ? cutOut(bitmap, doc.page)
+        : clean(doc.file, bitmap, doc.page).canvas;
+    return {
+      cleanThumb: await thumbnail(canvas),
+      quality: inspect(
+        canvas,
+        picture ? (doc.kind as "photo" | "signature") : "document",
+      ),
+    };
+  } finally {
+    bitmap.close();
+  }
+}
+
+/** One clean page for Document AI, small enough to send. */
+export async function pageForReading(doc: Doc): Promise<Blob> {
+  let out: Blob | null = null;
+  await firstPage(doc, 1800, async (source) => {
+    const page =
+      doc.mime === "application/pdf"
+        ? source
+        : clean(doc.file, source as ImageBitmap, doc.page).canvas;
+    out = (await fitScan(page, 1_500_000)).blob;
+  });
+  if (!out) throw new FileProblem("impossible");
+  return out;
 }

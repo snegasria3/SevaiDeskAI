@@ -48,12 +48,81 @@ export const QUALITY: Record<string, Text> = {
   ),
 };
 
+export const FIELD = {
+  name: t("Name", "பெயர்"),
+  date_of_birth: t("Date of birth", "பிறந்த தேதி"),
+  father_name: t("Father's name", "தந்தை பெயர்"),
+};
+
+export const KIND: Record<string, Text> = {
+  photo: t("Photo", "புகைப்படம்"),
+  signature: t("Signature", "கையொப்பம்"),
+  aadhaar: t("Aadhaar", "ஆதார்"),
+  pan: t("PAN card", "பான் அட்டை"),
+  voter_id: t("Voter ID", "வாக்காளர் அட்டை"),
+  ration_card: t("Ration card", "குடும்ப அட்டை"),
+  driving_licence: t("Driving licence", "ஓட்டுநர் உரிமம்"),
+  passport: t("Passport", "பாஸ்போர்ட்"),
+  salary_certificate: t("Salary certificate", "சம்பளச் சான்றிதழ்"),
+  income_certificate: t("Income certificate", "வருமானச் சான்றிதழ்"),
+  community_certificate: t("Community certificate", "சாதிச் சான்றிதழ்"),
+  nativity_certificate: t("Nativity certificate", "பிறப்பிடச் சான்றிதழ்"),
+  birth_certificate: t("Birth certificate", "பிறப்புச் சான்றிதழ்"),
+  death_certificate: t("Death certificate", "இறப்புச் சான்றிதழ்"),
+  mark_sheet: t("Mark sheet", "மதிப்பெண் சான்றிதழ்"),
+  transfer_certificate: t("Transfer certificate", "மாற்றுச் சான்றிதழ்"),
+  bank_passbook: t("Bank passbook", "வங்கிக் கணக்குப் புத்தகம்"),
+  address_proof: t("Address proof", "முகவரிச் சான்று"),
+  land_record: t("Land record", "நில ஆவணம்"),
+  declaration: t("Declaration", "உறுதிமொழி"),
+  consent_letter: t("Consent letter", "ஒப்புதல் கடிதம்"),
+  police_report: t("Police report", "காவல்துறை அறிக்கை"),
+  medical_certificate: t("Medical certificate", "மருத்துவச் சான்றிதழ்"),
+  bill: t("Bill", "ரசீது"),
+  other: t("Other paper", "மற்ற ஆவணம்"),
+};
+
+/** What each agent tool did, for the step list. */
+export const TOOL: Record<string, Text> = {
+  find_service: t("Searched the services", "சேவைகளில் தேடியது"),
+  check_readiness: t("Checked what is ready", "எது தயார் என்று பார்த்தது"),
+  read_documents: t("Read a paper", "ஆவணத்தைப் படித்தது"),
+  review_mismatches: t("Compared names and dates", "பெயர், தேதிகளை ஒப்பிட்டது"),
+  prepare_file: t("Prepared a file", "கோப்பைத் தயாரித்தது"),
+  build_package: t("Put the package together", "தொகுப்பை உருவாக்கியது"),
+  customer_note: t(
+    "Wrote a note for the customer",
+    "வாடிக்கையாளருக்குக் குறிப்பு எழுதியது",
+  ),
+  official_info: t(
+    "Looked up the official fee list",
+    "அதிகாரப்பூர்வ கட்டணப் பட்டியலைப் பார்த்தது",
+  ),
+  open_tool: t("Opened a tool", "கருவியைத் திறந்தது"),
+  clear_workspace: t("Offered to clear the case", "பணியை நீக்கக் கேட்டது"),
+  unknown: t("Tried an unknown step", "தெரியாத படியை முயன்றது"),
+};
+
+export const LANGUAGE: Record<string, Text> = {
+  hi: t("Hindi", "இந்தி"),
+  te: t("Telugu", "தெலுங்கு"),
+  kn: t("Kannada", "கன்னடம்"),
+  ml: t("Malayalam", "மலையாளம்"),
+  bn: t("Bengali", "வங்காளம்"),
+  mr: t("Marathi", "மராத்தி"),
+  gu: t("Gujarati", "குஜராத்தி"),
+  ur: t("Urdu", "உருது"),
+  ta: t("Tamil", "தமிழ்"),
+  en: t("English", "ஆங்கிலம்"),
+};
+
 export const NOTE: Record<string, Text> = {
   cropped: t("Cropped to the required shape.", "தேவையான வடிவில் வெட்டப்பட்டது."),
   straightened: t(
     "Page edges found and straightened.",
     "பக்கத்தின் ஓரங்கள் கண்டறியப்பட்டு நேராக்கப்பட்டது.",
   ),
+  turned: t("Turned the right way up.", "நேராகத் திருப்பப்பட்டது."),
   brightened: t(
     "Shadows removed and page brightened.",
     "நிழல் நீக்கப்பட்டு வெளிச்சம் கூட்டப்பட்டது.",
@@ -88,6 +157,10 @@ export const NOTE: Record<string, Text> = {
 };
 
 export const ERROR: Record<string, Text> = {
+  case_limit: t(
+    "This case reached its AI spending limit. Raise it in Settings to go on.",
+    "இந்தப் பணிக்கான AI செலவு வரம்பு முடிந்தது. தொடர, அமைப்புகளில் வரம்பை உயர்த்தவும்.",
+  ),
   type: t(
     "Use a photo (JPG, PNG, WebP) or a PDF file.",
     "போட்டோ (JPG, PNG, WebP) அல்லது PDF கோப்பைப் பயன்படுத்தவும்.",
@@ -126,8 +199,8 @@ export const ERROR: Record<string, Text> = {
     "ஆதார், தொலைபேசி, கணக்கு எண்களை நீக்கிவிட்டு மீண்டும் முயலவும்.",
   ),
   ai_off: t(
-    "AI is not set up here. Search and all file tools still work.",
-    "இங்கு AI அமைக்கப்படவில்லை. தேடலும் கோப்புக் கருவிகளும் வேலை செய்யும்.",
+    "AI is off. Search and all file tools still work.",
+    "AI நிறுத்தத்தில் உள்ளது. தேடலும் கோப்புக் கருவிகளும் வேலை செய்யும்.",
   ),
   ai_locked: t(
     "Enter the access code to use AI.",
@@ -138,8 +211,8 @@ export const ERROR: Record<string, Text> = {
     "AI செலவு வரம்பு முடிந்தது. மற்றவை வேலை செய்யும்.",
   ),
   provider_key: t(
-    "Sarvam rejected the API key. Check the server settings.",
-    "Sarvam API விசையை ஏற்கவில்லை. சேவையக அமைப்பைச் சரிபார்க்கவும்.",
+    "Sarvam rejected the API key. Check it in Settings.",
+    "Sarvam API விசையை ஏற்கவில்லை. அமைப்புகளில் சரிபார்க்கவும்.",
   ),
   provider_credits: t(
     "The Sarvam account has no credits left.",

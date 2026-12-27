@@ -195,5 +195,53 @@ export async function samplePack(serviceId: string): Promise<File[]> {
   ];
 }
 
+/** A paper photographed on a wooden table, so the agent has to find, turn and read it. */
+async function paperPhoto(
+  p: Paper,
+  name: string,
+  angle: number,
+): Promise<File> {
+  const { canvas, ctx } = makeCanvas(1500, 2000);
+  ctx.fillStyle = "#6f4d30";
+  ctx.fillRect(0, 0, 1500, 2000);
+  for (let y = 0; y < 2000; y += 9) {
+    ctx.fillStyle = y % 27 ? "rgb(40 24 15 / .18)" : "rgb(150 110 60 / .2)";
+    ctx.fillRect(0, y + Math.sin(y) * 4, 1500, 4);
+  }
+  ctx.translate(750, 1000);
+  ctx.rotate(angle);
+  ctx.shadowColor = "rgb(0 0 0 / .45)";
+  ctx.shadowBlur = 34;
+  ctx.fillStyle = "#fbfaf6";
+  ctx.fillRect(-600, -430, 1200, 860);
+  ctx.shadowColor = "transparent";
+  ctx.fillStyle = "#ecd9d2";
+  ctx.font = "700 92px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("SAMPLE - NOT VALID", 0, 350);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#1d2524";
+  ctx.font = "700 48px Arial";
+  ctx.fillText(p.title, -530, -320);
+  ctx.font = "36px Arial";
+  p.lines.forEach((line, i) => ctx.fillText(line, -530, -215 + i * 78));
+  const blob = await encode(canvas, "image/jpeg", 0.92);
+  return new File([blob], name, { type: "image/jpeg" });
+}
+
+/** The practice customer. With AI the papers arrive as unnamed phone photos. */
+export async function sampleCase(ai: boolean): Promise<File[]> {
+  if (!ai) return samplePack("income");
+  const turns = [0.12, -0.16, Math.PI / 2 + 0.05, -0.07];
+  return [
+    await samplePhoto(),
+    ...(await Promise.all(
+      [...PAPERS, SALARY].map((p, i) =>
+        paperPhoto(p, `IMG_204${i + 1}.jpg`, turns[i]),
+      ),
+    )),
+  ];
+}
+
 export const hasSamples = (serviceId: string) =>
   ["income", "tnpsc-group4"].includes(serviceId);

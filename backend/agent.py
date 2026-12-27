@@ -1,20 +1,25 @@
 """The preparation agent. Sarvam 105B picks tools; this file validates and runs them.
 
 Files stay in the operator's browser, so file tools return an instruction ("action")
-that the browser carries out and measures. The model never sees file names or contents.
+that the browser carries out and measures. The browser then calls again with what happened
+("observations"), so the agent can go on until the case is ready or a person must decide.
+The model sees what each paper is and which details disagree, never the details themselves.
 """
 
 import json
 import re
+import time
+from collections.abc import Iterator
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from .catalogue import Service, services
 from .official import Official
 from .rules import PreparedFile, evaluate, missing_message, valid_answers
-from .sarvam import Sarvam
+from .sarvam import ProviderError, Sarvam
 from .search import find_services, normalize
+from .vision import Kind
 
 MAX_MODEL_CALLS = 5  # The last one may only answer, so the operator always gets a reply.
 MAX_TOOL_RUNS = 8
@@ -74,6 +79,27 @@ class OfficialInfo(Args):
     query: str = Field(max_length=120, description="Service name in English")
 
 
+class ReadDocuments(Args):
+    """Have the uploaded pictures cropped, straightened, identified and read. Results come back
+    to you in the next message."""
+
+    file_ids: list[str] = Field(default=[], max_length=30, description="Empty means all unread")
+
+
+class ReviewMismatches(Args):
+    """List names and dates that differ between the documents already read."""
+
+
+class BuildPackage(Args):
+    """Offer the finished files as one download. The operator must approve it."""
+
+
+class CustomerNote(Args):
+    """Write the list of papers the customer still has to bring, in the customer's language."""
+
+    language: Literal["hi", "te", "kn", "ml", "bn", "mr", "gu", "ur", "ta", "en"]
+
+
 class ClearWorkspace(Args):
     """Offer to clear everything because the operator says this customer is finished."""
 
@@ -84,6 +110,10 @@ TOOLS: dict[str, type[Args]] = {
     "set_answer": SetAnswer,
     "check_readiness": CheckReadiness,
     "prepare_file": PrepareFile,
+    "read_documents": ReadDocuments,
+    "review_mismatches": ReviewMismatches,
+    "build_package": BuildPackage,
+    "customer_note": CustomerNote,
     "open_tool": OpenTool,
     "official_info": OfficialInfo,
     "clear_workspace": ClearWorkspace,
@@ -107,11 +137,41 @@ class Upload(BaseModel):
     mime: str = Field(max_length=40)
     bytes: int = Field(ge=1)
     requirement_id: str | None = Field(None, max_length=60)
+    kind: Kind | None = None
+    role: str | None = Field(None, max_length=40)
+    read: bool = False
+    legible: bool = True
+
+
+class Mismatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    field: Literal["name", "date_of_birth", "father_name"]
+    role: str = Field(max_length=40)
+    reason: Literal["value", "initials", "spelling", "script", "date_order", "two_readings"]
+    file_ids: list[str] = Field(max_length=2)
+    same_person: float | None = Field(None, ge=0, le=1)
+
+
+class Observation(BaseModel):
+    """What the browser did for the agent. Codes only, never file names or contents."""
+
+    model_config = ConfigDict(extra="forbid")
+    did: Literal["read_documents", "prepare_file", "files_added"]
+    file_id: str | None = Field(None, pattern=r"^f\d{1,3}$")
+    requirement_id: str | None = Field(None, max_length=60)
+    ok: bool = True
+    problem: str | None = Field(None, pattern=r"^[a-z_]{1,40}$")
+
+
+AgentModel = Literal["sarvam-105b", "glm5.3-flash", "gemma4", "deepseekv4.1-flash-1214"]
 
 
 class Turn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    text: str = Field(min_length=1, max_length=500)
+    text: str = Field("", max_length=500)
+    model: AgentModel | None = None
+    observations: list[Observation] = Field(default=[], max_length=40)
+    mismatches: list[Mismatch] = Field(default=[], max_length=40)
     lang: Literal["ta", "en"] = "ta"
     service_id: str | None = Field(None, max_length=60)
     answers: dict[str, bool | str] = Field(default={}, max_length=20)
@@ -121,10 +181,28 @@ class Turn(BaseModel):
     open_conflicts: int = Field(0, ge=0, le=100)
     previous_reply: str = Field("", max_length=900)
 
+    @model_validator(mode="after")
+    def has_something(self):
+        if not self.text.strip() and not self.observations:
+            raise ValueError("empty")
+        return self
 
-SYSTEM = """You help an operator at a Tamil Nadu e-Sevai counter prepare documents.
-Use the tools to act. Do not only describe what could be done.
+
+SYSTEM = """You are the case agent at a Tamil Nadu e-Sevai counter. You work through one customer's
+application: find the service, record stated answers, get the papers read, match each paper to a
+requirement, review differences, then offer the package. Use the tools to act, and keep going
+until the operator must decide something. Do not only describe what could be done.
 Rules:
+- Read uploaded papers with read_documents before judging them. Never call it for a file that is
+  already read.
+- Place a read paper with prepare_file when its kind clearly fits one requirement. If two fit,
+  ask. A file that already has a requirement_id is placed.
+- When the operator says the papers are finished, call review_mismatches, then build_package.
+- If the workspace lists differences, start your reply with them: which detail differs, on which
+  papers. Then give the next step.
+- Name papers by what they are, such as "address proof". Never say an id such as f2.
+- same_person is only a hint. You cannot clear a difference. The operator checks the originals.
+- If a paper is not legible, ask for a new photo of it.
 - Requirements come only from tool results. Never invent documents, fees, eligibility or dates.
 - When you need several tools at once, such as two answers, call them together.
 - If several services fit, ask one short question instead of guessing.
@@ -187,6 +265,50 @@ class Runner:
             t.open_conflicts,
         )  # fmt: skip
 
+    def file(self, file_id: str) -> Upload | None:
+        return next((u for u in self.turn.uploads if u.id == file_id), None)
+
+    def read_documents(self, a: ReadDocuments) -> dict[str, Any]:
+        wanted = [u for u in self.turn.uploads if not a.file_ids or u.id in a.file_ids]
+        ids = [u.id for u in wanted if not u.read]
+        if not wanted:
+            return {"error": "no such files, ask the operator to add papers"}
+        if not ids:
+            return {"note": "all of these are already read"}
+        self.actions.append({"type": "read_documents", "file_ids": ids})
+        return {"queued": ids, "note": "Stop here. You will be called again with the results."}
+
+    def differences(self) -> list[dict[str, Any]]:
+        kinds = {u.id: u.kind for u in self.turn.uploads}
+        return [
+            {**m.model_dump(exclude={"file_ids"}), "papers": [kinds.get(i) for i in m.file_ids]}
+            for m in self.turn.mismatches
+        ]
+
+    def review_mismatches(self, a: ReviewMismatches) -> dict[str, Any]:
+        return {
+            "read": sum(u.read for u in self.turn.uploads),
+            "not_read": [u.id for u in self.turn.uploads if not u.read],
+            "differences": self.differences(),
+        }
+
+    def build_package(self, a: BuildPackage) -> dict[str, Any]:
+        if not self.service or not self.turn.files:
+            return {"error": "nothing is prepared yet"}
+        self.actions.append({"type": "build_package"})
+        state = self.readiness()
+        return {
+            "waiting_for": "operator approval",
+            "state": state["state"],
+            "open_differences": len(self.turn.mismatches),
+        }
+
+    def customer_note(self, a: CustomerNote) -> dict[str, Any]:
+        if not self.service or not self.service.requirements:
+            return {"error": "open a service with a checklist first"}
+        self.actions.append({"type": "customer_note", "language": a.language})
+        return {"shown": "The note appears on the operator's screen, ready to copy."}
+
     def run(self, name: str, raw: str) -> dict[str, Any]:
         model = TOOLS.get(name)
         if not model:
@@ -241,7 +363,7 @@ class Runner:
         return self.describe() if self.service else {"error": "no service is open"}
 
     def prepare_file(self, a: PrepareFile) -> dict[str, Any]:
-        upload = next((u for u in self.turn.uploads if u.id == a.file_id), None)
+        upload = self.file(a.file_id)
         wanted = self.service.requirements if self.service else []
         requirement = next((r for r in wanted if r.id == a.requirement_id), None)
         if not upload or not requirement:
@@ -287,12 +409,13 @@ def wrong_language(text: str, lang: str) -> bool:
     return letters > 12 and (tamil < letters * 0.3 if lang == "ta" else tamil > letters * 0.3)
 
 
-def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> dict[str, Any]:
+def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[str, Any]]:
+    """Yields each step as it happens and ends with one "done" event."""
     runner = Runner(turn, official)
     context = {
         "state": runner.describe(),
         "uploads": [u.model_dump() for u in turn.uploads],
-        "unresolved_conflicts": turn.open_conflicts,
+        "differences": runner.differences(),
     }
     language = "simple Tamil" if turn.lang == "ta" else "simple English"
     messages: list[Any] = [
@@ -301,12 +424,25 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> dict[str, Any]:
     ]
     if turn.previous_reply:
         messages.append({"role": "assistant", "content": turn.previous_reply})
-    messages.append({"role": "user", "content": turn.text})
+    if turn.text.strip():
+        messages.append({"role": "user", "content": turn.text})
+    if turn.observations:
+        seen = [o.model_dump(exclude_none=True) for o in turn.observations]
+        messages.append(
+            {
+                "role": "user",
+                "content": "The browser reports: "
+                + json.dumps(seen)
+                + " The workspace above is the state after this. Continue the case.",
+            }
+        )
     reply = ""
     runs = 0
     for turn_number in range(1, MAX_MODEL_CALLS + 1):
         last = turn_number == MAX_MODEL_CALLS
-        message = sarvam.chat(messages, tool_schemas(), "none" if last else "auto").message
+        choice = "none" if last else "auto"
+        message = sarvam.chat(messages, tool_schemas(), choice, model=turn.model).message
+        yield {"type": "model", **sarvam.trace[-1]}
         calls = [] if last else message.tool_calls or []
         if not calls:
             reply = (message.content or "").strip()[:900]
@@ -327,20 +463,49 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> dict[str, Any]:
         )
         for c in calls:
             runs += 1
+            known = c.function.name if c.function.name in TOOLS else "unknown"
+            yield {"type": "tool", "id": runs, "tool": known, "status": "running"}
+            started = time.monotonic()
             if runs > MAX_TOOL_RUNS:
                 result: dict[str, Any] = {"error": "tool limit reached, answer now"}
             else:
                 result = runner.run(c.function.name, c.function.arguments)
+            yield {
+                "type": "tool",
+                "id": runs,
+                "tool": known,
+                "status": "failed" if "error" in result else "done",
+                "ms": round((time.monotonic() - started) * 1000),
+            }
             content = json.dumps(result, ensure_ascii=False)
             messages.append({"role": "tool", "tool_call_id": c.id, "content": content})
-    if wrong_language(reply, turn.lang):
+        if any(a["type"] == "read_documents" for a in runner.actions):
+            # Nothing useful can be said until the browser has the readings.
+            break
+    waiting = any(a["type"] == "read_documents" for a in runner.actions)
+    if not waiting and wrong_language(reply, turn.lang):
         messages.append({"role": "assistant", "content": reply})
         messages.append({"role": "user", "content": f"Say only that again, in {language}."})
-        again = sarvam.chat(messages, tool_schemas(), "none").message.content or ""
-        if again.strip() and not wrong_language(again, turn.lang):
+        again = sarvam.chat(messages, tool_schemas(), "none", model=turn.model).message.content
+        yield {"type": "model", **sarvam.trace[-1]}
+        if again and again.strip() and not wrong_language(again, turn.lang):
             reply = again.strip()[:900]
-    if not reply and runner.service:
+    if not reply and not waiting and runner.service:
         # The model sometimes ends without text. The rules can still say what is left.
         states = runner.readiness()["requirements"]
         reply = missing_message(runner.service, states, turn.lang)
-    return {"reply": reply, "actions": runner.actions, "log": runner.log, "source": "sarvam"}
+    yield {"type": "done", "reply": reply, "actions": runner.actions, "log": runner.log}
+
+
+def as_lines(first: dict[str, Any], events: Iterator[dict[str, Any]]) -> Iterator[bytes]:
+    """One JSON object per line. A failure after the first step is reported in the stream."""
+    from .ledger import BudgetReached
+
+    yield json.dumps(first, ensure_ascii=False).encode() + b"\n"
+    try:
+        for event in events:
+            yield json.dumps(event, ensure_ascii=False).encode() + b"\n"
+    except BudgetReached:
+        yield b'{"type": "error", "code": "ai_budget"}\n'
+    except ProviderError as error:
+        yield json.dumps({"type": "error", "code": f"provider_{error.code}"}).encode() + b"\n"

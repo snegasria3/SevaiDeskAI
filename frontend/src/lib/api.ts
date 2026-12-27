@@ -16,9 +16,23 @@ export class ApiError extends Error {
 }
 
 let accessCode = "";
-/** Kept in memory only, so closing the tab forgets it. */
-export function setAccessCode(code: string) {
+let ownKey = "";
+/** Sent only to this app's own server, which uses the key for one request and forgets it. */
+export function setKeys(key: string, code: string) {
+  ownKey = key.trim();
   accessCode = code.trim();
+}
+
+/** One paid call: what kind, which model, how long and about how much. */
+export interface Used {
+  op: string;
+  model: string;
+  ms: number;
+  inr: number;
+}
+let onUsed: (used: Used[]) => void = () => undefined;
+export function listenUsed(listener: typeof onUsed) {
+  onUsed = listener;
 }
 
 async function request(
@@ -27,6 +41,7 @@ async function request(
 ): Promise<Response> {
   const headers = new Headers(init.headers);
   if (init.method === "POST") headers.set("X-SevaiDesk", "1");
+  if (ownKey) headers.set("X-Sarvam-Key", ownKey);
   if (accessCode) headers.set("X-Access-Code", accessCode);
   let response: Response;
   try {
@@ -43,6 +58,8 @@ async function request(
     const body = await response.json().catch(() => null);
     throw new ApiError(body?.detail?.code ?? "server");
   }
+  const used = response.headers.get("X-Used");
+  if (used && path !== "/agent") onUsed(JSON.parse(used) as Used[]);
   return response;
 }
 
@@ -93,7 +110,33 @@ export type AgentAction =
   | { type: "set_answer"; question_id: string; value: Answer }
   | { type: "prepare_file"; file_id: string; requirement_id: string }
   | { type: "open_tool"; tool: ToolName; target_kb: number | null }
+  | { type: "read_documents"; file_ids: string[] }
+  | { type: "build_package" }
+  | { type: "customer_note"; language: string }
   | { type: "confirm_clear" };
+
+export type AgentEvent =
+  | ({ type: "model" } & Used)
+  | {
+      type: "tool";
+      id: number;
+      tool: string;
+      status: "running" | "done" | "failed";
+      ms?: number;
+    }
+  | ({ type: "done" } & AgentResult)
+  | { type: "error"; code: string };
+
+export interface Look {
+  found: boolean;
+  corners: [number, number][] | null;
+  turns: number;
+  kind: string;
+  title: string;
+  legible: boolean;
+  cut_off: boolean;
+  fields: Fields;
+}
 
 export interface AgentResult {
   reply: string;
@@ -163,7 +206,51 @@ export const api = {
     job: JobFacts & { open_conflicts: number },
     signal?: AbortSignal,
   ) => post<Evaluation>("/evaluate", job, signal),
-  agent: (body: unknown) => post<AgentResult>("/agent", body),
+  /** Follows the agent step by step and returns its final answer. */
+  agent: async (
+    body: unknown,
+    onEvent: (e: AgentEvent) => void,
+    signal?: AbortSignal,
+  ): Promise<AgentResult> => {
+    const response = await request("/agent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+    const reader = response.body!.getReader();
+    const text = new TextDecoder();
+    let rest = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      rest += text.decode(value, { stream: !done });
+      const lines = rest.split("\n");
+      rest = lines.pop()!;
+      for (const line of done ? [...lines, rest] : lines) {
+        if (!line.trim()) continue;
+        const event = JSON.parse(line) as AgentEvent;
+        if (event.type === "error") throw new ApiError(event.code);
+        onEvent(event);
+        if (event.type === "done") return event;
+      }
+      // The connection ended before the agent finished.
+      if (done) throw new ApiError("network");
+    }
+  },
+  look: async (page: Blob, signal?: AbortSignal): Promise<Look> =>
+    (
+      await request("/look?consent=true", {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg" },
+        body: page,
+        signal,
+      })
+    ).json(),
+  judge: (pairs: { id: string; a: string; b: string }[]) =>
+    post<{ same: Record<string, number> }>("/judge", { consent: true, pairs }),
+  note: (job: JobFacts, language: string) =>
+    post<{ text: string; papers: number }>("/note", { ...job, language }),
+  checkKey: () => post<{ ok: boolean }>("/key", {}),
   speak: async (job: JobFacts, lang: Lang) =>
     (
       await request("/speak", {

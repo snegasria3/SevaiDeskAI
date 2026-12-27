@@ -38,7 +38,7 @@ def chat(content="", *calls):
     ]
     message = {"role": "assistant", "content": content, "tool_calls": tools or None}
     choice = {"index": 0, "finish_reason": "tool_calls" if tools else "stop", "message": message}
-    usage = {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
+    usage = {"prompt_tokens": 100, "completion_tokens": 1, "total_tokens": 2}
     return {
         "id": "x",
         "object": "chat.completion",
@@ -76,6 +76,14 @@ def wav(seconds=1.0):
         w.setframerate(16000)
         w.writeframes(b"\0\0" * int(16000 * seconds))
     return out.getvalue()
+
+
+def events(response):
+    return [json.loads(line) for line in response.text.splitlines()]
+
+
+def final(response):
+    return events(response)[-1]
 
 
 def code(response):
@@ -145,7 +153,7 @@ def test_agent_opens_service_and_records_stated_answer(make):
         ),
         chat("வருமானச் சான்றிதழ் திறக்கப்பட்டது."),
     )
-    r = client.post("/api/agent", json={"text": "income, father gets salary"}).json()
+    r = final(client.post("/api/agent", json={"text": "income, father gets salary"}))
     assert [a["type"] for a in r["actions"]] == ["open_service", "set_answer"]
     assert r["reply"].startswith("வருமான")
     assert len(fake.sent) == 4
@@ -164,7 +172,7 @@ def test_agent_refuses_bad_tool_calls(make):
         chat("ok"),
     )
     body = {"text": "go", "service_id": "income", "answers": {"land": False}}
-    r = client.post("/api/agent", json=body).json()
+    r = final(client.post("/api/agent", json=body))
     assert r["actions"] == []
     assert not any(x["ok"] for x in r["log"])
 
@@ -172,14 +180,14 @@ def test_agent_refuses_bad_tool_calls(make):
 def test_agent_always_ends_with_an_answer(make):
     client, fake = make(*[chat("", ("check_readiness", {}))] * 4, chat("Three papers are missing."))
     r = client.post("/api/agent", json={"text": "loop", "service_id": "income", "lang": "en"})
-    assert r.json()["reply"] == "Three papers are missing."
+    assert final(r)["reply"] == "Three papers are missing."
     assert [json.loads(x.content)["tool_choice"] for x in fake.sent] == ["auto"] * 4 + ["none"]
 
 
 def test_empty_model_answer_falls_back_to_the_rules(make):
     client, _ = make(chat("\n"))
     body = {"text": "what is left", "service_id": "income", "lang": "en"}
-    assert "Documents still needed" in client.post("/api/agent", json=body).json()["reply"]
+    assert "Documents still needed" in final(client.post("/api/agent", json=body))["reply"]
 
 
 def test_identity_numbers_never_leave(make):
@@ -261,7 +269,7 @@ def test_fees_come_from_the_official_list(make):
         chat("The charge is 60 rupees."),
     )
     out = client.post("/api/agent", json={"text": "What is the fee for income?", "lang": "en"})
-    assert out.json()["reply"] == "The charge is 60 rupees."
+    assert final(out)["reply"] == "The charge is 60 rupees."
     result = json.loads(json.loads(fake.sent[1].content)["messages"][-1]["content"])
     assert result["matches"][0]["service_charge"] == "60"
     assert result["read_live"] is False
@@ -271,7 +279,7 @@ def test_reply_is_put_back_into_the_screen_language(make):
     client, _ = make(
         chat("Please bring the salary certificate."), chat("சம்பளச் சான்றிதழ் கொண்டு வரவும்.")
     )
-    out = client.post("/api/agent", json={"text": "what next", "lang": "ta"}).json()
+    out = final(client.post("/api/agent", json={"text": "what next", "lang": "ta"}))
     assert out["reply"] == "சம்பளச் சான்றிதழ் கொண்டு வரவும்."
 
 
@@ -295,3 +303,155 @@ def test_official_endpoints_use_the_dated_copy_when_offline(make):
     assert income.json()["live"] is False and income.json()["rows"][0]["service_charge"] == "60"
     assert len(client.get("/api/official").json()["rows"]) > 200
     assert client.get("/api/official/nope").status_code == 404
+
+
+UPLOAD = {"id": "f1", "mime": "image/jpeg", "bytes": 1000}
+
+
+def test_agent_streams_steps_and_waits_for_the_browser(make):
+    client, fake = make(chat("", ("read_documents", {})))
+    out = events(client.post("/api/agent", json={"text": "check these", "uploads": [UPLOAD]}))
+    assert [e["type"] for e in out] == ["model", "tool", "tool", "done"]
+    assert out[1]["status"] == "running" and out[2]["status"] == "done"
+    assert out[0]["model"] == "sarvam-105b" and "inr" in out[0]
+    assert out[-1]["actions"] == [{"type": "read_documents", "file_ids": ["f1"]}]
+    assert len(fake.sent) == 1  # It stops until the readings arrive.
+
+
+def test_agent_goes_on_from_what_the_browser_did(make):
+    client, fake = make(
+        chat("", ("prepare_file", {"file_id": "f1", "requirement_id": "salary-certificate"})),
+        chat("Placed the salary certificate."),
+    )
+    needed = client.get("/api/services/income").json()["requirements"]
+    salary = next(r["id"] for r in needed if "salary" in r["id"])
+    fake.replies[0] = chat("", ("prepare_file", {"file_id": "f1", "requirement_id": salary}))
+    body = {
+        "lang": "en",
+        "service_id": "income",
+        "uploads": [{**UPLOAD, "kind": "salary_certificate", "read": True}],
+        "observations": [{"did": "read_documents", "file_id": "f1"}],
+    }
+    out = final(client.post("/api/agent", json=body))
+    assert out["actions"][0]["requirement_id"] == salary
+    assert "browser reports" in json.loads(fake.sent[0].content)["messages"][-1]["content"]
+    assert client.post("/api/agent", json={"lang": "en"}).status_code == 422
+
+
+def test_agent_is_told_what_differs_by_kind_and_not_by_id(make):
+    client, fake = make(chat("The date of birth differs."))
+    body = {
+        "lang": "en",
+        "text": "done",
+        "uploads": [{**UPLOAD, "kind": "address_proof", "read": True}],
+        "mismatches": [
+            {"field": "date_of_birth", "role": "applicant", "reason": "value", "file_ids": ["f1"]}
+        ],
+    }
+    assert client.post("/api/agent", json=body).status_code == 200
+    workspace = json.loads(fake.sent[0].content)["messages"][1]["content"]
+    [difference] = json.loads(workspace.removeprefix("Workspace: "))["differences"]
+    assert difference["papers"] == ["address_proof"]
+    assert "file_ids" not in difference
+
+
+def test_a_failure_in_the_middle_is_reported_in_the_stream(make):
+    client, _ = make(chat("", ("find_service", {"query": "income"})), httpx.Response(429))
+    out = client.post("/api/agent", json={"text": "income"})
+    assert out.status_code == 200
+    assert final(out) == {"type": "error", "code": "provider_busy"}
+
+
+SEEN = {
+    "found": True,
+    "corners": [[900, 200], [900, 800], [100, 800], [100, 200]],
+    "text_top": "right",
+    "kind": "salary_certificate",
+    "title": "SALARY CERTIFICATE",
+    "legible": True,
+    "cut_off": False,
+    "fields": {"name": "Kavitha Murugan", "date_of_birth": None},
+}
+
+
+def test_look_finds_turns_and_names_a_page(make):
+    client, fake = make(*[chat("```json\n" + json.dumps(SEEN) + "\n```")] * 2)
+    photo = {"content": b"\xff\xd8\xffphoto", "headers": {"Content-Type": "image/jpeg"}}
+    assert code(client.post("/api/look", **photo)) == "consent"
+    r = client.post("/api/look?consent=true", **photo)
+    seen = r.json()
+    assert seen["corners"][0] == [0.1, 0.2] and seen["corners"][1] == [0.9, 0.2]
+    assert (seen["turns"], seen["kind"]) == (3, "salary_certificate")
+    assert seen["fields"]["name"] == "Kavitha Murugan"
+    assert json.loads(r.headers["x-used"])[0]["op"] == "vision"
+    assert "Kavitha" not in r.headers["x-used"]
+    assert json.loads(fake.sent[0].content)["model"] == "deepseekv4.1-flash-1214"
+
+
+@pytest.mark.parametrize(
+    "corners",
+    [
+        None,
+        "all",
+        [[0, 0], [1, 1]],
+        [[100, 100], [900, 900], [900, 100], [100, 900]],  # crossed
+        [[100, 100], [120, 100], [120, 120], [100, 120]],  # tiny
+        [[100, 100], [5000, 100], [900, 900], [100, 900]],  # outside
+    ],
+)
+def test_an_unusable_crop_is_dropped(make, corners):
+    client, _ = make(*[chat(json.dumps({**SEEN, "corners": corners}))] * 2)
+    photo = {"content": b"\xff\xd8\xffphoto", "headers": {"Content-Type": "image/jpeg"}}
+    assert client.post("/api/look?consent=true", **photo).json()["corners"] is None
+
+
+def test_nonsense_from_the_vision_model_is_harmless(make):
+    client, _ = make(*[chat("I cannot help with that")] * 2)
+    photo = {"content": b"\xff\xd8\xffphoto", "headers": {"Content-Type": "image/jpeg"}}
+    seen = client.post("/api/look?consent=true", **photo).json()
+    assert (seen["found"], seen["kind"], seen["corners"]) == (False, "other", None)
+
+
+def test_name_judgement_is_a_hint_with_consent(make):
+    answer = {"model": "sarvam-prism", "answers": {"p0": {"type": "noul", "noul": 0.93}}}
+    client, _ = make({**answer, "usage": {"input_tokens": 9, "output_tokens": 0}})
+    pairs = [{"id": "x", "a": "Kavitha M", "b": "Kavitha Murugan"}]
+    assert client.post("/api/judge", json={"pairs": pairs}).status_code == 422
+    r = client.post("/api/judge", json={"pairs": pairs, "consent": True})
+    assert r.json() == {"same": {"x": 0.93}}
+
+
+def test_customer_note_is_translated(make):
+    client, fake = make({"request_id": "r", "translated_text": "आय", "source_language_code": "en"})
+    body = {"service_id": "income", "language": "hi", "answers": {"salaried": True}}
+    r = client.post("/api/note", json=body)
+    assert r.json()["text"] == "आय" and r.json()["papers"] > 0
+    assert json.loads(fake.sent[0].content)["target_language_code"] == "hi-IN"
+    free = client.post("/api/note", json={**body, "language": "en"}).json()["text"]
+    assert free.startswith("Income Certificate\n- ") and len(fake.sent) == 1
+
+
+OWN = {"X-Sarvam-Key": "sk_test_own_key_123456"}
+
+
+def test_own_key_works_without_a_server_key_and_is_not_kept(make, tmp_path):
+    client, _ = make(key="")
+    assert client.get("/api/health", headers=OWN).json()["ai"] == "live"
+    assert client.get("/api/health").json()["ai"] == "off"
+    assert code(client.post("/api/key")) == "provider_key"
+
+
+def test_own_key_pays_for_its_own_calls(make, tmp_path):
+    client, fake = make(chat("Ready."), {"object": "list", "data": []}, ai_budget_inr=0)
+    assert client.get("/api/health").json()["ai"] == "budget"
+    r = client.post("/api/agent", json={"text": "hello there", "lang": "en"}, headers=OWN)
+    assert final(r)["reply"] == "Ready."
+    assert client.post("/api/key", headers=OWN).json() == {"ok": True}
+    assert {x.headers["api-subscription-key"] for x in fake.sent} == {OWN["X-Sarvam-Key"]}
+    assert not (tmp_path / "usage.jsonl").exists()
+    assert OWN["X-Sarvam-Key"] not in r.text + str(r.headers)
+
+
+def test_a_wrong_own_key_is_explained(make):
+    client, _ = make(httpx.Response(403), key="test")
+    assert code(client.post("/api/key", headers=OWN)) == "provider_key"

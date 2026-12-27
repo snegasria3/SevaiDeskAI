@@ -50,7 +50,9 @@ Publish again so that they take effect:
 npx.cmd vercel@latest deploy --prod --yes
 ```
 
-With a key but no code, AI stays off. Visitors enter the code on the home page or in Help.
+With a key but no code, AI stays off. Visitors enter the code on the home page or in Settings.
+
+Without either, a visitor can still use AI by adding their own Sarvam key in Settings. That spends their credits, not yours.
 
 **Spending.** `AI_BUDGET_INR` (default 10) is an estimate that each server copy keeps for itself. Vercel can run several copies and restarts them, so it does not cap your total. Watch the balance in the Sarvam dashboard, and remove the key after the event.
 

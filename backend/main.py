@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import hmac
+import json
 import mimetypes
 import re
 import secrets
@@ -11,10 +12,10 @@ from typing import Any, Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from .agent import Turn, run_turn
+from .agent import Turn, as_lines, run_turn
 from .catalogue import categories, services
 from .config import ROOT, Settings
 from .ledger import BudgetReached, Ledger
@@ -25,6 +26,7 @@ from .search import find_services, find_tool
 
 MAX_BODY = 4_400_000  # Vercel rejects larger requests, so refuse them everywhere.
 LONG_NUMBER = re.compile(r"(?:\d[\s-]?){8,}")
+OWN_KEY = re.compile(r"[A-Za-z0-9_-]{12,200}")
 PAN_NUMBER = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b", re.I)
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
@@ -77,6 +79,21 @@ class SayBody(Body):
     lang: Literal["ta", "en"] = "ta"
 
 
+class Pair(Body):
+    id: str = Field(max_length=400)
+    a: str = Field(min_length=1, max_length=120)
+    b: str = Field(min_length=1, max_length=120)
+
+
+class JudgeBody(Body):
+    consent: Literal[True]
+    pairs: list[Pair] = Field(min_length=1, max_length=12)
+
+
+class NoteBody(EvaluateBody):
+    language: Literal["hi", "te", "kn", "ml", "bn", "mr", "gu", "ur", "ta", "en"]
+
+
 class TokenBody(Body):
     token: str = Field(max_length=300)
 
@@ -90,11 +107,15 @@ def create_app(
     official = official or Official(settings.live_sources)
     ledger = sarvam.ledger if sarvam else Ledger(settings)
     has_key = bool(settings.sarvam_api_key.get_secret_value().strip())
-    client = sarvam or (Sarvam(settings, ledger) if has_key else None)
+
+    def own_key(request: Request) -> str:
+        """A key the operator typed in Settings. Used for this request only, never kept."""
+        key = request.headers.get("x-sarvam-key", "").strip()
+        return key if OWN_KEY.fullmatch(key) else ""
+
+    client = sarvam or Sarvam(settings, ledger)
     code = settings.demo_access_code.get_secret_value().strip()
-    signing = hashlib.sha256(
-        (settings.sarvam_api_key.get_secret_value() or secrets.token_hex()).encode() + b":jobs"
-    ).digest()
+    fallback = secrets.token_hex()
     slots = asyncio.Semaphore(3)
     app = FastAPI(title="SevaiDesk AI", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -108,7 +129,9 @@ def create_app(
         )
 
     def ai_mode(request: Request) -> str:
-        if not client:
+        if own_key(request):
+            return "live"
+        if not has_key:
             return "off"
         if ledger.spent() >= ledger.budget:
             return "budget"
@@ -121,9 +144,10 @@ def create_app(
 
     def live(request: Request) -> Sarvam:
         mode = ai_mode(request)
-        if mode != "live" or not client:
+        if mode != "live":
             raise HTTPException(403, {"code": f"ai_{mode}"})
-        return client
+        request.state.sarvam = client.session(own_key(request))
+        return request.state.sarvam
 
     async def call(fn, *args) -> Any:
         async with slots:
@@ -134,7 +158,10 @@ def create_app(
             except ProviderError as error:
                 raise HTTPException(502, {"code": f"provider_{error.code}"}) from error
 
-    def sign(job: str) -> str:
+    def sign(job: str, request: Request) -> str:
+        # Tied to the key that paid, so one operator cannot read another's result.
+        key = own_key(request) or settings.sarvam_api_key.get_secret_value() or fallback
+        signing = hashlib.sha256(key.encode() + b":jobs").digest()
         return hmac.new(signing, job.encode(), hashlib.sha256).hexdigest()
 
     def no_identity_numbers(text: str) -> None:
@@ -158,6 +185,10 @@ def create_app(
         response = await call_next(request)
         for name, value in SECURITY_HEADERS.items():
             response.headers[name] = value
+        used = getattr(request.state, "sarvam", None)
+        if used and used.trace:
+            # What this call cost, so the operator can see it. No content is included.
+            response.headers["X-Used"] = json.dumps(used.trace)
         if api and "cache-control" not in response.headers:
             response.headers["Cache-Control"] = "no-store"
         return response
@@ -216,7 +247,59 @@ def create_app(
     async def agent(body: Turn, request: Request):
         provider = live(request)
         no_identity_numbers(body.text)
-        return await call(run_turn, body, provider, official)
+        events = run_turn(body, provider, official)
+        # The first model call runs before the reply starts, so a bad key still gives a clear error.
+        first = await call(next, events)
+        return StreamingResponse(
+            as_lines(first, events),
+            media_type="application/x-ndjson",
+            headers={"X-Accel-Buffering": "no"},
+        )
+
+    @app.post("/api/key")
+    async def check_key(request: Request):
+        """Tells whether the operator's own key works. Free of charge."""
+        if not own_key(request):
+            raise HTTPException(422, {"code": "provider_key"})
+        await call(live(request).check_key)
+        return {"ok": True}
+
+    @app.post("/api/look")
+    async def look(request: Request, consent: bool = False):
+        """Finds, turns, names and first-reads one photographed page."""
+        provider = live(request)
+        if not consent:
+            raise HTTPException(400, {"code": "consent"})
+        data = await request.body()
+        if not data.startswith(b"\xff\xd8\xff") or len(data) > 1_500_000:
+            raise HTTPException(415, {"code": "file_type"})
+        return await call(provider.look, data)
+
+    @app.post("/api/judge")
+    async def judge(body: JudgeBody, request: Request):
+        """How likely two written names are one person. It never settles a difference."""
+        provider = live(request)
+        found = await call(provider.same_person, [(p.a, p.b) for p in body.pairs])
+        return {"same": dict(zip((p.id for p in body.pairs), found, strict=True))}
+
+    @app.post("/api/note")
+    async def note(body: NoteBody, request: Request):
+        """The papers still to bring, in the customer's language. Holds no personal data."""
+        provider = live(request)
+        service = services().get(body.service_id)
+        if not service:
+            raise HTTPException(404, {"code": "unknown_service"})
+        states = evaluate(service, body.answers, body.files, body.done)["requirements"]
+        wanted = {r["id"] for r in states if r["status"] in {"missing", "fix"}}
+        tamil = body.language == "ta"
+        papers = [r for r in service.requirements if r.id in wanted]
+        lines = [service.label_ta if tamil else service.label_en]
+        lines += [f"- {r.label_ta if tamil else r.label_en}" for r in papers]
+        if not tamil and body.language != "en":
+            text = await call(provider.translate, "\n".join(lines), f"{body.language}-IN")
+        else:
+            text = "\n".join(lines)
+        return {"text": text, "papers": len(papers)}
 
     @app.post("/api/transcribe")
     async def transcribe(
@@ -270,13 +353,13 @@ def create_app(
         if pages > 3:
             raise HTTPException(413, {"code": "pages"})
         job = await call(provider.start_extract, data, mime, pages, language)
-        return {"token": f"{job}.{sign(job)}"}
+        return {"token": f"{job}.{sign(job, request)}"}
 
     @app.post("/api/extract/result")
     async def extract_result(body: TokenBody, request: Request):
         provider = live(request)
         job, _, signature = body.token.rpartition(".")
-        if not hmac.compare_digest(signature.encode(), sign(job).encode()):
+        if not hmac.compare_digest(signature.encode(), sign(job, request).encode()):
             raise HTTPException(404, {"code": "unknown_job"})
         status, fields = await call(provider.extract_result, job)
         return {"status": status, "fields": fields, "source": "sarvam"}

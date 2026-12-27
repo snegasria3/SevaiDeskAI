@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     # Read official pages when asked. Off in tests, which use the saved copy.
     live_sources: bool = True
     chat_model: str = "sarvam-105b"
+    vision_model: str = "deepseekv4.1-flash-1214"
+    judge_model: str = "sarvam-prism"
     stt_model: str = "saaras:v4"
     tts_model: str = "bulbul:v4-flash"
     tts_speaker_ta: str = "vijay_ta_narration"

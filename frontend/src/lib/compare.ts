@@ -6,7 +6,13 @@ export interface Conflict {
   role: string;
   /** "different" values disagree. "review" values may be the same person written another way. */
   level: "different" | "review";
-  reason: "value" | "initials" | "spelling" | "script" | "date_order";
+  reason:
+    | "value"
+    | "initials"
+    | "spelling"
+    | "script"
+    | "date_order"
+    | "two_readings";
   items: { docId: string; value: string }[];
 }
 
@@ -148,6 +154,28 @@ export function fieldsFromText(text: string): Fields {
 /** Compares documents only within the same person's role. */
 export function findConflicts(docs: Doc[]): Conflict[] {
   const conflicts: Conflict[] = [];
+  // Two models read the same page. Where they differ, one of them misread it.
+  for (const d of docs) {
+    const { eye, reader } = d.readings;
+    if (!eye || !reader || d.fieldSource !== "sarvam") continue;
+    for (const field of ["name", "date_of_birth", "father_name"] as const) {
+      const [a, b] = [eye[field]?.trim(), reader[field]?.trim()];
+      if (!a || !b || d.fields[field] !== reader[field]) continue;
+      const compare = field === "date_of_birth" ? compareDates : compareNames;
+      if (!compare(a, b)) continue;
+      conflicts.push({
+        id: ["read", field, d.id, a, b].join("|"),
+        field,
+        role: d.role,
+        reason: "two_readings",
+        level: "review",
+        items: [
+          { docId: d.id, value: b },
+          { docId: d.id, value: a },
+        ],
+      });
+    }
+  }
   const check = (
     field: Conflict["field"],
     role: string,

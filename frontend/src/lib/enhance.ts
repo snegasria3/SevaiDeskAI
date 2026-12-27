@@ -9,7 +9,7 @@ import {
   straighten,
   type Drawable,
 } from "./image";
-import type { Quality } from "./types";
+import type { PageShape, Quality } from "./types";
 
 type Point = { x: number; y: number };
 
@@ -149,6 +149,26 @@ function greyOf(source: Drawable, side: number) {
   return { grey, w, h };
 }
 
+export function paperIn(source: Drawable): Point[] | null {
+  const small = greyOf(source, 420);
+  return findPaper(small.grey, small.w, small.h);
+}
+
+/**
+ * The vision model knows what is paper, even white on white. The local search is exact to a
+ * pixel when the table is dark. When both agree, take the exact one.
+ */
+export function bestCorners(
+  ai: Point[] | null,
+  local: Point[] | null,
+): Point[] | null {
+  if (!ai || !local) return ai;
+  const apart = Math.max(
+    ...ai.map((p, i) => Math.hypot(p.x - local[i].x, p.y - local[i].y)),
+  );
+  return apart < 0.04 ? local : ai;
+}
+
 /** Page corners for the manual tool, or null when the edges are not clear. */
 export async function findCorners(file: Blob): Promise<Point[] | null> {
   const bitmap = await decode(file);
@@ -225,13 +245,15 @@ export function evenLight(source: Drawable): HTMLCanvasElement {
 }
 
 /** Straightens and brightens one document picture. `steps` names only what was really done. */
-export function cleanScan(source: Drawable): {
+export function cleanScan(
+  source: Drawable,
+  page: PageShape | null = null,
+): {
   canvas: Drawable;
   steps: string[];
 } {
   const steps: string[] = [];
-  const small = greyOf(source, 420);
-  const corners = findPaper(small.grey, small.w, small.h);
+  const corners = page ? page.corners : paperIn(source);
   let canvas: Drawable = source;
   if (corners) {
     canvas = straighten(source, corners);
@@ -242,6 +264,15 @@ export function cleanScan(source: Drawable): {
       width: source.width * scale,
       height: source.height * scale,
     });
+  }
+  if (page?.turns) {
+    const side = page.turns % 2 === 1;
+    canvas = render(canvas, {
+      width: side ? canvas.height : canvas.width,
+      height: side ? canvas.width : canvas.height,
+      rotate: page.turns as 1 | 2 | 3,
+    });
+    steps.push("turned");
   }
   // Skip pages that are already evenly white, such as clean flatbed scans.
   const look = greyOf(canvas, 300);

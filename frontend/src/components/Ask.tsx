@@ -1,8 +1,7 @@
-import { ArrowUp, LoaderCircle, Mic, Square, X } from "lucide-react";
+import { LoaderCircle, Mic, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { api, setAccessCode } from "../lib/api";
+import { api } from "../lib/api";
 import { errorCode, useWorkspace } from "../lib/workspace";
-import { ERROR } from "../lib/words";
 import { toWav } from "../lib/wav";
 
 /** Microphone button. Nothing is recorded until it is pressed. */
@@ -119,76 +118,8 @@ export function MicButton({
   );
 }
 
-export function AskBox({
-  onSubmit,
-  busy,
-  label,
-  placeholder,
-  submit,
-}: {
-  onSubmit: (text: string) => void;
-  busy: boolean;
-  label: string;
-  placeholder: string;
-  submit: string;
-}) {
-  const { lang, ai, L } = useWorkspace();
-  const [text, setText] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <form
-      className="ask"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const value = text.trim();
-        if (!value || busy) return;
-        setError(null);
-        setText("");
-        onSubmit(value);
-      }}
-    >
-      <div className="ask-line">
-        <input
-          aria-label={label}
-          placeholder={placeholder}
-          value={text}
-          maxLength={500}
-          autoComplete="off"
-          onChange={(e) => setText(e.target.value)}
-        />
-        <MicButton
-          onText={(t) => {
-            setError(null);
-            // Speech goes straight in, like a conversation. While a reply is on its way it waits here.
-            if (busy) setText(t);
-            else onSubmit(t);
-          }}
-          onError={setError}
-        />
-        <button className="btn main" disabled={busy || !text.trim()}>
-          <span>{submit}</span>
-          <ArrowUp aria-hidden size={18} />
-        </button>
-      </div>
-      {error && (
-        <p className="error" role="alert">
-          {ERROR[error][lang]}
-        </p>
-      )}
-      {ai === "live" && (
-        <p className="hint">
-          {L(
-            "Your words and recordings are sent to Sarvam AI. Leave out ID and phone numbers.",
-            "நீங்கள் எழுதுவதும் பேசுவதும் Sarvam AI-க்கு அனுப்பப்படும். அடையாள, தொலைபேசி எண்களைச் சேர்க்க வேண்டாம்.",
-          )}
-        </p>
-      )}
-    </form>
-  );
-}
-
 export function AccessCode() {
-  const { L, ai, refreshAi } = useWorkspace();
+  const { L, ai, change, refreshAi } = useWorkspace();
   const [code, setCode] = useState("");
   const [wrong, setWrong] = useState(false);
   if (ai !== "locked") return null;
@@ -197,7 +128,7 @@ export function AccessCode() {
       className="access"
       onSubmit={async (e) => {
         e.preventDefault();
-        setAccessCode(code);
+        change({ accessCode: code });
         setWrong((await refreshAi()) === "locked");
       }}
     >

@@ -50,14 +50,14 @@ export function About() {
       </h2>
       <p>
         {L(
-          "Files are opened, checked and resized inside this browser tab. They are not uploaded or saved by SevaiDesk. Press Clear or close the tab and they are gone.",
-          "கோப்புகள் இந்த உலாவிப் பக்கத்திலேயே திறக்கப்பட்டு, சரிபார்க்கப்பட்டு, அளவு மாற்றப்படும். SevaiDesk அவற்றைப் பதிவேற்றுவதோ சேமிப்பதோ இல்லை. “நீக்கு” அழுத்தினால் அல்லது பக்கத்தை மூடினால் அவை நீங்கிவிடும்.",
+          "Files are opened, checked and resized inside this browser tab. They are not saved on any server. Without an account, they are gone when you clear the case or close the tab. If you sign in and keep cases, they are stored on this computer, encrypted with your password.",
+          "கோப்புகள் இந்த உலாவிப் பக்கத்திலேயே திறக்கப்பட்டு, சரிபார்க்கப்பட்டு, அளவு மாற்றப்படும். எந்தச் சேவையகத்திலும் சேமிக்கப்படாது. கணக்கு இல்லையெனில், பணியை நீக்கினால் அல்லது பக்கத்தை மூடினால் அவை நீங்கிவிடும். உள்நுழைந்து பணிகளை வைத்தால், உங்கள் கடவுச்சொல்லால் குறியாக்கப்பட்டு இந்தக் கணினியில் இருக்கும்.",
         )}
       </p>
       <p>
         {L(
-          "If you choose “Read with Sarvam AI”, the first page of that document is sent to Sarvam. Sarvam keeps documents and results for 45 days by default, and clearing this tab does not delete that copy. Ask the customer first.",
-          "“Sarvam AI மூலம் படி” என்பதைத் தேர்வு செய்தால், அந்த ஆவணத்தின் முதல் பக்கம் Sarvam-க்கு அனுப்பப்படும். Sarvam அதை இயல்பாக 45 நாட்கள் வைத்திருக்கும்; இங்கே நீக்கினாலும் அந்த நகல் நீங்காது. முதலில் வாடிக்கையாளரிடம் கேட்கவும்.",
+          "When the customer agrees to AI reading, the first page of each paper is sent to Sarvam. Sarvam keeps it until the period set in the Sarvam account that owns the key, and clearing this tab does not delete that copy. The account owner can set the period under Settings, Workspace, Data policy on indus.sarvam.ai.",
+          "AI வாசிப்பிற்கு வாடிக்கையாளர் சம்மதித்தால், ஒவ்வொரு ஆவணத்தின் முதல் பக்கம் Sarvam-க்கு அனுப்பப்படும். விசையின் Sarvam கணக்கில் அமைத்த காலம் வரை அது வைக்கப்படும்; இங்கே நீக்கினாலும் அந்த நகல் நீங்காது. கணக்கு உரிமையாளர் indus.sarvam.ai-இல் Settings, Workspace, Data policy பகுதியில் காலத்தை அமைக்கலாம்.",
         )}
       </p>
       <h2>{L("What the lists are based on", "பட்டியல்களின் ஆதாரம்")}</h2>

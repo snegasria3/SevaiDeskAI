@@ -5,9 +5,11 @@ import { useWorkspace } from "../lib/workspace";
 export const PICTURES =
   "image/jpeg,image/png,image/webp,image/avif,image/bmp,image/gif";
 
+export const ANY_FILE = PICTURES + ",application/pdf";
+
 export function FilePick({
   onFiles,
-  accept = PICTURES + ",application/pdf",
+  accept = ANY_FILE,
   multiple = true,
   label,
   small = false,

@@ -1,9 +1,12 @@
 """Every paid Sarvam call goes through this class, using the official SDK."""
 
 import base64
+import copy
 import json
 import re
+import time
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from typing import Any, Literal
 
@@ -13,7 +16,16 @@ from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
 from .config import Settings
-from .ledger import Ledger, chat_cost, document_cost, speech_cost, voice_cost
+from .ledger import (
+    Ledger,
+    OwnKeyLedger,
+    chat_cost,
+    document_cost,
+    speech_cost,
+    translate_cost,
+    voice_cost,
+)
+from .vision import FIND, READ, Look, read_look
 
 ONCE: Any = {"max_retries": 0}
 
@@ -83,6 +95,27 @@ class Sarvam:
         self.sdk = SarvamAI(
             api_subscription_key=settings.sarvam_api_key.get_secret_value(), httpx_client=self.http
         )
+        # What this request used: operation, model, time and estimated rupees. Never any content.
+        self.trace: list[dict[str, Any]] = []
+
+    def session(self, own_key: str = "") -> "Sarvam":
+        """A view for one request, with its own trace and, if given, the operator's own key."""
+        view = copy.copy(self)
+        view.trace = []
+        if own_key:
+            view.ledger = OwnKeyLedger(self.settings)
+            view.sdk = SarvamAI(api_subscription_key=own_key, httpx_client=self.http)
+        return view
+
+    def _note(self, op: str, model: str, started: float, inr: float) -> None:
+        ms = round((time.monotonic() - started) * 1000)
+        self.trace.append({"op": op, "model": model, "ms": ms, "inr": round(inr, 4)})
+
+    def _chat_paid(self, result: Any, model: str, estimate: float) -> float:
+        usage = getattr(result, "usage", None)
+        if not usage:
+            return estimate
+        return chat_cost(usage.prompt_tokens or 0, usage.completion_tokens or 0, model)
 
     def _call(self, fn, **kwargs):
         try:
@@ -91,28 +124,124 @@ class Sarvam:
             raise explain(error) from error
 
     def chat(
-        self, messages: list[Any], tools: list[Any], choice: Any = "auto", max_tokens: int = 2000
+        self,
+        messages: list[Any],
+        tools: list[Any],
+        choice: Any = "auto",
+        max_tokens: int = 2000,
+        model: str | None = None,
     ) -> Any:
+        model = model or self.settings.chat_model
+        started = time.monotonic()
         # Tamil text can use about one token per character, so estimate high.
         size = len(json.dumps([messages, tools], ensure_ascii=False)) // 2
-        self.ledger.reserve("chat", chat_cost(size, max_tokens))
+        estimate = chat_cost(size, max_tokens, model)
+        self.ledger.reserve("chat", estimate)
         result = self._call(
             self.sdk.chat.completions_v2,
-            model=self.settings.chat_model,
+            model=model,
             messages=messages,
             tools=tools,
             tool_choice=choice,
             stream=False,
-            reasoning_effort="low",
+            reasoning_effort=None if model == "gemma4" else "low",
             temperature=0.2,
             max_tokens=max_tokens,
         )
         if not getattr(result, "choices", None):
             raise ProviderError("unavailable")
+        self._note("chat", model, started, self._chat_paid(result, model, estimate))
         return result.choices[0]
 
+    def _see(self, prompt: str, data: str) -> str:
+        model = self.settings.vision_model
+        started = time.monotonic()
+        estimate = chat_cost(2000, 2000, model)
+        self.ledger.reserve("vision", estimate)
+        content = [
+            {"type": "text", "text": prompt},
+            {"type": "image_url", "image_url": {"url": data}},
+        ]
+        result = self._call(
+            self.sdk.chat.completions_v2,
+            model=model,
+            messages=[{"role": "user", "content": content}],
+            stream=False,
+            reasoning_effort="low",
+            temperature=0,
+            max_tokens=2000,
+            response_format={"type": "json_object"},
+        )
+        if not getattr(result, "choices", None):
+            raise ProviderError("unavailable")
+        self._note("vision", model, started, self._chat_paid(result, model, estimate))
+        return result.choices[0].message.content or ""
+
+    def look(self, picture: bytes) -> Look:
+        """Finds the page in a photo, says what it is and which way up it is."""
+        data = "data:image/jpeg;base64," + base64.b64encode(picture).decode()
+        with ThreadPoolExecutor(2) as both:
+            found = both.submit(self._see, FIND, data)
+            read = both.submit(self._see, READ, data)
+            return read_look(found.result(), read.result())
+
+    def same_person(self, pairs: list[tuple[str, str]]) -> list[float]:
+        """How likely each pair of written names is one person. Advice for the operator only."""
+        model = self.settings.judge_model
+        started = time.monotonic()
+        questions: dict[str, Any] = {
+            f"p{i}": {
+                "type": "noul",
+                "instructions": f"In pair p{i}, are the two names the same person's name?",
+                "criteria": {
+                    "true": "Same name with initials, word order, small spelling or a Tamil and "
+                    "English spelling of the same sounds",
+                    "false": "Names that sound different",
+                },
+            }
+            for i in range(len(pairs))
+        }
+        state = {f"p{i}": {"first": a, "second": b} for i, (a, b) in enumerate(pairs)}
+        estimate = chat_cost(300 + 150 * len(pairs), 0, model)
+        self.ledger.reserve("decide", estimate)
+        result = self._call(
+            self.sdk.decisions.create, model=model, state=state, questions=questions
+        )
+        self._note("decide", model, started, estimate)
+        answers = [result.answers[f"p{i}"] for i in range(len(pairs))]
+        return [round(float(getattr(a, "noul", 0.5)), 3) for a in answers]
+
+    def translate(self, text: str, language: str) -> str:
+        started = time.monotonic()
+        inr = translate_cost(len(text))
+        self.ledger.reserve("translate", inr)
+        result = self._call(
+            self.sdk.text.translate,
+            input=text,
+            source_language_code="en-IN",
+            target_language_code=language,
+            model="sarvam-translate:v1",
+        )
+        self._note("translate", "sarvam-translate:v1", started, inr)
+        return result.translated_text
+
+    def check_key(self) -> None:
+        """Asks for the free model list, which only a working key can read."""
+        try:
+            key = self.sdk._client_wrapper.api_subscription_key
+            r = self.http.get(
+                "https://api.sarvam.ai/v2/models", headers={"api-subscription-key": key}
+            )
+            r.raise_for_status()
+        except httpx.HTTPStatusError as error:
+            raise explain(error.response) from error  # type: ignore[arg-type]
+        except httpx.HTTPError as error:
+            raise explain(error) from error
+
     def transcribe(self, clip: bytes, language: Literal["ta-IN", "en-IN", "unknown"]) -> str:
-        self.ledger.reserve("speech_to_text", speech_cost(wav_seconds(clip)))
+        started = time.monotonic()
+        inr = speech_cost(wav_seconds(clip))
+        self.ledger.reserve("speech_to_text", inr)
         result = self._call(
             self.sdk.speech_to_text.transcribe,
             file=("request.wav", clip, "audio/wav"),
@@ -120,10 +249,13 @@ class Sarvam:
             language_code=language,
             mode="transcribe" if language == "en-IN" else "codemix",
         )
+        self._note("speech_to_text", self.settings.stt_model, started, inr)
         return result.transcript.strip()[:500]
 
     def speak(self, text: str, language: Literal["ta-IN", "en-IN"]) -> bytes:
-        self.ledger.reserve("text_to_speech", voice_cost(len(text)))
+        started = time.monotonic()
+        inr = voice_cost(len(text))
+        self.ledger.reserve("text_to_speech", inr)
         tamil = language == "ta-IN"
         result = self._call(
             self.sdk.text_to_speech.convert,
@@ -133,9 +265,11 @@ class Sarvam:
             speaker=self.settings.tts_speaker_ta if tamil else self.settings.tts_speaker_en,
             output_audio_codec="mp3",
         )
+        self._note("text_to_speech", self.settings.tts_model, started, inr)
         return base64.b64decode(result.audios[0])
 
     def start_extract(self, data: bytes, mime: str, pages: int, language: str) -> str:
+        started = time.monotonic()
         self.ledger.reserve("document_ai", document_cost(pages))
         suffix = {"application/pdf": "pdf", "image/png": "png"}.get(mime, "jpg")
         job = self._call(
@@ -148,6 +282,7 @@ class Sarvam:
         )
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", job.job_id):
             raise ProviderError("unavailable")
+        self._note("document_ai", "sarvam-vision", started, document_cost(pages))
         return job.job_id
 
     def extract_result(self, job_id: str) -> tuple[str, dict[str, Any] | None]:

@@ -1,6 +1,6 @@
 """Spend guard. Reserves an estimate before each paid call and stops at the budget.
 
-Prices are the public pay-as-you-go rates from docs.sarvam.ai, read on 26 December 2026.
+Prices are the public pay-as-you-go rates from docs.sarvam.ai, read on 27 December 2026.
 Only the operation, time and estimate are written. Request text is never recorded.
 """
 
@@ -15,8 +15,23 @@ class BudgetReached(Exception):
     pass
 
 
-def chat_cost(input_tokens: int, output_tokens: int) -> float:
-    return input_tokens * 10 / 1e6 + output_tokens * 25 / 1e6
+# Rupees per million tokens, input then output.
+MODEL_PRICES = {
+    "sarvam-105b": (10, 25),
+    "glm5.3-flash": (13.5, 45),
+    "gemma4": (35, 90),
+    "deepseekv4.1-flash-1214": (14, 55),
+    "sarvam-prism": (4, 0),
+}
+
+
+def chat_cost(input_tokens: int, output_tokens: int, model: str = "sarvam-105b") -> float:
+    paid_in, paid_out = MODEL_PRICES[model]
+    return (input_tokens * paid_in + output_tokens * paid_out) / 1e6
+
+
+def translate_cost(characters: int) -> float:
+    return characters * 5 / 1000
 
 
 def speech_cost(seconds: float) -> float:
@@ -52,3 +67,13 @@ class Ledger:
             row = {"at": datetime.now(UTC).isoformat(timespec="seconds"), "op": operation}
             with self.path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({**row, "inr": round(inr, 5)}) + "\n")
+
+
+class OwnKeyLedger(Ledger):
+    """An operator's own key is their own money, so the shared limit does not apply to it."""
+
+    def spent(self) -> float:
+        return 0.0
+
+    def reserve(self, operation: str, inr: float) -> None:
+        return None

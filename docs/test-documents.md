@@ -6,7 +6,7 @@ Put the files in `test-documents/`, in a folder named after the service (for exa
 
 - Use invented papers, blank forms, or your own papers with the Aadhaar, PAN, account, phone and QR details covered. Do not use a customer's documents.
 - Do not make copies that look like valid government documents. Write "SAMPLE" across invented ones.
-- Testing in the app keeps files in the browser. "Read with Sarvam AI" sends a page to Sarvam, which keeps it for 45 days.
+- Testing in the app keeps files in the browser. AI reading sends a page to Sarvam, which keeps it until the period set in your Sarvam account.
 
 ## Shared set, used by many services
 
