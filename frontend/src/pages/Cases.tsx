@@ -1,6 +1,7 @@
 import { FolderOpen, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Link } from "../App";
+import { Info } from "../components/Info";
+import { Link } from "../components/Link";
 import { useWorkspace } from "../lib/workspace";
 
 export function Cases() {
@@ -23,7 +24,17 @@ export function Cases() {
   return (
     <>
       <div className="page-head">
-        <h1>{L("Cases", "பணிகள்")}</h1>
+        <h1>
+          {L("Cases", "பணிகள்")}
+          {session && settings.saveCases && (
+            <Info>
+              {L(
+                `Kept on this computer only, and deleted ${settings.keepDays} day(s) after the last change.`,
+                `இந்தக் கணினியில் மட்டும் இருக்கும். கடைசி மாற்றத்திற்கு ${settings.keepDays} நாட்களுக்குப் பிறகு நீக்கப்படும்.`,
+              )}
+            </Info>
+          )}
+        </h1>
         <button className="btn main" onClick={() => void newCase()}>
           <Plus aria-hidden size={18} />
           {L("New case", "புதிய பணி")}
@@ -34,13 +45,10 @@ export function Cases() {
           <p>
             {!session
               ? L(
-                  "Without an account, a case disappears when this tab closes. Sign in to keep cases on this computer, encrypted with your password.",
-                  "கணக்கு இல்லையெனில், இந்தப் பக்கத்தை மூடியதும் பணி நீங்கிவிடும். உள்நுழைந்தால், உங்கள் கடவுச்சொல்லால் குறியாக்கப்பட்டு இந்தக் கணினியில் இருக்கும்.",
+                  "Sign in to keep cases on this computer, encrypted.",
+                  "பணிகளை இந்தக் கணினியில் குறியாக்கி வைக்க உள்நுழையவும்.",
                 )
-              : L(
-                  "Saving cases is off. Turn it on in Settings to continue a case later.",
-                  "பணிகளைச் சேமிப்பது நிறுத்தப்பட்டுள்ளது. பிறகு தொடர, அமைப்புகளில் இயக்கவும்.",
-                )}
+              : L("Saving cases is off.", "பணிகளைச் சேமிப்பது நிறுத்தப்பட்டுள்ளது.")}
           </p>
           <div>
             <Link to={session ? "/settings" : "/signin"} className="btn">
@@ -129,12 +137,6 @@ export function Cases() {
                   )}
             </p>
           )}
-          <p className="hint">
-            {L(
-              `Deleted by itself ${settings.keepDays} day(s) after the last change.`,
-              `கடைசி மாற்றத்திற்கு ${settings.keepDays} நாட்களுக்குப் பிறகு தானாக நீக்கப்படும்.`,
-            )}
-          </p>
         </>
       )}
     </>

@@ -1,8 +1,10 @@
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { errorCode } from "../lib/case";
+import { go } from "../lib/router";
 import type { ServiceSummary } from "../lib/types";
-import { errorCode, useWorkspace } from "../lib/workspace";
 import { ERROR } from "../lib/words";
+import { useWorkspace } from "../lib/workspace";
 
 export function coverageText(
   s: ServiceSummary,
@@ -24,7 +26,10 @@ export function ServiceRow({ s }: { s: ServiceSummary }) {
         className="service"
         onClick={() => {
           setError(null);
-          openService(s.id).catch((e) => setError(errorCode(e)));
+          openService(s.id).then(
+            (open) => open && go("/"),
+            (e) => setError(errorCode(e)),
+          );
         }}
       >
         <span className="service-name">

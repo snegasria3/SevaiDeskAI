@@ -1,8 +1,8 @@
 import { LoaderCircle, RotateCw, ScanLine, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Corner, Doc } from "../lib/types";
-import { useWorkspace } from "../lib/workspace";
 import { ERROR, FIELD, ROLE } from "../lib/words";
+import { useWorkspace } from "../lib/workspace";
 import { Corners } from "./Cropper";
 
 const WHOLE: Corner[] = [

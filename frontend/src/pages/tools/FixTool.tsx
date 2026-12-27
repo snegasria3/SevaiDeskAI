@@ -8,14 +8,20 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Compare } from "../components/Compare";
-import { FilePick } from "../components/FilePick";
-import { autoFix, toPortalType, type Fixed, type Kind } from "../lib/enhance";
-import { download, kb } from "../lib/export";
-import { bytesOf, FileProblem, MAX_FILE, sniff } from "../lib/image";
-import { compressPdf, pdfInfo, scansToPdf } from "../lib/pdf";
-import { errorCode, useWorkspace } from "../lib/workspace";
-import { ERROR, NOTE, QUALITY } from "../lib/words";
+import { Compare } from "../../components/Compare";
+import { FilePick } from "../../components/FilePick";
+import { errorCode } from "../../lib/case";
+import {
+  autoFix,
+  toPortalType,
+  type Fixed,
+  type Kind,
+} from "../../lib/enhance";
+import { download, kb } from "../../lib/export";
+import { bytesOf, FileProblem, MAX_FILE, sniff } from "../../lib/image";
+import { compressPdf, pdfInfo, scansToPdf } from "../../lib/pdf";
+import { ERROR, NOTE, QUALITY } from "../../lib/words";
+import { useWorkspace } from "../../lib/workspace";
 
 interface Item {
   id: number;
@@ -35,7 +41,7 @@ const LIMITS = [50, 100, 200, 500];
 
 /** Drop anything: every file is opened, cleaned and brought under one size limit. */
 export function FixTool() {
-  const { L, lang, incoming, setIncoming, toolTarget } = useWorkspace();
+  const { L, lang, toolTarget } = useWorkspace();
   const [items, setItems] = useState<Item[]>([]);
   const [max, setMax] = useState<number | null>(toolTarget ?? 200);
   const [custom, setCustom] = useState("");
@@ -156,12 +162,6 @@ export function FixTool() {
     },
     [change, work],
   );
-
-  useEffect(() => {
-    if (!incoming.length) return;
-    setIncoming([]);
-    void add(incoming, max);
-  }, [incoming, setIncoming, add, max]);
 
   async function limitTo(value: number | null) {
     setMax(value);

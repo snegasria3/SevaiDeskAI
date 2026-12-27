@@ -1,0 +1,260 @@
+/* The frame: navigation, page area and footer. */
+#root {
+  min-height: 100dvh;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.page {
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+  padding: 32px 32px 20px;
+  gap: 22px;
+}
+.foot {
+  margin-top: auto;
+  padding-top: 16px;
+  font-size: 0.82rem;
+  color: var(--soft);
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 12px;
+  top: 12px;
+  z-index: 9;
+  padding: 8px 14px;
+  background: var(--card);
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 10px 10px;
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 8px;
+  font-weight: 700;
+  font-size: 1.12rem;
+  color: var(--teal-dark);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand .kolam {
+  width: 28px;
+  height: 28px;
+}
+.brand .kolam-base {
+  display: none;
+}
+.brand .kolam-line {
+  stroke-width: 2.6;
+}
+.brand circle {
+  r: 2.2px;
+}
+.rail nav {
+  display: grid;
+  gap: 1px;
+}
+.rail nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  color: var(--soft);
+  text-decoration: none;
+  line-height: 1.35;
+}
+.rail nav a:hover {
+  background: var(--fill);
+}
+.rail nav a[aria-current] {
+  background: var(--teal-pale);
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+.rail nav .count {
+  margin-left: auto;
+}
+.rail-end {
+  margin-top: auto;
+  display: grid;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+.case-now {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: center;
+  padding: 10px 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.case-now a {
+  grid-column: 1 / -1;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.case-now a:hover {
+  color: var(--teal);
+}
+.case-now > span {
+  color: var(--soft);
+  font-size: 0.82rem;
+}
+.ai-now {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 10px;
+  color: var(--soft);
+  text-decoration: none;
+}
+.ai-now i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.ai-now.on i {
+  background: #1f9d45;
+}
+.rail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.rail-row .btn {
+  min-width: 0;
+  padding-inline: 8px;
+  font-size: 0.88rem;
+}
+.who {
+  max-width: 82px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The Tamil font sits high on its line, so icons move up to meet it. */
+.btn > svg,
+.rail nav svg,
+.tools > nav svg {
+  translate: 0 -1px;
+}
+@media (min-width: 901px) {
+  #root {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .rail {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 900px) {
+  #root {
+    display: flex;
+    flex-direction: column;
+    padding-top: 52px;
+  }
+  main {
+    flex: 1;
+  }
+  .rail {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 5;
+    height: 52px;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 0 8px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    font-size: 1.02rem;
+    margin-right: auto;
+  }
+  .new-case {
+    font-size: 0;
+    gap: 0;
+    min-width: 40px;
+    padding: 6px;
+  }
+  .rail-end {
+    display: contents;
+  }
+  .case-now,
+  .ai-now,
+  .who {
+    display: none;
+  }
+  .rail-row {
+    border: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .rail-row .btn svg {
+    display: none;
+  }
+  .rail-row button[aria-label] svg {
+    display: block;
+  }
+  /* Main pages sit in a bar at the bottom, within reach of a thumb. */
+  .rail nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 6;
+    display: flex;
+    height: calc(60px + env(safe-area-inset-bottom));
+    padding: 4px 4px env(safe-area-inset-bottom);
+    background: var(--card);
+    border-top: 1px solid var(--line);
+  }
+  .rail nav a {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 2px;
+    font-size: 0.75rem;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .rail nav .later {
+    display: none;
+  }
+  .rail nav .count {
+    position: absolute;
+    top: 2px;
+    right: 18%;
+  }
+  .page {
+    padding: 18px 16px 80px;
+  }
+}

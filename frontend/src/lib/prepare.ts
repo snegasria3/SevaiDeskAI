@@ -1,3 +1,5 @@
+import { fieldsFromText } from "./compare";
+import { bestCorners, cleanScan, paperIn, toPortalType } from "./enhance";
 import {
   bytesOf,
   centreCrop,
@@ -13,8 +15,6 @@ import {
   type Drawable,
 } from "./image";
 import { compressPdf, pdfInfo, pdfText, renderPages, scansToPdf } from "./pdf";
-import { bestCorners, cleanScan, paperIn, toPortalType } from "./enhance";
-import { fieldsFromText } from "./compare";
 import type { Crop, Doc, Output, PageShape, Requirement } from "./types";
 
 export interface PrepareOptions {

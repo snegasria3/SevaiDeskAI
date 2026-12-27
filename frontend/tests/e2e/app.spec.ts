@@ -26,13 +26,11 @@ async function open(page: Page, name: string) {
   await english(page, "/services");
   await page.getByRole("searchbox").fill(name);
   await page.locator(".service").first().click();
-  await expect(page.locator(".steps, .notice.warn").first()).toBeVisible();
+  await toForm(page);
 }
-async function answer(page: Page, question: RegExp, choice: string) {
-  await page
-    .getByRole("group", { name: question })
-    .getByLabel(choice, { exact: true })
-    .check();
+async function toForm(page: Page) {
+  await page.getByRole("link", { name: /^Open the form,/ }).click();
+  await expect(page.locator(".steps")).toBeVisible();
 }
 async function samples(page: Page) {
   await step(page, 2);
@@ -112,9 +110,21 @@ test("income certificate from Tamil search to ZIP @phone", async ({ page }) => {
     "வருமானச் சான்றிதழ்",
   );
   await page.getByRole("button", { name: "English" }).click();
-  await answer(page, /salary/i, "Yes");
-  await answer(page, /land/i, "No");
-  await answer(page, /business/i, "No");
+  // One question at a time, answered with a tap or by typing.
+  const next = page.locator(".next");
+  await expect(next).toContainText(/salary/i);
+  await next.getByRole("button", { name: "Yes" }).click();
+  await expect(next).toContainText(/land/i);
+  await box.fill("no");
+  await box.press("Enter");
+  await expect(next).toContainText(/business/i);
+  await next.getByRole("button", { name: "No", exact: true }).click();
+  await expect(next).toContainText("Please add these papers:");
+  await expect(page.locator(".steps")).toHaveCount(0);
+  await next.getByRole("link", { name: "Open the form" }).click();
+  await expect(
+    page.getByRole("group", { name: /salary/i }).getByLabel("Yes"),
+  ).toBeChecked();
   await page.getByLabel("I checked the portal for this").check();
 
   await samples(page);
@@ -204,12 +214,10 @@ test("service without a verified list invents nothing", async ({ page }) => {
     .locator(".service", { hasText: "Official link only" })
     .first()
     .click();
-  await expect(
-    page.getByText("We have not verified the documents"),
-  ).toBeVisible();
+  await expect(page.getByText("I have no verified paper list")).toBeVisible();
   await expect(page.locator(".reqs")).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "Open the official site" }),
+    page.getByRole("link", { name: "Official site" }),
   ).toHaveAttribute("href", /^https:/);
 });
 
@@ -227,7 +235,7 @@ test("clearing leaves nothing for the next customer", async ({
   await page.getByRole("button", { name: "Clear everything" }).click();
   await page.goBack();
   await expect(
-    page.getByRole("heading", { name: "What does the customer need?" }),
+    page.getByRole("heading", { name: "No case is open" }),
   ).toBeVisible();
   const kept = await page.evaluate(async () => [
     localStorage.length,
@@ -389,7 +397,7 @@ test("search still works when the server is down, then recovers", async ({
   await expect(page.getByRole("alert")).toBeVisible();
   await page.unroute("**/api/services");
   await page.getByRole("alert").getByRole("button").click();
-  await expect(page.locator(".card.service")).toHaveCount(8);
+  await expect(page.locator(".replies button")).toHaveCount(6);
 });
 
 test("assistant shows what it did and falls back to search", async ({
@@ -409,12 +417,11 @@ test("assistant shows what it did and falls back to search", async ({
   const box = page.getByRole("textbox").first();
   await box.fill("income, father gets a salary");
   await box.press("Enter");
-  await expect(page.locator(".say.ai")).toHaveText(
+  await expect(page.locator(".turn .say")).toHaveText(
     "The income certificate is open.",
   );
-  await expect(
-    page.getByRole("group", { name: /salary/i }).getByLabel("Yes"),
-  ).toBeChecked();
+  // The salary question was answered already, so the next one is asked.
+  await expect(page.locator(".next")).toContainText(/land/i);
   await page.getByRole("link", { name: "SevaiDesk AI" }).click();
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await page.getByRole("button", { name: "Clear everything" }).click();
@@ -585,7 +592,7 @@ test("replies are spoken in the language of the screen and can be silenced", asy
     await r.fulfill({ body: Buffer.from("ID3"), contentType: "audio/mpeg" });
   });
   await page.goto("/");
-  await expect(page.locator(".composer .hint")).toBeVisible();
+  await expect(page.locator(".composer button[aria-pressed]")).toBeVisible();
   const send = async () => {
     await page.locator(".composer textarea").fill("hello");
     await page.locator(".composer textarea").press("Enter");
@@ -597,16 +604,16 @@ test("replies are spoken in the language of the screen and can be silenced", asy
   await send();
   await expect.poll(() => spoken.length).toBe(2);
   expect(spoken[1].lang).toBe("en");
-  await page.getByRole("button", { name: "Speaks replies" }).click();
+  await page.getByRole("button", { name: "Speak replies" }).click();
   await send();
-  await expect(page.locator(".say.ai")).toHaveCount(3);
+  await expect(page.locator(".turn .say")).toHaveCount(3);
   expect(spoken).toHaveLength(2);
 });
 
 test("nothing moves when the device asks for less motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.locator(".card")).toHaveCount(8);
+  await expect(page.locator(".replies button")).toHaveCount(6);
   expect(
     await page.evaluate(
       () =>
@@ -678,19 +685,26 @@ test("agent crops, reads, compares and asks before anything is sent @phone", asy
   await page
     .locator(".composer input[type=file]")
     .setInputFiles([await shot(page, "wood"), await shot(page, "cloth")]);
-  const ask = page.locator(".decide");
-  await expect(ask).toContainText("Send 2 papers to Sarvam AI?");
+  const ask = page.locator(".consent");
+  await expect(ask).toContainText("Read 2 papers with Sarvam AI?");
   expect(sent).toEqual([]);
-  await ask.getByRole("button", { name: "Customer agrees" }).click();
-  await expect(page.locator(".run .paper.read")).toHaveCount(2, {
+  await ask.getByRole("button", { name: "Yes, read them" }).click();
+  await expect(page.locator(".turn .say")).toHaveText("Check the dates.", {
     timeout: 30_000,
   });
-  await expect(page.locator(".say.ai")).toHaveText("Check the dates.", {
-    timeout: 20_000,
-  });
-  // The app itself shows the difference with both values.
-  await expect(page.locator(".differ")).toContainText("12/04/1998");
-  await expect(page.locator(".differ")).toContainText("21/04/1998");
+  // The work folds into one line, and opens again.
+  await page.getByRole("button", { name: /^Checked 2 papers/ }).click();
+  await expect(page.locator(".run .paper.read")).toHaveCount(2);
+  // The app itself asks, first the open questions, then the difference with both values.
+  const next = page.locator(".next");
+  for (const question of [/salary/i, /land/i, /business/i]) {
+    await expect(next).toContainText(question);
+    await next.getByRole("button", { name: "Not sure" }).click();
+  }
+  await expect(next).toContainText("Name does not match");
+  await next.getByRole("button", { name: "Check later" }).click();
+  await expect(next).toContainText("12/04/1998");
+  await expect(next).toContainText("21/04/1998");
   await expect(page.locator(".composer textarea")).toBeInViewport();
 
   // Only kinds and reasons reach the chat model, never a name, date or file name.
@@ -751,8 +765,8 @@ test("refusing AI reading keeps every paper on the computer", async ({
   await page
     .locator(".composer input[type=file]")
     .setInputFiles(await shot(page, "wood"));
-  await page.getByRole("button", { name: "Keep them here" }).click();
-  await expect(page.locator(".say.ai")).toHaveText("I kept them here.");
+  await page.getByRole("button", { name: "No, keep them here" }).click();
+  await expect(page.locator(".turn .say")).toHaveText("I kept them here.");
   expect(paths).not.toContain("/api/look");
   expect(paths).not.toContain("/api/extract");
 });
@@ -777,15 +791,17 @@ test("two readings that differ are shown and the operator decides", async ({
     r.fulfill(stream("Please check f1.")),
   );
   await open(page, "REV-103");
+  await page.getByRole("link", { name: "Back to the agent" }).click();
   await page
     .locator(".composer input[type=file]")
     .setInputFiles(await shot(page, "wood"));
-  await page.getByRole("button", { name: "Customer agrees" }).click();
+  await page.getByRole("button", { name: "Yes, read them" }).click();
   // The internal id is never shown.
-  await expect(page.locator(".say.ai")).toHaveText(
+  await expect(page.locator(".turn .say")).toHaveText(
     "Please check Salary certificate.",
     { timeout: 30_000 },
   );
+  await toForm(page);
   await step(page, 3);
   const item = page.locator(".conflicts li");
   await expect(item).toContainText("read this page differently");
@@ -826,9 +842,10 @@ test("account keeps cases and the key encrypted, and opens them again", async ({
   await page.getByRole("link", { name: "Services" }).click();
   await page.getByRole("searchbox").fill("REV-103");
   await page.locator(".service").first().click();
+  await toForm(page);
   await samples(page);
   await expect(page.locator(".pages li")).toHaveCount(5, { timeout: 30_000 });
-  await expect(page.getByText("Saved, encrypted")).toBeVisible({
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible({
     timeout: 15_000,
   });
 
@@ -859,6 +876,7 @@ test("account keeps cases and the key encrypted, and opens them again", async ({
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("link", { name: "Cases" }).click();
   await page.locator(".case-open").click();
+  await toForm(page);
   await step(page, 2);
   await expect(page.locator(".pages li")).toHaveCount(5);
   await expect(page.locator(".slot .result").first()).toBeVisible({
@@ -915,6 +933,7 @@ test("activity shows models and cost, and the export has no customer details", a
   await english(page);
   await page.locator(".composer textarea").fill("What is missing for Meena?");
   await page.locator(".composer textarea").press("Enter");
+  await page.getByRole("button", { name: /^Done in/ }).click();
   await expect(page.locator(".run")).toContainText("Checked what is ready");
   await page.getByRole("link", { name: "Activity" }).click();
   await expect(page.locator(".data")).toContainText("sarvam-105b");
@@ -934,10 +953,27 @@ test("papers dropped into the document list are read too, after asking @phone", 
   await open(page, "REV-103");
   await step(page, 2);
   await page.locator(".drop input").setInputFiles(await shot(page, "wood"));
-  await page.getByRole("button", { name: "Customer agrees" }).click();
+  await page.getByRole("button", { name: "Yes, read them" }).click();
   // The second reader failed, so the first reading stands.
-  await expect(page.locator(".run .paper.read")).toContainText(
-    "Latest salary certificate",
-    { timeout: 30_000 },
-  );
+  await expect(
+    slot(page, "Latest salary certificate").locator(".result"),
+  ).toBeVisible({ timeout: 30_000 });
+});
+
+test("explanations open from the (i) button and close with Escape @phone", async ({
+  page,
+}) => {
+  await english(page, "/settings");
+  const text = page.getByText("The agent stops at this estimate.");
+  await expect(text).toBeHidden();
+  await page
+    .locator(".field", { hasText: "Limit for each case" })
+    .getByRole("button", { name: "More information" })
+    .click();
+  await expect(text).toBeVisible();
+  const box = (await text.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.keyboard.press("Escape");
+  await expect(text).toBeHidden();
 });

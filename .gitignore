@@ -9,6 +9,7 @@
 .tools/
 node_modules/
 dist/
+*.tsbuildinfo
 build/
 __pycache__/
 *.py[cod]
@@ -34,7 +35,6 @@ Thumbs.db
 
 # Local working notes and assistant skills, kept on this PC only
 _legacy_backup/
-test-documents/
 .vercel/
 .agents/
 .claude/

@@ -1,0 +1,667 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  api,
+  ApiError,
+  listenUsed,
+  type AgentAction,
+  type AgentEvent,
+} from "./api";
+import {
+  errorCode,
+  facts,
+  jobFacts,
+  type Message,
+  type Run,
+  type Step,
+} from "./case";
+import { compareNames, findConflicts } from "./compare";
+import { kb } from "./export";
+import { nextStep, nextText, openItems } from "./nextStep";
+import { pageForLooking, pageForReading, shapeOf, showClean } from "./prepare";
+import type { AiMode, Answer, Fields } from "./types";
+import type { useAccount } from "./useAccount";
+import type { CaseStore } from "./useCaseStore";
+import type { useFiles } from "./useFiles";
+import { ERROR, KIND } from "./words";
+
+/** What the browser did for the agent. Codes only, never names or contents. */
+interface Observation {
+  did: "read_documents" | "prepare_file" | "files_added";
+  file_id?: string;
+  requirement_id?: string;
+  ok: boolean;
+  problem?: string;
+}
+
+interface Needs {
+  store: CaseStore;
+  files: ReturnType<typeof useFiles>;
+  account: ReturnType<typeof useAccount>;
+  ai: AiMode;
+  L: (en: string, ta: string) => string;
+  refreshAi: () => Promise<AiMode>;
+  openService: (id: string) => Promise<boolean>;
+  setAnswer: (id: string, value: Answer | undefined) => void;
+  openTool: (tool: string, targetKb: number | null) => void;
+  askToClear: () => void;
+  say: (text: string) => Promise<void>;
+  hush: () => void;
+}
+
+/** The browser's half of the agent: it does the file work and reports back to the server. */
+export function useAgent({
+  store: { latest, setJob, run },
+  files: { addFiles, assign, patchDoc, place },
+  account,
+  ai,
+  L,
+  refreshAi,
+  openService,
+  setAnswer,
+  openTool,
+  askToClear,
+  say,
+  hush,
+}: Needs) {
+  const { lang } = account.settings;
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [runs, setRuns] = useState<Run[]>([]);
+  const [thinking, setThinking] = useState(false);
+  /** How many papers wait for the customer's consent. */
+  const [asking, setAsking] = useState(0);
+  const answerConsent = useRef<((yes: boolean) => void) | null>(null);
+  const stopper = useRef<AbortController | null>(null);
+  const spent = useRef(0);
+  const working = useRef<string | null>(null);
+
+  const kindName = useCallback(
+    (kind: string | null) =>
+      kind && kind !== "other"
+        ? (KIND[kind]?.[lang] ?? kind)
+        : L("Paper", "ஆவணம்"),
+    [L, lang],
+  );
+  const editRun = useCallback(
+    (id: string, change: (r: Run) => Run) =>
+      setRuns((all) => all.map((r) => (r.id === id ? change(r) : r))),
+    [],
+  );
+  const step = useCallback(
+    (runId: string, s: Step) =>
+      editRun(runId, (r) => ({
+        ...r,
+        steps: r.steps.some((x) => x.id === s.id)
+          ? r.steps.map((x) => (x.id === s.id ? { ...x, ...s } : x))
+          : [...r.steps, s],
+      })),
+    [editRun],
+  );
+  useEffect(
+    () =>
+      listenUsed((used) => {
+        spent.current += used.reduce((n, u) => n + u.inr, 0);
+        const id = working.current;
+        if (id) editRun(id, (r) => ({ ...r, calls: [...r.calls, ...used] }));
+      }),
+    [editRun],
+  );
+  /** One paper: find it in the photo, straighten it, say what it is, read it twice. */
+  const readOne = useCallback(
+    async (id: string, signal: AbortSignal): Promise<Observation> => {
+      const current = run.current;
+      const doc = () => latest.current.docs.find((d) => d.id === id);
+      const gone = () => signal.aborted || current !== run.current || !doc();
+      const seen: Observation = {
+        did: "read_documents",
+        file_id: id,
+        ok: true,
+      };
+      try {
+        patchDoc(id, { stage: "looking", problem: null });
+        const eye = await api.look(await pageForLooking(doc()!), signal);
+        if (gone()) return { ...seen, ok: false, problem: "stopped" };
+        const byHand = doc()!.page?.by === "you";
+        const page = byHand ? doc()!.page : await shapeOf(doc()!, eye);
+        const fromEye: Fields = Object.fromEntries(
+          Object.entries(eye.fields).filter(([, v]) => v),
+        );
+        const typed = ["typed", "pdf_text"].includes(doc()!.fieldSource);
+        patchDoc(id, {
+          page,
+          kind: eye.kind,
+          legible: eye.legible,
+          cutOff: eye.cut_off,
+          readings: { eye: fromEye },
+          ...(typed ? {} : { fields: fromEye, fieldSource: "sarvam" as const }),
+        });
+        patchDoc(id, await showClean(doc()!));
+        const picture = ["photo", "signature"].includes(eye.kind);
+        if (!picture && account.latest.current.reading === "careful") {
+          patchDoc(id, { stage: "reading" });
+          try {
+            const reader = await api.extract(
+              await pageForReading(doc()!),
+              signal,
+            );
+            if (gone()) return { ...seen, ok: false, problem: "stopped" };
+            patchDoc(id, {
+              readings: { eye: fromEye, reader },
+              ...(typed ? {} : { fields: { ...fromEye, ...reader } }),
+            });
+          } catch (error) {
+            if (signal.aborted) throw error;
+            // The first reading still stands. The screen says that only one model read it.
+            patchDoc(id, { problem: errorCode(error) });
+          }
+        }
+        patchDoc(id, { stage: "read" });
+        await place(id);
+        return eye.legible ? seen : { ...seen, problem: "not_legible" };
+      } catch (error) {
+        const code = signal.aborted ? "stopped" : errorCode(error);
+        patchDoc(id, {
+          stage: "failed",
+          problem: code === "stopped" ? null : code,
+        });
+        return { ...seen, ok: false, problem: code };
+      }
+    },
+    [account.latest, patchDoc, place],
+  );
+
+  /** Asks the judge model about names that differ in spelling or script. Advice only. */
+  const judge = useCallback(async () => {
+    const pairs = findConflicts(latest.current.docs)
+      .filter(
+        (c) =>
+          c.field !== "date_of_birth" &&
+          c.reason !== "two_readings" &&
+          !(c.id in latest.current.hints) &&
+          c.id.length <= 400 &&
+          compareNames(c.items[0].value, c.items[1].value),
+      )
+      .slice(0, 12)
+      .map((c) => ({ id: c.id, a: c.items[0].value, b: c.items[1].value }));
+    if (!pairs.length) return;
+    try {
+      const { same } = await api.judge(pairs);
+      setJob((j) => ({ ...j, hints: { ...j.hints, ...same } }));
+    } catch {
+      // Without the hint the operator still sees both names.
+    }
+  }, [setJob]);
+
+  const allowed = useCallback(
+    async (count: number): Promise<boolean> => {
+      if (account.latest.current.autoRead) return true;
+      if (latest.current.consent !== null) return latest.current.consent;
+      setAsking(count);
+      const yes = await new Promise<boolean>((done) => {
+        answerConsent.current = done;
+      });
+      answerConsent.current = null;
+      setAsking(0);
+      setJob((j) => ({ ...j, consent: yes }));
+      return yes;
+    },
+    [account.latest, setJob],
+  );
+
+  const readDocs = useCallback(
+    async (
+      ids: string[],
+      runId: string,
+      signal: AbortSignal,
+    ): Promise<Observation[]> => {
+      const refused = (problem: string) =>
+        ids.map((file_id) => ({
+          did: "read_documents" as const,
+          file_id,
+          ok: false,
+          problem,
+        }));
+      editRun(runId, (r) => ({ ...r, state: "waiting" }));
+      const yes = await allowed(ids.length);
+      editRun(runId, (r) => ({ ...r, state: "working" }));
+      if (signal.aborted) return refused("stopped");
+      if (!yes) return refused("no_consent");
+      const out: Observation[] = [];
+      const queue = [...ids];
+      const worker = async () => {
+        for (let id = queue.shift(); id; id = queue.shift()) {
+          const started = performance.now();
+          step(runId, {
+            id: "read-" + id,
+            tool: "read_documents",
+            status: "running",
+            docId: id,
+          });
+          const seen = await readOne(id, signal);
+          out.push(seen);
+          step(runId, {
+            id: "read-" + id,
+            tool: "read_documents",
+            status: seen.ok ? "done" : "failed",
+            docId: id,
+            ms: Math.round(performance.now() - started),
+          });
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+      if (!signal.aborted) await judge();
+      return out;
+    },
+    [allowed, editRun, judge, readOne, step],
+  );
+
+  /** Carries out what the agent asked for and reports the measured result. */
+  const perform = useCallback(
+    async (
+      action: AgentAction,
+      runId: string,
+      signal: AbortSignal,
+    ): Promise<Observation[]> => {
+      const line = (id: string, text: string, ok = true) =>
+        step(runId, {
+          id,
+          tool: action.type,
+          status: ok ? "done" : "failed",
+          text,
+        });
+      const key = crypto.randomUUID();
+      const name = (id: string) => {
+        const r = latest.current.service?.requirements.find((x) => x.id === id);
+        return r ? L(r.label_en, r.label_ta) : id;
+      };
+      switch (action.type) {
+        case "open_service": {
+          await openService(action.service_id);
+          const s = latest.current.service;
+          if (s?.id === action.service_id)
+            line(key, L(`Opened ${s.label_en}`, `${s.label_ta} திறக்கப்பட்டது`));
+          return [];
+        }
+        case "set_answer": {
+          const q = latest.current.service?.questions.find(
+            (x) => x.id === action.question_id,
+          );
+          if (!q || action.question_id in latest.current.answers) return [];
+          setAnswer(action.question_id, action.value);
+          const option = q.options.find((o) => o.value === action.value);
+          const value = option
+            ? L(option.en, option.ta)
+            : action.value
+              ? L("Yes", "ஆம்")
+              : L("No", "இல்லை");
+          line(key, `${L(q.label_en, q.label_ta)} ${value}`);
+          return [];
+        }
+        case "prepare_file": {
+          const out = await assign(action.file_id, action.requirement_id);
+          const problem =
+            latest.current.errors[action.requirement_id] ?? "server";
+          line(
+            key,
+            out
+              ? `${name(action.requirement_id)}: ${kb(out.blob.size)}${out.width ? `, ${out.width}×${out.height} px` : ""}`
+              : `${name(action.requirement_id)}: ${ERROR[problem][lang]}`,
+            Boolean(out),
+          );
+          return [
+            {
+              did: "prepare_file",
+              file_id: action.file_id,
+              requirement_id: action.requirement_id,
+              ok: Boolean(out),
+              ...(out ? {} : { problem }),
+            },
+          ];
+        }
+        case "read_documents":
+          return readDocs(action.file_ids, runId, signal);
+        case "build_package":
+          // Whatever is still open can wait, so the way to the form is shown now.
+          setJob((j) => ({ ...j, later: openItems(j) }));
+          return [];
+        case "customer_note": {
+          const j = latest.current;
+          if (!j.service) return [];
+          const note = await api.note(jobFacts(j)!, action.language);
+          setMessages((m) => [
+            ...m,
+            { who: "note", text: note.text, language: action.language },
+          ]);
+          return [];
+        }
+        case "open_tool":
+          openTool(action.tool, action.target_kb);
+          line(key, L("Opened the tool", "கருவி திறக்கப்பட்டது"));
+          return [];
+        case "confirm_clear":
+          askToClear();
+          return [];
+      }
+    },
+    [
+      L,
+      assign,
+      askToClear,
+      lang,
+      latest,
+      openService,
+      openTool,
+      readDocs,
+      setAnswer,
+      setJob,
+      step,
+    ],
+  );
+
+  /**
+   * One goal, worked on until it is done or needs the operator. The agent plans on the server,
+   * the browser does the file work, and what happened goes back to the agent.
+   */
+  const ask = useCallback(
+    async (text: string, files: File[] = []): Promise<string | null> => {
+      const current = run.current;
+      const alive = () => current === run.current;
+      hush();
+      setThinking(true);
+      const id = crypto.randomUUID();
+      const stop = new AbortController();
+      stopper.current = stop;
+      const started = performance.now();
+      const finish = (state: Run["state"]) =>
+        editRun(id, (r) => ({
+          ...r,
+          state,
+          ms: Math.round(performance.now() - started),
+          steps: r.steps.map((s) =>
+            s.status === "running" ? { ...s, status: "failed" } : s,
+          ),
+        }));
+      // The question on the screen gives a bare "no" its meaning.
+      const previous = [
+        messages.findLast((m) => m.who === "ai")?.text ?? "",
+        nextText(nextStep(latest.current), lang),
+      ]
+        .join(" ")
+        .trim()
+        .slice(-900);
+      try {
+        const before = new Set(latest.current.docs.map((d) => d.id));
+        if (!files.length) setMessages((m) => [...m, { who: "you", text }]);
+        const failed = files.length ? await addFiles(files) : [];
+        if (!alive()) return null;
+        const added = latest.current.docs.filter((d) => !before.has(d.id));
+        if (files.length)
+          setMessages((m) => [
+            ...m,
+            { who: "you", text, docs: added.map((d) => d.id) },
+            ...failed.map((f) => ({
+              who: "problem" as const,
+              text: `${f.name}: ${ERROR[f.code][lang]}`,
+            })),
+          ]);
+        if (files.length && !added.length) return null;
+        setRuns((r) => [
+          ...r,
+          { id, at: Date.now(), steps: [], calls: [], state: "working", ms: 0 },
+        ]);
+        setMessages((m) => [...m, { who: "run", run: id }]);
+        working.current = id;
+        let seen: Observation[] = [];
+        const unread = added.filter((d) => d.stage !== "read");
+        if (unread.length)
+          seen = await readDocs(
+            unread.map((d) => d.id),
+            id,
+            stop.signal,
+          );
+        else if (added.length)
+          seen = added.map((d) => ({
+            did: "files_added",
+            file_id: d.id,
+            ok: true,
+          }));
+        let reply = "";
+        for (let round = 0; round < 4; round++) {
+          if (!alive()) return null;
+          if (stop.signal.aborted) break;
+          if (spent.current >= account.latest.current.caseLimit)
+            throw new ApiError("case_limit");
+          const j = latest.current;
+          const open = findConflicts(j.docs).filter(
+            (c) => !j.resolved.includes(c.id),
+          );
+          const result = await api.agent(
+            {
+              text,
+              lang,
+              model: account.latest.current.agentModel,
+              service_id: j.service?.id ?? null,
+              answers: j.answers,
+              done: j.done,
+              uploads: j.docs.map((d) => ({
+                id: d.id,
+                mime: d.mime,
+                bytes: d.file.size,
+                requirement_id: d.requirementId,
+                kind: d.kind,
+                role: d.requirementId ? d.role : null,
+                read: d.stage === "read",
+                legible: d.legible,
+              })),
+              files: facts(j.outputs, j.docs),
+              open_conflicts: open.length,
+              mismatches: open.slice(0, 40).map((c) => ({
+                field: c.field,
+                role: c.role,
+                reason: c.reason,
+                file_ids: [...new Set(c.items.map((i) => i.docId))],
+                same_person: j.hints[c.id] ?? null,
+              })),
+              observations: seen.slice(0, 40),
+              previous_reply: previous,
+            },
+            (e: AgentEvent) => {
+              if (!alive()) return;
+              if (e.type === "model") {
+                spent.current += e.inr;
+                const { op, model, ms, inr } = e;
+                editRun(id, (r) => ({
+                  ...r,
+                  calls: [...r.calls, { op, model, ms, inr }],
+                }));
+              } else if (
+                e.type === "tool" &&
+                // These show what the browser did instead, once it is done.
+                !["read_documents", "prepare_file", "open_service"].includes(
+                  e.tool,
+                ) &&
+                e.tool !== "set_answer"
+              )
+                step(id, {
+                  id: `${round}-${e.id}`,
+                  tool: e.tool,
+                  status: e.status,
+                  ms: e.ms,
+                });
+            },
+            stop.signal,
+          );
+          // An internal file id means nothing to the operator, so it becomes the paper's name.
+          reply = result.reply.replace(/\bf\d+\b/g, (fileId) =>
+            kindName(
+              latest.current.docs.find((d) => d.id === fileId)?.kind ?? null,
+            ),
+          );
+          seen = [];
+          for (const action of result.actions) {
+            if (!alive()) return null;
+            seen.push(...(await perform(action, id, stop.signal)));
+          }
+          if (!seen.length) break;
+        }
+        if (!alive()) return null;
+        if (stop.signal.aborted) {
+          finish("stopped");
+          return null;
+        }
+        finish("done");
+        if (reply) setMessages((m) => [...m, { who: "ai", text: reply }]);
+        const spoken = [reply, nextText(nextStep(latest.current), lang)]
+          .filter(Boolean)
+          .join(" ")
+          .slice(0, 900);
+        if (spoken && account.latest.current.speak) void say(spoken);
+        return null;
+      } catch (error) {
+        if (!alive()) return null;
+        if (stop.signal.aborted) {
+          finish("stopped");
+          return null;
+        }
+        const code = errorCode(error);
+        finish("failed");
+        setMessages((m) => [...m, { who: "problem", text: ERROR[code][lang] }]);
+        void refreshAi();
+        return code;
+      } finally {
+        if (working.current === id) working.current = null;
+        if (alive()) setThinking(false);
+      }
+    },
+    [
+      account.latest,
+      addFiles,
+      editRun,
+      hush,
+      kindName,
+      lang,
+      messages,
+      perform,
+      readDocs,
+      refreshAi,
+      say,
+      step,
+    ],
+  );
+
+  /** Files from anywhere on the page. With AI they are read; without it they are only cleaned. */
+  const take = useCallback(
+    async (files: File[], text = "") => {
+      if (!files.length) return;
+      if (ai === "live") return void (await ask(text, files));
+      const current = run.current;
+      setThinking(true);
+      const before = new Set(latest.current.docs.map((d) => d.id));
+      const failed = await addFiles(files);
+      const added = latest.current.docs.filter((d) => !before.has(d.id));
+      setMessages((m) => [
+        ...m,
+        ...(added.length
+          ? [{ who: "you" as const, text, docs: added.map((d) => d.id) }]
+          : []),
+        ...failed.map((f) => ({
+          who: "problem" as const,
+          text: `${f.name}: ${ERROR[f.code][lang]}`,
+        })),
+      ]);
+      for (const d of added) {
+        patchDoc(d.id, await showClean(d));
+        await place(d.id);
+      }
+      if (current !== run.current) return;
+      setThinking(false);
+      if (added.length)
+        setMessages((m) => [
+          ...m,
+          {
+            who: "ai",
+            text: L(
+              `I straightened and sorted ${added.length} papers on this computer.`,
+              `${added.length} ஆவணங்களை இந்தக் கணினியிலேயே நேராக்கி வகைப்படுத்தினேன்.`,
+            ),
+          },
+        ]);
+    },
+    [L, addFiles, ai, ask, lang, patchDoc, place],
+  );
+
+  /** Reads papers that were added while AI was off, or one paper again. */
+  const readAgain = useCallback(
+    async (
+      ids = latest.current.docs
+        .filter((d) => d.stage === "new")
+        .map((d) => d.id),
+    ) => {
+      if (!ids.length) return;
+      const id = crypto.randomUUID();
+      const stop = new AbortController();
+      stopper.current = stop;
+      setJob((j) => (j.consent === false ? { ...j, consent: null } : j));
+      setRuns((r) => [
+        ...r,
+        { id, at: Date.now(), steps: [], calls: [], state: "working", ms: 0 },
+      ]);
+      setMessages((m) => [...m, { who: "run", run: id }]);
+      setThinking(true);
+      working.current = id;
+      const started = performance.now();
+      const current = run.current;
+      await readDocs(ids, id, stop.signal);
+      // The case was cleared meanwhile, so another one may be open now.
+      if (current !== run.current) return;
+      working.current = null;
+      setThinking(false);
+      editRun(id, (r) => ({
+        ...r,
+        state: stop.signal.aborted ? "stopped" : "done",
+        ms: Math.round(performance.now() - started),
+      }));
+    },
+    [editRun, readDocs, setJob],
+  );
+
+  /** Adds lines the app itself knows, such as a tapped reply. */
+  const post = useCallback(
+    (...items: Message[]) => setMessages((m) => [...m, ...items]),
+    [],
+  );
+  const stop = useCallback(() => {
+    stopper.current?.abort();
+    answerConsent.current?.(false);
+  }, []);
+  /** Ends any work and forgets the talk, or puts back a saved one. */
+  const reset = useCallback(
+    (
+      kept: { messages: Message[]; runs: Run[] } = { messages: [], runs: [] },
+    ) => {
+      stop();
+      spent.current = kept.runs
+        .flatMap((r) => r.calls)
+        .reduce((n, c) => n + c.inr, 0);
+      setMessages(kept.messages);
+      setRuns(kept.runs);
+      setThinking(false);
+      setAsking(0);
+    },
+    [stop],
+  );
+
+  return {
+    messages,
+    runs,
+    thinking,
+    asking,
+    giveConsent: (yes: boolean) => answerConsent.current?.(yes),
+    ask,
+    take,
+    readAgain,
+    post,
+    stop,
+    reset,
+    kindName,
+  };
+}

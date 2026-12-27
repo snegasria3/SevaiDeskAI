@@ -6,7 +6,7 @@ Last full run: 27 December 2026, Windows 11.
 |---|---|
 | Backend tests | 71 passed |
 | Unit tests | 33 passed |
-| Browser tests, 1440×900 and 390×844 | 33 passed |
+| Browser tests, 1440×900 and 390×844 | 35 passed |
 | Type checks and lint | No errors |
 
 These tests use a fake Sarvam service or a server without a key, so they cost nothing.
@@ -39,7 +39,9 @@ The photos were: a tilted page on wood, a white page on a white table, a sideway
 | Shadowed page, Tamil page on cloth, ID card, message in Tamil | 37 s | ₹3.49 | 2 placed, the card left for the operator, 3 differences found |
 | "Give the package, and a note in Hindi" | 5 s | ₹0.61 | Package waiting for approval, Hindi note shown |
 
-These runs found three problems, now fixed: the reply did not mention the difference, so the app now shows it itself; the reply used internal file ids; and a long run pushed the message box off the screen.
+These runs were made before the chat-only screen. After that change, one more live run read all 5 papers, then stopped at the test spending limit before the final reply. The app said so, and went on asking its questions without AI. The final reply with the new screen has not been checked live yet.
+
+The runs found three problems, now fixed: the reply did not mention the difference, so the app now asks about it itself; the reply used internal file ids; and a long run pushed the message box off the screen.
 
 ## Live Sarvam check
 

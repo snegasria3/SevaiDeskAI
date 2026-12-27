@@ -4,9 +4,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { WorkspaceProvider } from "./lib/workspace";
-import "./styles.css";
-import "./design.css";
-import "./shell.css";
+import "./styles/base.css";
+import "./styles/layout.css";
+import "./styles/agent.css";
+import "./styles/form.css";
+import "./styles/pages.css";
+import "./styles/tools.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

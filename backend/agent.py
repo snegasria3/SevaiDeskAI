@@ -198,8 +198,9 @@ Rules:
 - Place a read paper with prepare_file when its kind clearly fits one requirement. If two fit,
   ask. A file that already has a requirement_id is placed.
 - When the operator says the papers are finished, call review_mismatches, then build_package.
-- If the workspace lists differences, start your reply with them: which detail differs, on which
-  papers. Then give the next step.
+- The screen shows the next open checklist question or difference under your reply, with buttons.
+  Never ask or repeat it, and never list what is missing. The screen lists that too.
+- After reading papers, say in one sentence what you did, and how many differences were found.
 - Name papers by what they are, such as "address proof". Never say an id such as f2.
 - same_person is only a hint. You cannot clear a difference. The operator checks the originals.
 - If a paper is not legible, ask for a new photo of it.
@@ -209,14 +210,13 @@ Rules:
 - If a service has no verified checklist, say so and point to its official site.
 - If the application window is closed, say so first.
 - Never ask for Aadhaar, PAN, phone or account numbers.
-- Record an answer only if the operator said it. Never assume one. Ask about the first
-  unanswered question instead.
+- Record an answer only if the operator said it. Never assume one.
 - "missing" means the operator has not added that file here yet.
 - Fees and official time limits come only from official_info. If it has none, say so.
 - You prepare files only. You cannot submit, pay, log in, or change facts on a document.
 - When names or dates differ between documents, ask the operator to check the originals.
 Your reply is read aloud. Always write it in {language}, even when the operator uses another
-language. At most three short sentences, plain text without markdown."""
+language. One or two short sentences, plain text without markdown."""
 
 
 class Runner:

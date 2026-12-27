@@ -1,9 +1,11 @@
 import { KeyRound, UserRound } from "lucide-react";
 import { useState } from "react";
-import { Link } from "../App";
+import { Info } from "../components/Info";
 import { Kolam } from "../components/Kolam";
+import { Link } from "../components/Link";
+import { go } from "../lib/router";
 import { accounts, createAccount, signIn, type Account } from "../lib/vault";
-import { go, useWorkspace } from "../lib/workspace";
+import { useWorkspace } from "../lib/workspace";
 
 /** Accounts live on this computer only. There is no server account to break into. */
 export function SignIn() {
@@ -65,10 +67,18 @@ export function SignIn() {
       <Kolam n={3} />
       <h1>
         {creating
-          ? L("Create your operator account", "உங்கள் இயக்குநர் கணக்கை உருவாக்கவும்")
+          ? L("Create account", "கணக்கை உருவாக்கு")
           : pick
             ? L("Who is working?", "யார் வேலை செய்கிறீர்கள்?")
             : L(`Welcome back, ${chosen!.name}`, `வணக்கம், ${chosen!.name}`)}
+        {creating && (
+          <Info>
+            {L(
+              "The account stays on this computer. If you forget the password, nobody can recover what it protects.",
+              "இந்தக் கணக்கு இந்தக் கணினியில் மட்டும் இருக்கும். கடவுச்சொல்லை மறந்தால், அது பாதுகாப்பவற்றை யாராலும் மீட்க முடியாது.",
+            )}
+          </Info>
+        )}
       </h1>
       {pick ? (
         <ul className="people">
@@ -144,16 +154,10 @@ export function SignIn() {
                   onChange={(e) => setKeep(e.target.checked)}
                 />
                 {L(
-                  "Keep my cases on this computer for 7 days, encrypted",
-                  "என் பணிகளை 7 நாட்கள் இந்தக் கணினியில் குறியாக்கம் செய்து வைக்கவும்",
+                  "Keep my cases here for 7 days, encrypted",
+                  "என் பணிகளை 7 நாட்கள் குறியாக்கி வைக்கவும்",
                 )}
               </label>
-              <p className="hint">
-                {L(
-                  "The account stays on this computer. If you forget the password, nobody can recover what it protects.",
-                  "இந்தக் கணக்கு இந்தக் கணினியில் மட்டும் இருக்கும். கடவுச்சொல்லை மறந்தால், அது பாதுகாப்பவற்றை யாராலும் மீட்க முடியாது.",
-                )}
-              </p>
             </>
           )}
           {error && (

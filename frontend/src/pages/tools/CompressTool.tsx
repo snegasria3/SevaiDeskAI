@@ -1,0 +1,67 @@
+import { useState } from "react";
+import { FilePick } from "../../components/FilePick";
+import { errorCode } from "../../lib/case";
+import { kb } from "../../lib/export";
+import { compressPdf } from "../../lib/pdf";
+import { useWorkspace } from "../../lib/workspace";
+
+import { asPdf, Num, number, useMaker } from "./shared";
+
+export function CompressTool() {
+  const { L, toolTarget } = useWorkspace();
+  const { busy, make, reset, view, setError } = useMaker();
+  const [pdf, setPdf] = useState<{ file: File; pages: number } | null>(null);
+  const [max, setMax] = useState(toolTarget ? String(toolTarget) : "200");
+  const pick = (f: File) => {
+    reset();
+    setPdf(null);
+    asPdf(f).then(setPdf, (e) => setError(errorCode(e)));
+  };
+  return (
+    <>
+      <FilePick
+        multiple={false}
+        accept="application/pdf"
+        label={L("Choose a PDF", "PDF-ஐத் தேர்வு செய்")}
+        onFiles={([f]) => pick(f)}
+      />
+      {pdf && (
+        <p>
+          {pdf.file.name}: {kb(pdf.file.size)},{" "}
+          {L(`${pdf.pages} pages`, `${pdf.pages} பக்கங்கள்`)}
+        </p>
+      )}
+      <div className="fields">
+        <Num
+          label={L("Largest size allowed", "அனுமதிக்கப்பட்ட அதிகபட்ச அளவு")}
+          value={max}
+          unit="KB"
+          set={(v) => {
+            reset();
+            setMax(v);
+          }}
+        />
+      </div>
+      <button
+        className="btn main"
+        disabled={!pdf || !number(max) || busy}
+        onClick={() =>
+          void make(async () => {
+            const out = await compressPdf(pdf!.file, number(max)! * 1000);
+            const notes = [
+              out.flattened
+                ? "flattened"
+                : out.blob === pdf!.file
+                  ? "unchanged"
+                  : "compressed",
+            ];
+            return [{ blob: out.blob, name: "smaller.pdf", notes }];
+          })
+        }
+      >
+        {L("Make it smaller", "அளவைக் குறை")}
+      </button>
+      {view}
+    </>
+  );
+}

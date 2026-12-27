@@ -1,10 +1,18 @@
-import { useState, type ReactNode } from "react";
-import { Link } from "../App";
-import { AccessCode } from "../components/Ask";
+import {
+  cloneElement,
+  useId,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+import { AccessCode } from "../components/AccessCode";
+import { Info } from "../components/Info";
+import { Link } from "../components/Link";
 import { api } from "../lib/api";
+import { errorCode } from "../lib/case";
 import { MODELS, type AgentModel } from "../lib/settings";
-import { errorCode, useWorkspace } from "../lib/workspace";
 import { ERROR } from "../lib/words";
+import { useWorkspace } from "../lib/workspace";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -25,19 +33,43 @@ function Toggle({
   title: string;
   note: string;
 }) {
+  const id = useId();
   return (
-    <label className="toggle">
+    <div className="toggle">
       <span>
-        <strong>{title}</strong>
-        <span>{note}</span>
+        <strong id={id}>{title}</strong>
+        <Info>{note}</Info>
       </span>
       <input
         type="checkbox"
         role="switch"
+        aria-labelledby={id}
         checked={on}
         onChange={(e) => set(e.target.checked)}
       />
-    </label>
+    </div>
+  );
+}
+
+/** A labelled choice. The label text sits apart so the (i) is not part of it. */
+function Field({
+  title,
+  note,
+  children,
+}: {
+  title: string;
+  note?: string;
+  children: ReactElement<{ "aria-labelledby"?: string }>;
+}) {
+  const id = useId();
+  return (
+    <div className="field">
+      <span>
+        <strong id={id}>{title}</strong>
+        {note && <Info>{note}</Info>}
+      </span>
+      {cloneElement(children, { "aria-labelledby": id })}
+    </div>
   );
 }
 
@@ -169,24 +201,23 @@ export function SettingsPage() {
           >
             indus.sarvam.ai
           </a>
-          {L(
-            ". Calls are paid from your Sarvam credits. The key passes through this app's server for each call and is not stored there.",
-            ". அழைப்புகளுக்கு உங்கள் Sarvam கிரெடிட் பயன்படும். ஒவ்வொரு அழைப்பிலும் விசை இந்தச் செயலியின் சேவையகம் வழியாகச் செல்லும்; அங்கு சேமிக்கப்படாது.",
-          )}
+          <Info>
+            {L(
+              "Calls are paid from your Sarvam credits. The key passes through this app's server for each call and is not stored there.",
+              "அழைப்புகளுக்கு உங்கள் Sarvam கிரெடிட் பயன்படும். ஒவ்வொரு அழைப்பிலும் விசை இந்தச் செயலியின் சேவையகம் வழியாகச் செல்லும்; அங்கு சேமிக்கப்படாது.",
+            )}
+          </Info>
         </p>
         <AccessCode />
       </Group>
       <Group title={L("Agent", "முகவர்")}>
-        <label className="field">
-          <span>
-            <strong>{L("Planning model", "திட்டமிடும் மாதிரி")}</strong>
-            <span>
-              {L(
-                "Chooses the steps and writes replies. Price per million tokens, in / out.",
-                "படிகளைத் தேர்ந்து பதில் எழுதும். பத்து லட்சம் டோக்கனுக்கு விலை, உள் / வெளி.",
-              )}
-            </span>
-          </span>
+        <Field
+          title={L("Planning model", "திட்டமிடும் மாதிரி")}
+          note={L(
+            "Chooses the steps and writes replies. Price per million tokens, in / out.",
+            "படிகளைத் தேர்ந்து பதில் எழுதும். பத்து லட்சம் டோக்கனுக்கு விலை, உள் / வெளி.",
+          )}
+        >
           <select
             value={s.agentModel}
             onChange={(e) =>
@@ -199,17 +230,14 @@ export function SettingsPage() {
               </option>
             ))}
           </select>
-        </label>
-        <label className="field">
-          <span>
-            <strong>{L("Reading papers", "ஆவணங்களைப் படித்தல்")}</strong>
-            <span>
-              {L(
-                "Two models catch each other's mistakes. One is faster and cheaper.",
-                "இரண்டு மாதிரிகள் ஒன்றின் தவறை மற்றொன்று கண்டுபிடிக்கும். ஒன்று வேகமானது, மலிவானது.",
-              )}
-            </span>
-          </span>
+        </Field>
+        <Field
+          title={L("Reading papers", "ஆவணங்களைப் படித்தல்")}
+          note={L(
+            "Two models catch each other's mistakes. One is faster and cheaper.",
+            "இரண்டு மாதிரிகள் ஒன்றின் தவறை மற்றொன்று கண்டுபிடிக்கும். ஒன்று வேகமானது, மலிவானது.",
+          )}
+        >
           <select
             value={s.reading}
             onChange={(e) =>
@@ -229,17 +257,14 @@ export function SettingsPage() {
               )}
             </option>
           </select>
-        </label>
-        <label className="field">
-          <span>
-            <strong>{L("Limit for each case", "ஒவ்வொரு பணிக்கும் வரம்பு")}</strong>
-            <span>
-              {L(
-                "The agent stops at this estimate.",
-                "இந்த மதிப்பீட்டில் முகவர் நின்றுவிடும்.",
-              )}
-            </span>
-          </span>
+        </Field>
+        <Field
+          title={L("Limit for each case", "ஒவ்வொரு பணிக்கும் வரம்பு")}
+          note={L(
+            "The agent stops at this estimate.",
+            "இந்த மதிப்பீட்டில் முகவர் நின்றுவிடும்.",
+          )}
+        >
           <select
             value={s.caseLimit}
             onChange={(e) => change({ caseLimit: +e.target.value })}
@@ -250,7 +275,7 @@ export function SettingsPage() {
               </option>
             ))}
           </select>
-        </label>
+        </Field>
         <Toggle
           on={s.autoRead}
           set={(autoRead) => change({ autoRead })}
@@ -282,10 +307,7 @@ export function SettingsPage() {
               "உங்கள் கடவுச்சொல்லால் குறியாக்கப்படும். எங்கும் அனுப்பப்படாது.",
             )}
           />
-          <label className="field">
-            <span>
-              <strong>{L("Delete cases after", "பணிகளை நீக்கும் காலம்")}</strong>
-            </span>
+          <Field title={L("Delete cases after", "பணிகளை நீக்கும் காலம்")}>
             <select
               value={s.keepDays}
               onChange={(e) => change({ keepDays: +e.target.value })}
@@ -296,11 +318,8 @@ export function SettingsPage() {
                 </option>
               ))}
             </select>
-          </label>
-          <label className="field">
-            <span>
-              <strong>{L("Lock when idle", "பயன்படுத்தாதபோது பூட்டு")}</strong>
-            </span>
+          </Field>
+          <Field title={L("Lock when idle", "பயன்படுத்தாதபோது பூட்டு")}>
             <select
               value={s.lockMinutes}
               onChange={(e) => change({ lockMinutes: +e.target.value })}
@@ -312,7 +331,7 @@ export function SettingsPage() {
               ))}
               <option value={0}>{L("Never", "வேண்டாம்")}</option>
             </select>
-          </label>
+          </Field>
           <div className="row">
             <button className="btn" onClick={lock}>
               {L("Lock now", "இப்போது பூட்டு")}

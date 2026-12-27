@@ -248,16 +248,11 @@ export function OfficialServices() {
       </div>
       <p className="hint">
         {L(
-          "Read from the official e-Sevai page. Charges are as printed there.",
-          "அதிகாரப்பூர்வ இ-சேவை பக்கத்திலிருந்து படிக்கப்பட்டது. கட்டணங்கள் அங்கு உள்ளபடி.",
+          "Charges as printed on the official page.",
+          "கட்டணங்கள் அதிகாரப்பூர்வ பக்கத்தில் உள்ளபடி.",
         )}{" "}
         {list && (
           <>
-            {list.page_updated &&
-              L(
-                `The page says it was last updated on ${list.page_updated}. `,
-                `அந்தப் பக்கம் கடைசியாகப் புதுப்பிக்கப்பட்டது: ${list.page_updated}. `,
-              )}
             <a href={list.url} target="_blank" rel="noopener noreferrer">
               {L("Open it", "திற")} <ExternalLink aria-hidden size={14} />
             </a>

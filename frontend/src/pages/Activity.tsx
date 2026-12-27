@@ -1,8 +1,10 @@
 import { Download } from "lucide-react";
-import { seconds } from "../components/Thread";
+import { Info } from "../components/Info";
 import { download } from "../lib/export";
-import { useWorkspace } from "../lib/workspace";
 import { TOOL } from "../lib/words";
+import { useWorkspace } from "../lib/workspace";
+
+const seconds = (ms: number) => (ms / 1000).toFixed(1);
 
 /** What the agent did, with which model, how long it took and about what it cost. */
 export function Activity() {
@@ -24,7 +26,15 @@ export function Activity() {
   return (
     <>
       <div className="page-head">
-        <h1>{L("Agent activity", "முகவர் செயல்பாடு")}</h1>
+        <h1>
+          {L("Agent activity", "முகவர் செயல்பாடு")}
+          <Info>
+            {L(
+              "Every step and AI call for the open case. The export holds no names, dates or message text.",
+              "திறந்துள்ள பணியின் ஒவ்வொரு படியும் AI அழைப்பும். ஏற்றுமதியில் பெயர், தேதி, செய்தி இருக்காது.",
+            )}
+          </Info>
+        </h1>
         {runs.length > 0 && (
           <button
             className="btn"
@@ -59,19 +69,8 @@ export function Activity() {
           </button>
         )}
       </div>
-      <p className="lead">
-        {L(
-          "Every step and AI call for the open case. It holds no names, dates or message text when exported.",
-          "திறந்துள்ள பணிக்கான ஒவ்வொரு படியும் AI அழைப்பும். ஏற்றுமதியில் பெயர், தேதி, செய்தி எதுவும் இருக்காது.",
-        )}
-      </p>
       {!runs.length ? (
-        <p className="notice">
-          {L(
-            "Nothing yet. Ask the agent something or drop papers.",
-            "இன்னும் எதுவும் இல்லை. முகவரிடம் கேளுங்கள் அல்லது ஆவணங்களை விடுங்கள்.",
-          )}
-        </p>
+        <p className="notice">{L("Nothing yet.", "இன்னும் எதுவும் இல்லை.")}</p>
       ) : (
         <>
           <section aria-labelledby="by-model">

@@ -13,6 +13,7 @@ export function FilePick({
   multiple = true,
   label,
   small = false,
+  main = false,
   disabled = false,
 }: {
   onFiles: (files: File[]) => void;
@@ -20,6 +21,7 @@ export function FilePick({
   multiple?: boolean;
   label: string;
   small?: boolean;
+  main?: boolean;
   disabled?: boolean;
 }) {
   const id = useId();
@@ -44,7 +46,7 @@ export function FilePick({
     return (
       <span className="pick-small">
         {input}
-        <label className="btn" htmlFor={id}>
+        <label className={"btn" + (main ? " main" : "")} htmlFor={id}>
           <Upload aria-hidden size={16} />
           {label}
         </label>

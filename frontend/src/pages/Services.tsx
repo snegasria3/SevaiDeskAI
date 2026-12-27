@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { Link } from "../App";
+import { Link } from "../components/Link";
 import { OfficialServices } from "../components/Official";
 import { ServiceRow } from "../components/ServiceRow";
-import { useRoute, useWorkspace } from "../lib/workspace";
+import { useRoute } from "../lib/router";
+import { useWorkspace } from "../lib/workspace";
 
 export function Services() {
   const { L, catalogue, categories } = useWorkspace();

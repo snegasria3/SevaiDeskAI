@@ -1,6 +1,6 @@
 # SevaiDesk AI
 
-**Speak. Verify. Prepare. Apply.** A Tamil-first AI agent for e-Sevai, CSC and print-shop operators in Tamil Nadu. Drop phone photos of a customer's papers. The agent finds each page, straightens it, works out what it is, reads it with two models, and shows names and dates that do not match. It then prepares every file at the right size. The operator approves the result and applies on the official site.
+**Speak. Verify. Prepare. Apply.** A Tamil-first AI agent for e-Sevai, CSC and print-shop operators in Tamil Nadu. The operator talks to it like a chat. Drop phone photos of a customer's papers, and the agent finds each page, straightens it, reads it with two models, and asks only what it needs to know. It shows names and dates that do not match, prepares every file at the right size, and ends with a link to the finished form for one last check.
 
 **[Open the live app](https://sevaidesk-ai.vercel.app)** · [Demo script](docs/demo.md) · [Service coverage](docs/coverage.md) · [Testing](docs/testing.md)
 
@@ -8,9 +8,9 @@ Built for the Sarvam AI Year-End Hackathon, December 2026.
 
 ![Home page in Tamil](docs/home.png)
 
-![The agent at work: papers read and placed, differences shown with both values](docs/agent.png)
+![The agent reading five phone photos](docs/agent.png)
 
-![A shadowed phone photo, the page that was found, and what each model read](docs/paper.png)
+![The end of a case: the difference was answered, and the form is one click away](docs/end.png)
 
 ## Why it exists
 
@@ -20,13 +20,14 @@ A certificate application can fail because one paper has a different date of bir
 
 1. Open the [live app](https://sevaidesk-ai.vercel.app). It starts in Tamil; the button at the bottom left switches to English.
 2. Press **Try a sample case**. The papers are invented.
-3. In **Review**, see the two dates of birth that do not match. Correct one, then download the ZIP.
+3. Answer the agent's questions with the buttons. It shows two dates of birth that do not match.
+4. Press **Open the form**, check everything once, and download the ZIP.
 
 This works without an account or a key. To see the agent read papers, open **Settings** and add your own Sarvam API key, or enter the access code. One sample case costs about ₹4.50.
 
 ## What it does
 
-- **Works as an agent.** It plans, uses tools, checks the result and goes on until it needs a decision. Every step, model, time and cost is shown. Sending papers to AI and releasing the package need the operator's approval.
+- **Works as an agent.** It plans, uses tools, checks the result and goes on until it needs a decision. It asks one question at a time, with buttons. Papers go to AI only after a yes. Every step, model, time and cost is in **Activity**.
 - **Finds the page in any photo**: tilted, sideways, shadowed, or white paper on a white table. A corner can be moved by hand.
 - **Reads each page twice.** A vision model and Document AI read separately. Where they differ, the operator sees both.
 - **Finds the service** from Tamil or English, typed or spoken. The catalogue has 50 services in 10 areas.
@@ -91,8 +92,16 @@ The model chooses tools. It does not decide requirements, sizes or readiness; th
 | `backend/official.py`, `knowledge/official.json` | Live reading of official pages, and the dated copy used when they are down |
 | `api/` | Entry point for Vercel |
 | `knowledge/` | One JSON file per service, with sources |
-| `frontend/src/lib/` | File preparation, comparison, encrypted accounts and workspace state |
-| `frontend/src/pages/`, `components/` | Screens |
+| `frontend/src/lib/useAgent.ts` | The browser's half of the agent loop |
+| `frontend/src/lib/nextStep.ts` | What the agent asks next, decided by rules |
+| `frontend/src/lib/` | File preparation, comparison, encrypted accounts, the open case |
+| `frontend/src/pages/`, `components/` | The chat, the form, and the other screens |
+
+### Why one agent, not several
+
+A case is one goal with one shared state: the service, the answers, the papers. Each step needs the result of the step before it. Splitting this between agents would add model calls, waiting time and hand-offs where facts get lost, and nobody at a counter can wait for that.
+
+The work that does benefit from a specialist already has one. Vision, second reading, name judging, translation and speech are separate models, called as tools. Papers are read three at a time. A second agent would make sense for work that runs on its own, such as watching official pages for changes overnight.
 
 ## Privacy
 
@@ -114,4 +123,4 @@ The server stores no customer data. Without an account, a case exists only in th
 - AI reads the first page of a PDF, not later pages.
 - Reading a document can be wrong. The operator confirms every value.
 
-This is an independent project, not a government service. See [LICENSE](LICENSE). [How it was tested](docs/testing.md). [Documents needed for more testing](docs/test-documents.md).
+This is an independent project, not a government service. See [LICENSE](LICENSE). [How it was tested](docs/testing.md).

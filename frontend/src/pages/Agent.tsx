@@ -1,0 +1,184 @@
+import { useEffect, useState } from "react";
+import { AccessCode } from "../components/AccessCode";
+import { Composer } from "../components/Composer";
+import { DropArea } from "../components/DropArea";
+import { Link } from "../components/Link";
+import { answersTo } from "../components/NextCard";
+import { ServiceChips } from "../components/ServiceChips";
+import { Thread } from "../components/Thread";
+import { api } from "../lib/api";
+import { errorCode } from "../lib/case";
+import { nextStep, nextText } from "../lib/nextStep";
+import type { ServiceSummary } from "../lib/types";
+import { ERROR } from "../lib/words";
+import { useWorkspace } from "../lib/workspace";
+
+/** The agent: a conversation and nothing else. The form is a separate page at the end. */
+export function Agent() {
+  const {
+    L,
+    lang,
+    ai,
+    job,
+    ask,
+    take,
+    post,
+    thinking,
+    messages,
+    openService,
+    openTool,
+    setAnswer,
+    evaluation,
+  } = useWorkspace();
+  const [found, setFound] = useState<ServiceSummary[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { service, docs } = job;
+  useEffect(() => setFound(null), [service?.id]);
+
+  /** Plain search, for when AI is off or did not answer. */
+  async function search(text: string) {
+    setBusy(true);
+    try {
+      const { services, tool } = await api.search(text);
+      if (services.length === 1 && !tool) await openService(services[0].id);
+      else if (tool && !services.length)
+        openTool(tool.tool, tool.target_kb ?? null);
+      else setFound(services);
+    } catch (e) {
+      post({ who: "problem", text: ERROR[errorCode(e)][lang] });
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function send(text: string, files: File[]) {
+    setFound(null);
+    if (files.length) return take(files, text);
+    // A plain "yes" to the question on the screen needs no model.
+    const next = nextStep(job);
+    if (next?.type === "question") {
+      const said = text.toLowerCase().replace(/[.!\s]+$/, "");
+      const answer = answersTo(next.question, lang).find(
+        (o) => o.text.toLowerCase() === said,
+      );
+      if (answer) {
+        setAnswer(next.question.id, answer.value);
+        return post(
+          { who: "ai", text: nextText(next, lang) },
+          { who: "you", text },
+        );
+      }
+    }
+    if (ai === "live") {
+      if (await ask(text)) await search(text);
+      return;
+    }
+    post({ who: "you", text });
+    await search(text);
+  }
+  async function sample() {
+    setBusy(true);
+    try {
+      const { sampleCase } = await import("../lib/samples");
+      const files = await sampleCase(ai === "live");
+      if (!(await openService("income"))) return;
+      setBusy(false);
+      await take(
+        files,
+        L(
+          "Income certificate. Father gets a salary, no land, no business.",
+          "வருமானச் சான்றிதழ். அப்பா சம்பளம் வாங்குறார், நிலம் இல்லை, தொழில் இல்லை.",
+        ),
+      );
+    } catch (e) {
+      post({ who: "problem", text: ERROR[errorCode(e)][lang] });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const composer = (
+    <>
+      <Composer
+        busy={busy || thinking}
+        onSend={(t, f) => void send(t, f)}
+        placeholder={L("Type, speak or add papers", "எழுதவும், பேசவும்…")}
+      />
+      {ai === "locked" ? (
+        <AccessCode />
+      ) : (
+        ai !== "live" && (
+          <p className="hint ai-state">
+            {ai === "budget"
+              ? ERROR.ai_budget[lang]
+              : L("AI is off.", "AI நிறுத்தத்தில் உள்ளது.")}{" "}
+            <Link to="/settings">{L("Turn on AI", "AI-ஐ இயக்கு")}</Link>
+          </p>
+        )
+      )}
+    </>
+  );
+
+  if (!service && !docs.length && !messages.length)
+    return (
+      <DropArea className="start">
+        <h1>
+          {L("What does the customer need?", "வாடிக்கையாளருக்கு என்ன வேண்டும்?")}
+        </h1>
+        {composer}
+        <ServiceChips />
+        <button
+          className="btn quiet sample"
+          disabled={busy}
+          onClick={() => void sample()}
+        >
+          {L("Try a sample case", "மாதிரிப் பணியை முயல்க")}
+        </button>
+      </DropArea>
+    );
+
+  return (
+    <DropArea className="chat">
+      {service && (
+        <header className="chat-head">
+          <h1>{L(service.label_en, service.label_ta)}</h1>
+          {service.window_status === "closed" && (
+            <span className="tag">
+              {L("Applications closed", "விண்ணப்பம் முடிந்தது")}
+            </span>
+          )}
+          {evaluation && evaluation.total > 0 && (
+            <Link
+              to="/prepare"
+              className="progress"
+              label={L(
+                `Open the form, ${evaluation.done} of ${evaluation.total} ready`,
+                `படிவத்தைத் திற, ${evaluation.total}-இல் ${evaluation.done} தயார்`,
+              )}
+            >
+              {evaluation.done}/{evaluation.total}
+            </Link>
+          )}
+        </header>
+      )}
+      <Thread>
+        {found &&
+          (found.length ? (
+            <div className="next">
+              <p className="say ai">
+                {L("Which one do you mean?", "இவற்றில் எது?")}
+              </p>
+              <ServiceChips services={found} />
+            </div>
+          ) : (
+            <p className="say ai">
+              {L("I could not find that service. ", "அந்தச் சேவை கிடைக்கவில்லை. ")}
+              <Link to="/services/official">
+                {L("Search the official list", "அதிகாரப்பூர்வ பட்டியலில் தேடு")}
+              </Link>
+            </p>
+          ))}
+      </Thread>
+      <div className="chat-foot">{composer}</div>
+    </DropArea>
+  );
+}

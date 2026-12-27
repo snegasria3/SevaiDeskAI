@@ -242,6 +242,3 @@ export async function sampleCase(ai: boolean): Promise<File[]> {
     )),
   ];
 }
-
-export const hasSamples = (serviceId: string) =>
-  ["income", "tnpsc-group4"].includes(serviceId);

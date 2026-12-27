@@ -10,7 +10,7 @@ import {
   WandSparkles,
   type LucideIcon,
 } from "lucide-react";
-import type { ToolName } from "../lib/api";
+import type { ToolName } from "../../lib/api";
 
 export const TOOL_LIST: {
   id: ToolName;
