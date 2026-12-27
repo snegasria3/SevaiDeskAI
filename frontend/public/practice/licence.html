@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Log in (practice)</title>
+    <link rel="stylesheet" href="practice.css" />
+  </head>
+  <body style="--tone: #8a4b22">
+    <header><b>Maathiri Shop Licence</b><span>மாதிரி கடை உரிமம்</span></header>
+    <main>
+      <h1>Log in</h1>
+      <p>Any password works here. Never type a real one.</p>
+      <div class="grid">
+        <label
+          >Shop ID <i>*</i><input name="shop_id" required autocomplete="off"
+        /></label>
+        <label
+          >Mobile number <i>*</i
+          ><input name="mobile" required autocomplete="off"
+        /></label>
+      </div>
+      <button type="button" id="check">Check details</button>
+      <div id="secret" hidden>
+        <label
+          >Password <i>*</i><input type="password" name="password" required
+        /></label>
+        <div class="captcha">
+          <canvas width="150" height="44" aria-label="CAPTCHA picture"></canvas>
+          <label
+            >Type the CAPTCHA <i>*</i
+            ><input name="captcha" required data-private autocomplete="off"
+          /></label>
+        </div>
+        <button type="button" data-go="licence-home.html">Sign in</button>
+      </div>
+    </main>
+    <script src="practice.js"></script>
+  </body>
+</html>

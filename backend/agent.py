@@ -67,9 +67,22 @@ class PrepareFile(Args):
 
 class OpenTool(Args):
     """Open a photo or PDF tool for work that is not tied to a service.
-    fix cleans, straightens and shrinks any file in one step."""
+    fix cleans, straightens and shrinks any file in one step. qr makes a QR code for a link,
+    WhatsApp or UPI. age works out an age on a date."""
 
-    tool: Literal["fix", "photo", "sheet", "idcard", "scan", "merge", "split", "compress", "images"]
+    tool: Literal[
+        "fix",
+        "photo",
+        "sheet",
+        "idcard",
+        "scan",
+        "merge",
+        "split",
+        "compress",
+        "images",
+        "qr",
+        "age",
+    ]
     target_kb: Annotated[int, Field(ge=1, le=5000)] | None = None
 
 
@@ -108,6 +121,12 @@ class CustomerNote(Args):
     language: Literal["hi", "te", "kn", "ml", "bn", "mr", "gu", "ur", "ta", "en"]
 
 
+class HandToPortal(Args):
+    """Save the details read from the papers as a customer record, with the prepared files, so the
+    browser extension can fill the portal's form. Use it when the operator wants to apply or fill
+    the form."""
+
+
 class ClearWorkspace(Args):
     """Offer to clear everything because the operator says this customer is finished."""
 
@@ -123,6 +142,7 @@ TOOLS: dict[str, type[Args]] = {
     "review_mismatches": ReviewMismatches,
     "build_package": BuildPackage,
     "customer_note": CustomerNote,
+    "hand_to_portal": HandToPortal,
     "open_tool": OpenTool,
     "official_info": OfficialInfo,
     "clear_workspace": ClearWorkspace,
@@ -317,6 +337,14 @@ class Runner:
             "state": state["state"],
             "open_differences": len(self.turn.mismatches),
         }
+
+    def hand_to_portal(self, a: HandToPortal) -> dict[str, Any]:
+        if not any(u.read for u in self.turn.uploads):
+            return {"error": "no paper has been read yet"}
+        if self.turn.mismatches:
+            return {"error": "the operator must settle the differences first"}
+        self.actions.append({"type": "hand_to_portal"})
+        return {"saved": "The operator can now open the portal and fill the form."}
 
     def customer_note(self, a: CustomerNote) -> dict[str, Any]:
         if not self.service or not self.service.requirements:

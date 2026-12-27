@@ -45,6 +45,7 @@ interface Needs {
   setAnswer: (id: string, value: Answer | undefined) => void;
   openTool: (tool: string, targetKb: number | null) => void;
   askToClear: () => void;
+  handToPortal: () => Promise<string | null>;
   say: (text: string) => Promise<void>;
   hush: () => void;
 }
@@ -61,6 +62,7 @@ export function useAgent({
   setAnswer,
   openTool,
   askToClear,
+  handToPortal,
   say,
   hush,
 }: Needs) {
@@ -338,6 +340,20 @@ export function useAgent({
           openTool(action.tool, action.target_kb);
           line(key, L("Opened the tool", "கருவி திறக்கப்பட்டது"));
           return [];
+        case "hand_to_portal": {
+          const name = await handToPortal();
+          line(
+            key,
+            name
+              ? L(
+                  `${name} is ready for form filling`,
+                  `படிவம் நிரப்ப ${name} தயார்`,
+                )
+              : L("No name was read yet", "பெயர் இன்னும் படிக்கப்படவில்லை"),
+            Boolean(name),
+          );
+          return [];
+        }
         case "confirm_clear":
           askToClear();
           return [];
@@ -347,6 +363,7 @@ export function useAgent({
       L,
       assign,
       askToClear,
+      handToPortal,
       lang,
       latest,
       openService,

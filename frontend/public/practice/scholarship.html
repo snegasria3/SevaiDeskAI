@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Student details (practice)</title>
+    <link rel="stylesheet" href="practice.css" />
+  </head>
+  <body style="--tone: #1f6b4f">
+    <header>
+      <b>Maathiri Scholarship Portal</b><span>மாதிரி உதவித்தொகை</span>
+    </header>
+    <main>
+      <h1>Student details</h1>
+      <p>Page 1 of 3</p>
+      <div class="grid">
+        <label
+          >Student's name <i>*</i
+          ><input name="student_name" required autocomplete="off"
+        /></label>
+        <label
+          >Father's name <i>*</i
+          ><input name="father_name" required autocomplete="off"
+        /></label>
+        <label
+          >Date of birth <i>*</i
+          ><input
+            name="dob"
+            required
+            autocomplete="off"
+            placeholder="DD-MM-YYYY"
+        /></label>
+        <fieldset>
+          <legend>Gender / பாலினம் <i>*</i></legend>
+          <label
+            ><input type="radio" name="gender" value="Male" required />
+            Male</label
+          >
+          <label
+            ><input type="radio" name="gender" value="Female" /> Female</label
+          >
+          <label
+            ><input type="radio" name="gender" value="Other" /> Other</label
+          >
+        </fieldset>
+        <label
+          >Mobile <i>*</i><input name="phone" required autocomplete="off"
+        /></label>
+        <label
+          >Category <i>*</i
+          ><select name="category" required>
+            <option value="">-- Select --</option>
+            <option>SC</option>
+            <option>ST</option>
+            <option>MBC / DNC</option>
+            <option>BC</option>
+            <option>BC (Muslim)</option>
+            <option>General</option>
+          </select></label
+        >
+      </div>
+      <button type="button" data-go="scholarship-2.html">Save and next</button>
+    </main>
+    <script src="practice.js"></script>
+  </body>
+</html>

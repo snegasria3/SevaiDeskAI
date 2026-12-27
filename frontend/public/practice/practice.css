@@ -1,0 +1,169 @@
+/* Invented portals for practice. They must never look like a real government site. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    15px/1.5 system-ui,
+    "Nirmala UI",
+    sans-serif;
+  color: #1d2430;
+  background: #f3f4f7;
+}
+.practice {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 7px 16px;
+  text-align: center;
+  font-weight: 650;
+  background: #ffd84d;
+}
+header {
+  padding: 14px 24px;
+  color: #fff;
+  background: var(--tone, #34507a);
+}
+header b {
+  font-size: 1.15rem;
+}
+header span {
+  display: block;
+  opacity: 0.85;
+  font-size: 0.9rem;
+}
+main {
+  max-width: 900px;
+  margin: 22px auto;
+  padding: 22px 26px 28px;
+  background: #fff;
+  border: 1px solid #d9dde5;
+  border-radius: 6px;
+}
+h1 {
+  margin: 0 0 4px;
+  font-size: 1.3rem;
+}
+h2 {
+  margin: 26px 0 10px;
+  padding-bottom: 5px;
+  font-size: 1.02rem;
+  border-bottom: 2px solid var(--tone, #34507a);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 22px;
+}
+label,
+legend {
+  font-size: 0.92rem;
+  font-weight: 550;
+}
+label > input:not([type="radio"], [type="checkbox"]),
+label > select,
+td input,
+td select,
+.date select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 9px;
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid #9aa3b2;
+  border-radius: 4px;
+  background: #fff;
+}
+.date {
+  display: flex;
+  gap: 8px;
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+fieldset label {
+  margin-right: 16px;
+  font-weight: 400;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 6px 8px;
+  text-align: left;
+  border: 1px solid #d9dde5;
+  vertical-align: middle;
+}
+td input,
+td select {
+  margin: 0;
+}
+i {
+  font-style: normal;
+  color: #b3261e;
+}
+small {
+  display: block;
+  color: #5b6575;
+  font-weight: 400;
+}
+button {
+  margin-top: 22px;
+  padding: 9px 20px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--tone, #34507a);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.error {
+  margin: 14px 0 0;
+  padding: 9px 12px;
+  color: #8c1d18;
+  background: #fdecea;
+  border-radius: 4px;
+}
+.captcha {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  margin-top: 20px;
+}
+.captcha canvas {
+  border: 1px solid #9aa3b2;
+}
+.tick {
+  display: flex;
+  gap: 9px;
+  margin-top: 20px;
+  font-weight: 400;
+}
+dl {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 6px 16px;
+}
+dt {
+  color: #5b6575;
+}
+dd {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .grid,
+  dl {
+    grid-template-columns: 1fr;
+  }
+  main {
+    margin: 0;
+  }
+}

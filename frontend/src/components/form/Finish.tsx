@@ -1,14 +1,24 @@
-import { Download, ExternalLink, FolderArchive, Printer } from "lucide-react";
+import {
+  Download,
+  ExternalLink,
+  SquarePen,
+  FolderArchive,
+  Printer,
+} from "lucide-react";
+import { useState } from "react";
 import { download, kb, outputName, reportHtml } from "../../lib/export";
 import { toBlob } from "../../lib/image";
 import { pagesText } from "../../lib/limits";
 import type { Service } from "../../lib/types";
 import { STATUS_TEXT } from "../../lib/words";
+import { go } from "../../lib/router";
 import { useWorkspace } from "../../lib/workspace";
 import { usePackage } from "../Package";
 
 export function Finish({ service }: { service: Service }) {
-  const { L, lang, evaluation, openConflicts, newCase } = useWorkspace();
+  const { L, lang, evaluation, openConflicts, newCase, handToPortal } =
+    useWorkspace();
+  const [nameless, setNameless] = useState(false);
   const { pack, outputs, save, busy } = usePackage();
   if (!evaluation || !pack) return null;
   const left = service.requirements.flatMap((r) => {
@@ -110,6 +120,18 @@ export function Finish({ service }: { service: Service }) {
           <Printer aria-hidden size={16} />
           {L("Save report to print", "அச்சிட அறிக்கையைச் சேமி")}
         </button>
+        <button
+          className="btn"
+          disabled={openConflicts.length > 0}
+          onClick={() =>
+            void handToPortal().then((name) =>
+              name ? go("/fill") : setNameless(true),
+            )
+          }
+        >
+          <SquarePen aria-hidden size={16} />
+          {L("Fill the portal form", "போர்டல் படிவத்தை நிரப்பு")}
+        </button>
         <a
           className="btn"
           href={service.official_url}
@@ -120,6 +142,14 @@ export function Finish({ service }: { service: Service }) {
           <ExternalLink aria-hidden size={16} />
         </a>
       </div>
+      {nameless && (
+        <p className="error" role="alert">
+          {L(
+            "Type the applicant's name under Check first.",
+            "முதலில் சரிபார்ப்பில் விண்ணப்பதாரர் பெயரை எழுதவும்.",
+          )}
+        </p>
+      )}
       <p className="step-next">
         <button className="btn quiet" onClick={() => void newCase()}>
           {L(

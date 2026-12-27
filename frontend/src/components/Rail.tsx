@@ -8,7 +8,9 @@ import {
   LogOut,
   Plus,
   Settings,
+  SquarePen,
   Trash2,
+  Users,
   WandSparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -38,6 +40,8 @@ export function Rail({ path }: { path: string }) {
       : path.startsWith(to);
   const pages: [string, LucideIcon, string, string?][] = [
     ["/", Bot, L("Agent", "முகவர்")],
+    ["/customers", Users, L("Customers", "வாடிக்கையாளர்"), "later"],
+    ["/fill", SquarePen, L("Fill forms", "படிவம் நிரப்பு"), "later"],
     ["/cases", FolderOpen, L("Cases", "பணிகள்")],
     ["/services", LayoutList, L("Services", "சேவைகள்")],
     ["/tools", WandSparkles, L("Photo & PDF", "போட்டோ & PDF")],

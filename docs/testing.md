@@ -4,9 +4,9 @@ Last full run: 27 December 2026, Windows 11.
 
 | Check | Result |
 |---|---|
-| Backend tests | 91 passed |
-| Unit tests | 33 passed |
-| Browser tests, 1440×900 and 390×844 | 42 passed |
+| Backend tests | 106 passed |
+| Unit tests | 75 passed |
+| Browser tests, 1440×900 and 390×844 | 56 passed, 9 of them with the real extension in Edge |
 | Rule search, 44 fixed questions | 43 correct |
 | Type checks and lint | No errors |
 
@@ -19,6 +19,22 @@ npm.cmd --prefix frontend run test:e2e
 ```
 
 Run `npm.cmd --prefix frontend run build` before the browser tests.
+
+## Form filling
+
+The built extension runs in Microsoft Edge against the practice portals. In these tests its panel is opened in a tab, because a test cannot click the browser's side panel. The tests cover:
+
+- A long certificate form: names, a date over three lists, a table with two addresses, late district lists, a photo and a signature
+- Three pages in a row with unclear labels, then the next customer without AI
+- A missing detail, typed once and kept for the customer
+- A shop licence job, recorded once and run for someone else
+- A renamed button, and a portal that logs the operator out
+- Passwords, CAPTCHA and Submit refused when the page script is asked directly
+- What is sent to AI and what is stored on disk, searched for the customer's details
+
+They found five faults, now fixed: "Confirm" was read as "firm"; after a submit, opening the form again would have gone on with the last customer; an edit during filling stopped it halfway; a job typed into a login page just before it reloaded; and an open app page lost its connection when the extension was reloaded.
+
+AI answers in these tests are invented. **How well the real model matches boxes has not been measured**, because the Sarvam key on the test computer is refused.
 
 ## Sign-in
 
@@ -94,4 +110,5 @@ $env:E2E_URL="https://sevaidesk-ai.vercel.app"; npm.cmd --prefix frontend run te
 - Real microphones in a noisy shop, or real operators
 - Firefox and Safari
 - An independent security review of sign-in and the encrypted cases
-- Upload to any government portal
+- Filling or uploading on any real portal, and the question the browser asks before the extension may work on a new site
+- The extension in Chrome, and its microphone

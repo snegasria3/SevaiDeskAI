@@ -16,6 +16,7 @@ import type { AiMode, Answer, Evaluation, ServiceSummary } from "./types";
 import { useAccount, useIdle } from "./useAccount";
 import { useAgent } from "./useAgent";
 import { useCaseStore } from "./useCaseStore";
+import { useCustomers } from "./useCustomers";
 import { useFiles } from "./useFiles";
 import { useSavedCases } from "./useSavedCases";
 import { useVoice } from "./useVoice";
@@ -75,6 +76,8 @@ function useWorkspaceValue() {
   );
   const files = useFiles(store);
   const { rebuild, place } = files;
+  const clients = useCustomers(session, settings, ai, store);
+  const { handToPortal } = clients;
   const { voice, voiceError, say, hush } = useVoice(lang);
   const [askClear, setAskClear] = useState(false);
   const [caseStep, setCaseStep] = useState<CaseStep>("list");
@@ -190,6 +193,7 @@ function useWorkspaceValue() {
     setAnswer,
     openTool,
     askToClear,
+    handToPortal,
     say,
     hush,
   });
@@ -271,6 +275,7 @@ function useWorkspaceValue() {
     ...files,
     ...agent,
     ...saved,
+    ...clients,
     voice,
     voiceError,
     say,

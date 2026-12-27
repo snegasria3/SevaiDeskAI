@@ -444,6 +444,9 @@ test("pages share one left edge and never scroll sideways @phone", async ({
   page,
 }) => {
   for (const path of [
+    "/customers",
+    "/fill",
+    "/tools/qr",
     "/",
     "/services",
     "/tools",
@@ -873,20 +876,25 @@ test("account keeps cases and the key encrypted, and opens them again", async ({
     timeout: 15_000,
   });
 
-  const raw = await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((done) => {
-      const o = indexedDB.open("sevaidesk");
-      o.onsuccess = () => done(o.result);
+  const stored = () =>
+    page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((done) => {
+        const o = indexedDB.open("sevaidesk");
+        o.onsuccess = () => done(o.result);
+      });
+      const all = await new Promise<Uint8Array[]>((done) => {
+        const q = db.transaction("sealed").objectStore("sealed").getAll();
+        q.onsuccess = () => done(q.result as Uint8Array[]);
+      });
+      db.close();
+      const text = all.map((b) => new TextDecoder("latin1").decode(b)).join("");
+      return text + JSON.stringify(localStorage);
     });
-    const all = await new Promise<Uint8Array[]>((done) => {
-      const q = db.transaction("sealed").objectStore("sealed").getAll();
-      q.onsuccess = () => done(q.result as Uint8Array[]);
-    });
-    db.close();
-    const text = all.map((b) => new TextDecoder("latin1").decode(b)).join("");
-    return text + JSON.stringify(localStorage);
-  });
-  expect(raw.length).toBeGreaterThan(50_000);
+  // "Saved" can still be about the save before the last one.
+  await expect
+    .poll(async () => (await stored()).length, { timeout: 15_000 })
+    .toBeGreaterThan(50_000);
+  const raw = await stored();
   expect(raw).not.toMatch(/sk_practice|Meena|sample-|%PDF|practice words/);
 
   await page.getByRole("button", { name: /^Lock, Practice/ }).click();
@@ -1151,4 +1159,95 @@ test("an answer about the rules shows its official source", async ({
   await page.locator(".composer textarea").fill("Is Aadhaar enough for PAN?");
   await page.locator(".composer textarea").press("Enter");
   await expect(page.locator(".sources a")).toHaveAttribute("href", url);
+});
+
+test("customers are added, found, imported and backed up @phone", async ({
+  page,
+}) => {
+  await english(page, "/customers");
+  await page.getByRole("button", { name: "Add the first one" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Meena Ravi");
+  await page.getByLabel("Mobile number").fill("9000000001");
+  await page.getByText("Address and more").click();
+  await page.getByLabel("Aadhaar number").fill("0000 1111 2222");
+  await page.getByLabel("Name of another detail").fill("Shop ID");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Shop ID", { exact: true }).fill("S-9");
+  await page.getByRole("button", { name: "Save customer" }).click();
+  const rows = page.locator(".client-list li");
+  await expect(rows).toHaveCount(1);
+
+  // The number is hidden until asked for.
+  await rows.locator(".case-open").click();
+  await expect(page.getByRole("dialog")).not.toContainText("0000 1111");
+  await expect(page.getByText("•••• 2222")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  // The same person in a sheet is updated, not added twice.
+  await page.getByRole("button", { name: "Import a sheet" }).click();
+  await page.locator("#sheet-file").setInputFiles({
+    name: "list.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Name,Mobile,District\nMeena Ravi,9000000001,Salem\nKavin Raja,9000000002,Erode",
+    ),
+  });
+  await page.getByRole("button", { name: "Add them" }).click();
+  await expect(rows).toHaveCount(2);
+  await page.getByRole("searchbox").fill("0002");
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("searchbox").fill("");
+  const csv = String(await saved(page, "Back up"));
+  expect(csv).toContain('"Salem"');
+  expect(csv).toContain('"S-9"');
+
+  await rows
+    .filter({ hasText: "Kavin" })
+    .getByRole("button", { name: "Delete Kavin Raja" })
+    .click();
+  await page.getByRole("button", { name: "Delete for good" }).click();
+  await expect(rows).toHaveCount(1);
+  // They stay after a reload, sealed.
+  await page.reload();
+  await expect(rows).toHaveCount(1);
+});
+
+test("checked papers become a customer for the portal", async ({ page }) => {
+  await open(page, "REV-103");
+  await samples(page);
+  await expect(page.locator(".pages li")).toHaveCount(5, { timeout: 30_000 });
+  await step(page, 4);
+  const fill = page.getByRole("button", { name: "Fill the portal form" });
+  // Not while two papers still disagree.
+  await expect(fill).toBeDisabled();
+  await step(page, 3);
+  await page.locator('input[value="21/04/1998"]').fill("12/04/1998");
+  await step(page, 4);
+  await fill.click();
+  await expect(page).toHaveURL(/\/fill$/);
+  const zip = await page.request.get("/sevaidesk-extension.zip");
+  expect(Object.keys(unzipSync(new Uint8Array(await zip.body())))).toContain(
+    "manifest.json",
+  );
+  await page.goto("/customers");
+  await page.locator(".client-list .case-open").first().click();
+  await expect(page.getByLabel("Date of birth")).toHaveValue("1998-04-12");
+  await expect(page.locator(".file-chips li")).not.toHaveCount(0);
+});
+
+test("QR code, age and common photo sizes @phone", async ({ page }) => {
+  await english(page, "/tools/qr");
+  await page.getByRole("combobox", { name: /^For/ }).selectOption("upi");
+  await page.getByLabel("UPI ID").fill("practice@bank");
+  await page.getByLabel("Amount (₹), if fixed").fill("60");
+  await page.getByRole("button", { name: "Make the QR code" }).click();
+  const png = await saved(page, "Download");
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  await page.goto("/tools/age");
+  await page.getByLabel("Date of birth").fill("1998-04-12");
+  await page.getByLabel("Age on", { exact: true }).fill("2026-12-27");
+  await expect(page.getByText("28 years, 8 months, 15 days")).toBeVisible();
+  await page.goto("/tools/photo");
+  await page.getByRole("button", { name: "Signature", exact: true }).click();
+  await expect(page.getByLabel("At most")).toHaveValue("20");
 });

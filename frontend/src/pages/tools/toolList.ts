@@ -1,10 +1,12 @@
 import {
+  CalendarDays,
   Combine,
   Crop,
   FileImage,
   FileMinus2,
   Grid3x3,
   IdCard,
+  QrCode,
   ScanLine,
   Scissors,
   WandSparkles,
@@ -66,5 +68,12 @@ export const TOOL_LIST: {
     icon: FileImage,
     en: "PDF pages to JPG",
     ta: "PDF-ஐ JPG ஆக்கு",
+  },
+  { id: "qr", icon: QrCode, en: "QR code", ta: "QR குறியீடு" },
+  {
+    id: "age",
+    icon: CalendarDays,
+    en: "Age on a date",
+    ta: "வயது கணக்கீடு",
   },
 ];

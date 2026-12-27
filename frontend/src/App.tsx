@@ -8,6 +8,8 @@ import { About } from "./pages/About";
 import { Activity } from "./pages/Activity";
 import { Agent } from "./pages/Agent";
 import { Cases } from "./pages/Cases";
+import { Customers } from "./pages/Customers";
+import { Fill } from "./pages/Fill";
 import { Form } from "./pages/Form";
 import { Services } from "./pages/Services";
 import { SettingsPage } from "./pages/Settings";
@@ -16,6 +18,8 @@ import { Tools } from "./pages/tools";
 
 const PAGES: Partial<Record<string, () => ReactNode>> = {
   prepare: Form,
+  customers: Customers,
+  fill: Fill,
   services: Services,
   tools: Tools,
   about: About,

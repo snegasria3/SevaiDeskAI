@@ -9,6 +9,7 @@
 .tools/
 node_modules/
 dist/
+dist-extension/
 *.tsbuildinfo
 build/
 __pycache__/
@@ -59,6 +60,7 @@ exports/
 *.pdf
 *.png
 !/docs/*.png
+!/frontend/extension/icon.png
 *.jpg
 *.jpeg
 *.webp

@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "SevaiDesk Form Filler",
+  "version": "1.0.0",
+  "description": "For e-Sevai and CSC operators. Fills application forms from a customer's checked details. You press Submit.",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel", "scripting", "storage", "tabs"],
+  "host_permissions": [
+    "https://sevaidesk-ai.vercel.app/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "SevaiDesk"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      }
+    },
+    "fill": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "Fill this form"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://sevaidesk-ai.vercel.app/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "exclude_matches": ["*://*/practice/*"],
+      "js": ["bridge.js"]
+    }
+  ],
+  "icons": {
+    "128": "icon.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwYznpEtbNq3U9W5p4Gz1y8EjSczpk0bGjoeABkU0YyBD+yLeuOuRmZ+rP+EuHx0YBD0MGXMpblNZY+XjK5m+OOLBLFyM63A73aCvYEu+V4ai3gZYdcD4s9oC65T5D6OPEQ42LjQSSOZDdPVqRdRnzjWJyBZWSzFwO7rfQcFycM6r81VovgmqrgDq2Ml0Bmogjrau4seNmZbvwmtB6fQRZ7pYtM2P8pE3BK+5/gaaqqho1uH6fWmJGg5s2ipnbYTjwLX9A88EpmMng8TtsA+iDd/xvu9PthU+vWWKvcs7vDvUsnJ4dfT1FtcgNnW6N4HuHEnMxpMY03EfZCAWg8Kz9wIDAQAB"
+}

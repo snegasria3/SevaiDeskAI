@@ -95,6 +95,10 @@ export const TOOL: Record<string, Text> = {
   review_mismatches: t("Compared names and dates", "பெயர், தேதிகளை ஒப்பிட்டது"),
   prepare_file: t("Prepared a file", "கோப்பைத் தயாரித்தது"),
   build_package: t("Put the package together", "தொகுப்பை உருவாக்கியது"),
+  hand_to_portal: t(
+    "Made the customer ready for form filling",
+    "படிவம் நிரப்ப வாடிக்கையாளரைத் தயார் செய்தது",
+  ),
   customer_note: t(
     "Wrote a note for the customer",
     "வாடிக்கையாளருக்குக் குறிப்பு எழுதியது",

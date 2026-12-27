@@ -1,0 +1,879 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  api,
+  setKeys,
+  setServer,
+  type DeskAction,
+  type DeskSeen,
+} from "../src/lib/api";
+import { errorCode } from "../src/lib/case";
+import { compareNames } from "../src/lib/compare";
+import { matchesText } from "../src/lib/customers";
+import { detailName, plain } from "../src/lib/details";
+import { ERROR } from "../src/lib/words";
+import { addStep, runJob } from "./jobs";
+import {
+  look,
+  rememberForm,
+  fillRows,
+  needs,
+  workForm,
+  type Result,
+} from "./work";
+import { rowValue, type Row } from "./matching";
+import * as portal from "./portal";
+import type { Mark, Recorded } from "./shapes";
+import {
+  changePerson,
+  load,
+  PREFS,
+  recall,
+  remember,
+  save,
+  type Done,
+  type Form,
+  type Job,
+  type Link,
+  type Person,
+  type Prefs,
+  type Step,
+} from "./store";
+
+type Text = { en: string; ta: string };
+export type Busy =
+  null | "looking" | "matching" | "filling" | "checking" | "moving" | "waiting";
+export interface Run {
+  job: Job;
+  index: number;
+  note: "" | "yours" | "pick" | "check" | "paused" | "ask";
+  who: string;
+  left: number;
+  rows: Row[];
+}
+
+/** A test may name the tab to work on, because its panel is a tab of its own. */
+const FIXED = Number(new URLSearchParams(location.search).get("tab")) || null;
+async function currentTab(): Promise<chrome.tabs.Tab | null> {
+  if (FIXED) return chrome.tabs.get(FIXED).catch(() => null);
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab ?? null;
+}
+
+export function useDesk() {
+  const [link, setLink] = useState<Link | null>(null);
+  const [people, setPeople] = useState<Record<string, Person>>({});
+  const [chosen, setChosen] = useState("");
+  const [forms, setForms] = useState<Form[]>([]);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [prefs, setPrefs] = useState<Prefs>(PREFS);
+  const [done, setDone] = useState<Done[]>([]);
+  const [ready, setReady] = useState(false);
+
+  const [page, setPage] = useState<portal.Page | null>(null);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [busy, setBusy] = useState<Busy>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  /** The site the operator has to allow first. */
+  const [leave, setLeave] = useState<string | null>(null);
+  const [words, setWords] = useState<{ text: Text; tone: "" | "bad" } | null>(
+    null,
+  );
+  const [heard, setHeard] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [run, setRun] = useState<Run | null>(null);
+  const [recording, setRecording] = useState<{ steps: Step[] } | null>(null);
+
+  const lang = link?.lang ?? "ta";
+  const L = useCallback(
+    (en: string, ta: string) => (lang === "ta" ? ta : en),
+    [lang],
+  );
+  const person = people[chosen] ?? null;
+  const ai = link?.ai === "live";
+  const now = useRef({ person, prefs, ai, jobs, rows, people, page });
+  now.current = { person, prefs, ai, jobs, rows, people, page };
+  const stopper = useRef<AbortController | null>(null);
+  const lastUse = useRef(Date.now());
+
+  // What the background page and other windows change shows up here at once.
+  useEffect(() => {
+    const read = async () => {
+      setLink((await recall("link")) ?? null);
+      setPeople((await recall("people")) ?? {});
+      setChosen((await recall("chosen")) ?? "");
+      setDone((await recall("done")) ?? []);
+      setForms((await load("forms")) ?? []);
+      setJobs((await load("jobs")) ?? []);
+      setPrefs({ ...PREFS, ...(await load("prefs")) });
+      setReady(true);
+    };
+    void read();
+    const changed = () => void read();
+    chrome.storage.onChanged.addListener(changed);
+    return () => chrome.storage.onChanged.removeListener(changed);
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    setServer(link?.origin ?? "");
+    setKeys(link?.apiKey ?? "", link?.accessCode ?? "");
+  }, [lang, link]);
+
+  const choose = useCallback(async (id: string) => {
+    lastUse.current = Date.now();
+    setChosen(id);
+    await remember({ chosen: id });
+  }, []);
+  const change = useCallback(async (part: Partial<Prefs>) => {
+    const next = { ...now.current.prefs, ...part };
+    setPrefs(next);
+    await save({ prefs: next });
+  }, []);
+  const saveJobs = useCallback(async (list: Job[]) => {
+    setJobs(list);
+    await save({ jobs: list });
+  }, []);
+  const note = useCallback(async (what: string, who: string, ok: boolean) => {
+    const all = [
+      { at: Date.now(), what, who, ok },
+      ...((await recall("done")) ?? []),
+    ];
+    await remember({ done: all.slice(0, 100) });
+  }, []);
+
+  // The chosen customer is put away when nobody works, so the next person does not see them.
+  useEffect(() => {
+    const used = () => (lastUse.current = Date.now());
+    addEventListener("pointerdown", used);
+    addEventListener("keydown", used);
+    const timer = setInterval(() => {
+      const { forget } = now.current.prefs;
+      if (
+        forget &&
+        !stopper.current &&
+        Date.now() - lastUse.current > forget * 60_000
+      )
+        void choose("");
+    }, 15_000);
+    return () => {
+      clearInterval(timer);
+      removeEventListener("pointerdown", used);
+      removeEventListener("keydown", used);
+    };
+  }, [choose]);
+
+  /** The tab to work on, if the operator has allowed its site. */
+  const openTab = useCallback(async () => {
+    const tab = await currentTab();
+    const site = tab?.url ? await portal.needsLeave(tab.url) : "none";
+    setLeave(site === "none" ? null : site);
+    return tab?.id && !site ? tab.id : null;
+  }, []);
+
+  /** Shows what the open page asks for, without touching it. */
+  const peek = useCallback(async () => {
+    if (stopper.current) return;
+    const tab = await openTab();
+    if (stopper.current) return;
+    setResult(null);
+    if (!tab) {
+      setPage(null);
+      setRows([]);
+      return;
+    }
+    const seen = await look(
+      tab,
+      now.current.person,
+      false,
+      new AbortController().signal,
+    ).catch(() => null);
+    if (stopper.current) return;
+    setPage(seen?.page ?? null);
+    setRows(seen?.rows ?? []);
+  }, [openTab]);
+  useEffect(() => void peek(), [peek, chosen]);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const soon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void peek(), 350);
+    };
+    const updated = (
+      id: number,
+      info: { status?: string },
+      tab: chrome.tabs.Tab,
+    ) => {
+      if (info.status === "complete" && (FIXED ? id === FIXED : tab.active))
+        soon();
+    };
+    chrome.tabs.onActivated.addListener(soon);
+    chrome.tabs.onUpdated.addListener(updated);
+    chrome.permissions.onAdded.addListener(soon);
+    return () => {
+      clearTimeout(timer);
+      chrome.tabs.onActivated.removeListener(soon);
+      chrome.tabs.onUpdated.removeListener(updated);
+      chrome.permissions.onAdded.removeListener(soon);
+    };
+  }, [peek]);
+
+  const say = useCallback((en: string, ta: string, tone: "" | "bad" = "") => {
+    setWords({ text: { en, ta }, tone });
+  }, []);
+
+  const begin = useCallback(() => {
+    stopper.current?.abort();
+    const mine = new AbortController();
+    stopper.current = mine;
+    lastUse.current = Date.now();
+    return mine;
+  }, []);
+  const finish = useCallback((mine: AbortController) => {
+    if (stopper.current !== mine) return;
+    stopper.current = null;
+    setBusy(null);
+  }, []);
+
+  /** Pages already worked on for this customer. Seeing one again means a new application. */
+  const visited = useRef(new Set<string>());
+  /** Waits while the operator does their part, then goes on with the next page. */
+  const goOn = useRef<(r: Result, tab: number) => void>(() => undefined);
+  const fillAll = useCallback(
+    async (
+      who: Person | null = now.current.person,
+      goingOn = false,
+    ): Promise<Result | null> => {
+      if (!who) return null;
+      if (!goingOn) visited.current.clear();
+      // Locked first, so nothing the operator does in between can cut in.
+      const mine = begin();
+      setWords(null);
+      setResult(null);
+      setBusy("looking");
+      const tab = await openTab();
+      if (!tab || stopper.current !== mine) {
+        finish(mine);
+        return null;
+      }
+      try {
+        const out = await workForm(
+          tab,
+          who,
+          now.current.prefs,
+          now.current.ai,
+          mine.signal,
+          (p) => {
+            if (stopper.current !== mine) return;
+            visited.current.add(portal.shape(p.page));
+            setPage(p.page);
+            setRows(p.rows);
+            setBusy(p.stage);
+          },
+        );
+        if (stopper.current !== mine) return null;
+        setPage(out.page);
+        setRows(out.rows);
+        setResult(out);
+        if (out.stop === "done")
+          void note(out.page.title, who.fields.name ?? "", true);
+        finish(mine);
+        if (["yours", "submit"].includes(out.stop)) goOn.current(out, tab);
+        return out;
+      } catch {
+        if (stopper.current === mine)
+          say(
+            "The page closed or changed while I was working. Try again.",
+            "வேலை செய்யும்போது பக்கம் மாறிவிட்டது. மீண்டும் முயலவும்.",
+            "bad",
+          );
+        finish(mine);
+        return null;
+      }
+    },
+    [begin, finish, note, openTab, say],
+  );
+  goOn.current = (out, tab) => {
+    const who = now.current.person;
+    const mine = begin();
+    setBusy("waiting");
+    void portal
+      .moved(tab, portal.shape(out.page), 20 * 60_000, mine.signal)
+      .then((after) => {
+        if (stopper.current !== mine) return;
+        finish(mine);
+        if (!after || !who) return;
+        // The operator opened the form again, which is usually for the next customer.
+        if (visited.current.has(portal.shape(after))) return void peek();
+        if (after.boxes.some((b) => !b.yours)) return void fillAll(who, true);
+        setPage(after);
+        setRows([]);
+        setResult({ ...out, page: after, rows: [], stop: "done" });
+        void note(out.page.title, who.fields.name ?? "", true);
+      });
+  };
+
+  /** Fills some rows again after the operator corrected them. */
+  const fillSome = useCallback(
+    async (next: Row[], ids: string[], who = now.current.person) => {
+      const { page: here } = now.current;
+      if (!here) return;
+      stopper.current?.abort();
+      stopper.current = null;
+      const filled = await fillRows(
+        here.tab,
+        next,
+        who,
+        now.current.prefs,
+        (r) => ids.includes(r.box.id),
+      ).catch(() => next);
+      setRows(filled);
+      setBusy(null);
+      setResult((r) => r && { ...r, rows: filled });
+      await rememberForm(here, filled);
+    },
+    [],
+  );
+  const setRow = useCallback(
+    async (id: string, part: Partial<Row>) => {
+      const next = now.current.rows.map((r): Row => {
+        if (r.box.id !== id) return r;
+        const row: Row = { ...r, how: "you", state: "waiting", ...part };
+        // Known at once, so what is typed next is kept for the customer.
+        if (!rowValue(row, now.current.person))
+          row.state = row.key ? "missing" : "unknown";
+        return row;
+      });
+      now.current.rows = next;
+      setRows(next);
+      await fillSome(next, [id]);
+    },
+    [fillSome],
+  );
+  /** A detail the record lacked. It is kept for the customer and written into every box for it. */
+  const addDetail = useCallback(
+    async (key: string, value: string) => {
+      const who = now.current.person;
+      if (!who || !value.trim()) return;
+      const next = { ...who, fields: { ...who.fields, [key]: value.trim() } };
+      setPeople((all) => ({ ...all, [who.id]: next }));
+      now.current.person = next;
+      await changePerson(next);
+      await fillSome(
+        now.current.rows,
+        now.current.rows.filter((r) => r.key === key).map((r) => r.box.id),
+        next,
+      );
+    },
+    [fillSome],
+  );
+  /** Writes one detail into the box the operator clicked last. */
+  const putHere = useCallback(
+    async (key: string) => {
+      const tab = await openTab();
+      const id = tab && (await portal.focused(tab).catch(() => null));
+      const who = now.current.person;
+      if (!tab || !id || !who)
+        return say(
+          "Click a box in the form first.",
+          "முதலில் படிவத்தில் ஒரு கட்டத்தைச் சொடுக்கவும்.",
+        );
+      const row = now.current.rows.find((r) => r.box.id === id);
+      if (row)
+        return setRow(id, { key, part: null, fixed: null, once: undefined });
+      await portal.fill(
+        tab,
+        [
+          {
+            id,
+            value: rowValue({ key, fixed: null } as Row, who),
+            part: null,
+            file: null,
+          },
+        ],
+        { typing: now.current.prefs.typing, wait: 3_000 },
+      );
+    },
+    [openTab, say, setRow],
+  );
+
+  // Recording a job.
+  const steps = useRef<Step[]>([]);
+  const taped = useRef<number[]>([]);
+  const record = useCallback(async () => {
+    const tab = await openTab();
+    if (!tab || !now.current.person) return;
+    stopper.current?.abort();
+    stopper.current = null;
+    setBusy(null);
+    steps.current = [];
+    taped.current = [tab];
+    await portal.turn(tab, "record", true);
+    setRecording({ steps: [] });
+  }, [openTab]);
+  const stopRecording = useCallback(async () => {
+    for (const t of taped.current) await portal.turn(t, "record", false);
+    const made = steps.current;
+    setRecording(null);
+    return made;
+  }, []);
+  const picked = useRef<((m: Mark | null) => void) | null>(null);
+  const touched = useRef<() => void>(() => undefined);
+  const isRecording = Boolean(recording);
+  useEffect(() => {
+    const listen = (
+      m: { to?: string; type?: string; step?: Recorded; mark?: Mark },
+      sender: chrome.runtime.MessageSender,
+    ) => {
+      if (m?.to !== "panel") return;
+      if (m.type === "fill" && !stopper.current) void fillAll();
+      if (m.type === "touched") touched.current();
+      if (m.type === "picked" && m.mark) picked.current?.(m.mark);
+      const tab = sender.tab?.id;
+      if (m.type === "recorded" && m.step && tab && now.current.person) {
+        if (!taped.current.includes(tab)) return;
+        steps.current = addStep(
+          steps.current,
+          m.step,
+          taped.current.indexOf(tab),
+          now.current.person,
+        );
+        setRecording({ steps: steps.current });
+      }
+    };
+    chrome.runtime.onMessage.addListener(listen);
+    return () => chrome.runtime.onMessage.removeListener(listen);
+  }, [fillAll]);
+  useEffect(() => {
+    if (!isRecording) return;
+    // Every new page of the portal has to be listened to again, also in a second tab.
+    const updated = async (
+      id: number,
+      info: { status?: string },
+      tab: chrome.tabs.Tab,
+    ) => {
+      if (!info.status || !tab.url || (await portal.needsLeave(tab.url)))
+        return;
+      if (!taped.current.includes(id)) {
+        if (!tab.active) return;
+        taped.current = [...taped.current, id];
+      }
+      await portal.turn(id, "record", true);
+    };
+    chrome.tabs.onUpdated.addListener(updated);
+    return () => chrome.tabs.onUpdated.removeListener(updated);
+  }, [isRecording]);
+
+  // Running a job, for one customer or for several in a row.
+  const paused = useRef(false);
+  const answer = useRef<((yes: boolean) => void) | null>(null);
+  const start = useCallback(
+    async (job: Job, ids: string[], stepwise: boolean): Promise<string> => {
+      const mine = begin();
+      setWords(null);
+      setResult(null);
+      setBusy("filling");
+      const opened = new Set<number>();
+      const tabs = new Map<number, number>();
+      let current = job;
+      let out = "done";
+      paused.current = false;
+      const place = (part: Partial<Run>) =>
+        setRun((r) => (r ? { ...r, ...part } : r));
+      for (let n = 0; n < ids.length && !mine.signal.aborted; n++) {
+        const who = now.current.people[ids[n]];
+        if (!who) continue;
+        await choose(who.id);
+        setRun({
+          job: current,
+          index: 0,
+          note: "",
+          who: who.fields.name ?? "",
+          left: ids.length - n - 1,
+          rows: [],
+        });
+        let step = 0;
+        touched.current = () => {
+          // A click on the portal means the operator wants to do something there.
+          if (!answer.current && !picked.current) {
+            paused.current = true;
+            place({ note: "paused" });
+          }
+        };
+        const ask = (kind: Run["note"]) => {
+          place({ note: kind });
+          return new Promise<boolean>((resolve) => {
+            const end = (yes: boolean) => {
+              answer.current = null;
+              place({ note: "" });
+              resolve(yes);
+            };
+            answer.current = end;
+            mine.signal.addEventListener("abort", () => end(false), {
+              once: true,
+            });
+          });
+        };
+        out = await runJob(
+          current,
+          who,
+          now.current.prefs,
+          {
+            signal: mine.signal,
+            at(index, kind, list) {
+              step = index;
+              place({ index, note: kind, rows: list ?? [] });
+              setBusy(kind === "yours" ? "waiting" : "filling");
+            },
+            async gate() {
+              if (paused.current) {
+                await ask("paused");
+                paused.current = false;
+              } else if (stepwise) await ask("ask");
+            },
+            async ask(_, __, tab) {
+              await portal.turn(tab, "pick", true);
+              const mark = await new Promise<Mark | null>((resolve) => {
+                picked.current = resolve;
+                mine.signal.addEventListener("abort", () => resolve(null), {
+                  once: true,
+                });
+              });
+              picked.current = null;
+              await portal.turn(tab, "pick", false);
+              return mark;
+            },
+            check: () => ask("check"),
+            learned(next) {
+              current = next;
+              void saveJobs(
+                now.current.jobs.map((j) => (j.id === next.id ? next : j)),
+              );
+            },
+          },
+          0,
+          tabs,
+        ).catch(() => (mine.signal.aborted ? "stopped" : "lost"));
+        tabs.forEach((t) => opened.add(t));
+        await note(job.name, who.fields.name ?? "", out === "done");
+        if (out !== "done") {
+          place({ index: step });
+          break;
+        }
+      }
+      for (const t of opened) await portal.turn(t, "watch", false);
+      touched.current = () => undefined;
+      if (stopper.current === mine) {
+        setRun(null);
+        if (out === "done")
+          say(
+            "The job is finished. Check the result on the portal.",
+            "பணி முடிந்தது. போர்டலில் முடிவைச் சரிபார்க்கவும்.",
+          );
+        if (out === "lost")
+          say(
+            "I could not find the next step on the portal.",
+            "போர்டலில் அடுத்த படி கிடைக்கவில்லை.",
+            "bad",
+          );
+        finish(mine);
+      }
+      return out;
+    },
+    [begin, choose, finish, note, saveJobs, say],
+  );
+  const pauseRun = useCallback(() => {
+    paused.current = true;
+    setRun((r) => r && { ...r, note: "paused" });
+  }, []);
+  const reply = useCallback((yes: boolean) => {
+    if (answer.current) return answer.current(yes);
+    // Resumed before the job reached the pause.
+    paused.current = false;
+    setRun((r) => r && { ...r, note: "" });
+  }, []);
+  const stop = useCallback(() => {
+    stopper.current?.abort();
+    stopper.current = null;
+    setBusy(null);
+    setRun(null);
+  }, []);
+
+  /** Saved customers whose name sounds like the words. */
+  const named = useCallback((english: string, tamil = ""): Person[] => {
+    const all = Object.values(now.current.people);
+    const names = [english, tamil].filter((n) => n.trim());
+    const good = all.filter((p) =>
+      names.some((n) =>
+        [p.fields.name, p.fields.name_ta].some((own) => {
+          if (!own) return false;
+          const why = compareNames(own, n);
+          return !why || why === "initials" || why === "spelling";
+        }),
+      ),
+    );
+    return good.length
+      ? good
+      : all.filter((p) =>
+          names.some((n) => plain(n).length > 2 && matchesText(p as never, n)),
+        );
+  }, []);
+
+  const perform = useCallback(
+    async (a: DeskAction): Promise<DeskSeen | null> => {
+      switch (a.type) {
+        case "choose_customer": {
+          const found = named(a.name_english, a.name_tamil);
+          if (found.length === 1) {
+            await choose(found[0].id);
+            now.current.person = found[0];
+          }
+          return {
+            did: a.type,
+            ok: found.length === 1,
+            result: found.length
+              ? found.length > 1
+                ? "several_match"
+                : "chosen"
+              : "not_found",
+          };
+        }
+        case "fill_form": {
+          const out = await fillAll(now.current.person);
+          return {
+            did: a.type,
+            ok: Boolean(out),
+            result:
+              out?.stop ?? (now.current.person ? "no_page" : "no_customer"),
+            filled: out?.filled ?? 0,
+            pages: out?.pages ?? 0,
+            problems: out
+              ? needs(out.rows)
+                  .map((r) => r.box.mark.label.slice(0, 80))
+                  .slice(0, 10)
+              : [],
+          };
+        }
+        case "check_form": {
+          const { page: here, rows: list, person: who } = now.current;
+          if (!here || !who)
+            return { did: a.type, ok: false, result: "no_page" };
+          const items = list
+            .filter((r) => rowValue(r, who) && r.state !== "yours")
+            .map((r) => ({
+              id: r.box.id,
+              value: rowValue(r, who),
+              part: r.part,
+              file: null,
+            }));
+          const states = new Map(
+            (await portal.check(here.tab, items)).map((r) => [r.id, r.state]),
+          );
+          const next = list.map((r) => ({
+            ...r,
+            state: states.get(r.box.id) ?? r.state,
+          }));
+          setRows(next);
+          const bad = next.filter((r) => r.state === "changed");
+          return {
+            did: a.type,
+            ok: true,
+            result: bad.length ? "differences" : "all_same",
+            problems: bad
+              .map((r) => r.box.mark.label.slice(0, 80))
+              .slice(0, 10),
+          };
+        }
+        case "run_job": {
+          const job = now.current.jobs.find((j) => j.name === a.name);
+          const who = now.current.person;
+          if (!job || !who)
+            return {
+              did: a.type,
+              ok: false,
+              result: who ? "no_job" : "no_customer",
+            };
+          return {
+            did: a.type,
+            ok: true,
+            result: await start(job, [who.id], false),
+          };
+        }
+        case "set_detail":
+          await addDetail(a.key, a.value);
+          return { did: a.type, ok: true };
+        case "open_official_site":
+          await chrome.tabs.create({ url: a.url });
+          return null;
+      }
+    },
+    [addDetail, choose, fillAll, named, start],
+  );
+
+  /** One request in the operator's own words, worked on until a person is needed. */
+  const ask = useCallback(
+    async (text: string, aloud: boolean) => {
+      setHeard(text);
+      setWords(null);
+      setAsking(true);
+      const missed = () =>
+        say(
+          "I did not find that customer. Search for the name above.",
+          "அந்த வாடிக்கையாளர் கிடைக்கவில்லை. மேலே பெயரைத் தேடவும்.",
+        );
+      try {
+        if (!now.current.ai) {
+          // Without AI a name in the sentence is enough to start.
+          const said = ` ${plain(text)} `;
+          const job = now.current.jobs.find((j) =>
+            said.includes(plain(j.name)),
+          );
+          const found = Object.values(now.current.people).filter((p) =>
+            [p.fields.name, p.fields.name_ta].some(
+              (n) =>
+                n &&
+                plain(n)
+                  .split(" ")
+                  .some((w) => w.length > 2 && said.includes(` ${w}`)),
+            ),
+          );
+          if (found.length !== 1 && !now.current.person) return missed();
+          const who = found.length === 1 ? found[0] : now.current.person!;
+          await choose(who.id);
+          now.current.person = who;
+          await (job ? start(job, [who.id], false) : fillAll(who));
+          return;
+        }
+        const seen: DeskSeen[] = [];
+        for (let round = 0; round < 3; round++) {
+          const {
+            page: here,
+            rows: list,
+            person: who,
+            jobs: known,
+          } = now.current;
+          const lacks = new Map(
+            list
+              .filter(
+                (r) =>
+                  r.state === "missing" && r.key && !r.key.startsWith("file:"),
+              )
+              .map((r) => [r.key!, detailName(r.key!, "en").slice(0, 120)]),
+          );
+          const out = await api.desk({
+            text,
+            lang,
+            form_open: Boolean(here?.boxes.length),
+            form_title: here?.title.slice(0, 120) ?? "",
+            customer_chosen: Boolean(who),
+            jobs: known.map((j) => j.name.slice(0, 80)).slice(0, 30),
+            missing_details: [...lacks]
+              .slice(0, 30)
+              .map(([key, name]) => ({ key, name })),
+            seen: seen.slice(-10),
+          });
+          if (out.reply) say(out.reply, out.reply);
+          let failed = false;
+          let moved = false;
+          for (const a of out.actions) {
+            const did = await perform(a);
+            if (!did) continue;
+            moved = true;
+            seen.push(did);
+            if (!did.ok && a.type === "choose_customer") {
+              failed = true;
+              if (did.result === "not_found") missed();
+              else
+                say(
+                  "Several customers have that name. Choose one above.",
+                  "அந்தப் பெயரில் பலர் உள்ளனர். மேலே ஒருவரைத் தேர்வு செய்யவும்.",
+                );
+              break;
+            }
+          }
+          if (failed || !moved) {
+            if (out.reply && aloud && !failed)
+              void api
+                .say(out.reply, lang)
+                .then((b) => new Audio(URL.createObjectURL(b)).play())
+                .catch(() => undefined);
+            break;
+          }
+        }
+      } catch (e) {
+        const code = errorCode(e);
+        say(ERROR[code].en, ERROR[code].ta, "bad");
+      } finally {
+        setAsking(false);
+      }
+    },
+    [choose, fillAll, lang, perform, say, start],
+  );
+
+  /** Someone else is at the counter: nothing may go on for the last customer. */
+  const pick = useCallback(
+    async (id: string) => {
+      stop();
+      setResult(null);
+      setWords(null);
+      setHeard("");
+      await choose(id);
+    },
+    [choose, stop],
+  );
+
+  const sorted = useMemo(
+    () => Object.values(people).sort((a, b) => b.at - a.at),
+    [people],
+  );
+  return {
+    ready,
+    link,
+    lang,
+    L,
+    ai,
+    people: sorted,
+    person,
+    pick,
+    prefs,
+    change,
+    forms,
+    jobs,
+    saveJobs,
+    done,
+    page,
+    rows,
+    busy,
+    result,
+    leave,
+    words,
+    setWords,
+    heard,
+    asking,
+    ask,
+    fillAll,
+    setRow,
+    addDetail,
+    putHere,
+    stop,
+    peek,
+    recording,
+    record,
+    stopRecording,
+    run,
+    start,
+    pauseRun,
+    reply,
+    removeForm: (id: string) =>
+      save({ forms: forms.filter((f) => f.id !== id) }),
+    allow: async () => {
+      if (leave) await chrome.permissions.request({ origins: [leave] });
+      await peek();
+    },
+    openApp: () =>
+      chrome.tabs.create({
+        url: (link?.origin ?? "https://sevaidesk-ai.vercel.app") + "/customers",
+      }),
+    showBox: (id: string) =>
+      page && portal.show(page.tab, id).catch(() => undefined),
+  };
+}
+export type Desk = ReturnType<typeof useDesk>;

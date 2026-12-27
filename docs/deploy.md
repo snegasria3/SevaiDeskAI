@@ -93,6 +93,12 @@ On the income certificate page, the official panel should say "Live". The server
 
 For errors, run `npx.cmd vercel@latest logs`. To publish without GitHub, run `npx.cmd vercel@latest deploy --prod --yes`.
 
+## The extension
+
+The site's build also makes `sevaidesk-extension.zip`, which the **Fill forms** page offers. After a change, operators download it again and press **Reload** on the extensions page.
+
+If your copy has another address, add it in three places before you build: `APP_ORIGINS` in `frontend/extension/store.ts`, `host_permissions` and `content_scripts` in `frontend/extension/manifest.json`, and the address list in `frontend/extension/background.ts`. Keep the `key` in the manifest: the server accepts only the extension id that follows from it.
+
 ## Deploy your own copy
 
 ```powershell

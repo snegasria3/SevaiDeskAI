@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Income certificate application (practice)</title>
+    <link rel="stylesheet" href="practice.css" />
+  </head>
+  <body style="--tone: #5b4a8a">
+    <header>
+      <b>Maathiri Certificate Desk</b><span>மாதிரி சான்றிதழ் மேசை</span>
+    </header>
+    <main>
+      <h1>Income certificate application</h1>
+      <h2>Applicant</h2>
+      <div class="grid">
+        <label
+          >Applicant's name / விண்ணப்பதாரர் பெயர் <i>*</i
+          ><input name="applicant_name" required autocomplete="off"
+        /></label>
+        <label
+          >Confirm applicant's name <i>*</i
+          ><input name="confirm_name" required autocomplete="off"
+        /></label>
+        <label
+          >Father's name / தந்தை பெயர் <i>*</i
+          ><input name="father" required autocomplete="off"
+        /></label>
+        <label
+          >Mother's name / தாய் பெயர்<input name="mother" autocomplete="off"
+        /></label>
+        <fieldset>
+          <legend>Date of birth / பிறந்த தேதி <i>*</i></legend>
+          <div class="date">
+            <select
+              name="birth_day"
+              required
+              data-list="day"
+              aria-label="Date of birth, day"
+            ></select>
+            <select
+              name="birth_month"
+              required
+              data-list="month"
+              aria-label="Date of birth, month"
+            ></select>
+            <select
+              name="birth_year"
+              required
+              data-list="year"
+              aria-label="Date of birth, year"
+            ></select>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Gender / பாலினம் <i>*</i></legend>
+          <label
+            ><input type="radio" name="gender" value="Male" required />
+            Male</label
+          >
+          <label
+            ><input type="radio" name="gender" value="Female" /> Female</label
+          >
+          <label
+            ><input type="radio" name="gender" value="Other" /> Other</label
+          >
+        </fieldset>
+        <label
+          >Mobile number / கைபேசி எண் <i>*</i
+          ><input
+            name="mobile"
+            required
+            autocomplete="off"
+            maxlength="10"
+            inputmode="numeric"
+        /></label>
+        <label>Email<input name="email" autocomplete="off" /></label>
+        <label
+          >Community / வகுப்பு <i>*</i
+          ><select name="community" required>
+            <option value="">-- Select --</option>
+            <option>SC</option>
+            <option>ST</option>
+            <option>MBC / DNC</option>
+            <option>BC</option>
+            <option>BC (Muslim)</option>
+            <option>General</option>
+          </select></label
+        >
+        <label
+          >Occupation / தொழில்<input name="occupation" autocomplete="off"
+        /></label>
+        <label
+          >Annual income (Rs) / ஆண்டு வருமானம் <i>*</i
+          ><input name="income" required autocomplete="off"
+        /></label>
+      </div>
+      <h2>Address</h2>
+      <table>
+        <tr>
+          <th>Address field</th>
+          <th>Permanent address</th>
+          <th>Postal address</th>
+        </tr>
+        <tr>
+          <td>Door number</td>
+          <td><input name="permanent_door" required autocomplete="off" /></td>
+          <td><input name="postal_door" autocomplete="off" /></td>
+        </tr>
+        <tr>
+          <td>Street</td>
+          <td><input name="permanent_street" required autocomplete="off" /></td>
+          <td><input name="postal_street" autocomplete="off" /></td>
+        </tr>
+        <tr>
+          <td>Village / Town</td>
+          <td>
+            <input name="permanent_village" required autocomplete="off" />
+          </td>
+          <td><input name="postal_village" autocomplete="off" /></td>
+        </tr>
+        <tr>
+          <td>State</td>
+          <td>
+            <select
+              id="permanent_state"
+              name="permanent_state"
+              required
+              data-list="state"
+            ></select>
+          </td>
+          <td>
+            <select
+              id="postal_state"
+              name="postal_state"
+              data-list="state"
+            ></select>
+          </td>
+        </tr>
+        <tr>
+          <td>District</td>
+          <td>
+            <select
+              name="permanent_district"
+              required
+              data-state="permanent_state"
+            ></select>
+          </td>
+          <td>
+            <select name="postal_district" data-state="postal_state"></select>
+          </td>
+        </tr>
+        <tr>
+          <td>Taluk</td>
+          <td><input name="permanent_taluk" required autocomplete="off" /></td>
+          <td><input name="postal_taluk" autocomplete="off" /></td>
+        </tr>
+        <tr>
+          <td>PIN code</td>
+          <td><input name="permanent_pin" required autocomplete="off" /></td>
+          <td><input name="postal_pin" autocomplete="off" /></td>
+        </tr>
+      </table>
+      <h2>Files</h2>
+      <div class="grid">
+        <label
+          >Photo of the applicant <i>*</i><small>Under 50 KB</small
+          ><input
+            type="file"
+            name="photo"
+            data-max-kb="50"
+            accept="image/jpeg"
+            required
+        /></label>
+        <label
+          >Signature <i>*</i><small>Under 20 KB</small
+          ><input
+            type="file"
+            name="signature"
+            data-max-kb="20"
+            accept="image/jpeg"
+            required
+        /></label>
+        <label
+          >Address proof<small>Under 500 KB</small
+          ><input
+            type="file"
+            name="address_proof"
+            data-max-kb="500"
+            accept="application/pdf,image/jpeg"
+        /></label>
+      </div>
+      <label class="tick"
+        ><input type="checkbox" name="declaration" required /> I declare that
+        these details are true and correct.</label
+      >
+      <div class="captcha">
+        <canvas width="150" height="44" aria-label="CAPTCHA picture"></canvas>
+        <label
+          >Type the CAPTCHA <i>*</i
+          ><input name="captcha" required data-private autocomplete="off"
+        /></label>
+      </div>
+      <button type="button" data-go="done.html">Submit application</button>
+    </main>
+    <script src="practice.js"></script>
+  </body>
+</html>

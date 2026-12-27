@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Uploads (practice)</title>
+    <link rel="stylesheet" href="practice.css" />
+  </head>
+  <body style="--tone: #1f6b4f">
+    <header>
+      <b>Maathiri Scholarship Portal</b><span>மாதிரி உதவித்தொகை</span>
+    </header>
+    <main>
+      <h1>Uploads</h1>
+      <p>Page 3 of 3</p>
+      <div class="grid">
+        <label
+          >Student photo <i>*</i><small>Under 50 KB</small
+          ><input
+            type="file"
+            name="photo"
+            data-max-kb="50"
+            accept="image/jpeg"
+            required
+        /></label>
+        <label
+          >Student signature <i>*</i><small>Under 20 KB</small
+          ><input
+            type="file"
+            name="sign"
+            data-max-kb="20"
+            accept="image/jpeg"
+            required
+        /></label>
+      </div>
+      <label class="tick"
+        ><input type="checkbox" name="declaration" required /> I declare that
+        these details are true and correct.</label
+      >
+      <button type="button" data-go="done.html">Final submit</button>
+    </main>
+    <script src="practice.js"></script>
+  </body>
+</html>

@@ -1,0 +1,108 @@
+import type { Customer } from "./details";
+import type { AiMode, Lang } from "./types";
+
+/**
+ * The web page's side of the SevaiDesk extension. The extension keeps what it gets in memory
+ * only. This page's vault stays the one place where customers are stored.
+ */
+interface Person {
+  id: string;
+  at: number;
+  fields: Record<string, string>;
+  files: { id: string; name: string; kind: string }[];
+}
+export interface LinkFacts {
+  operator: { id: string; name: string; centre: string };
+  lang: Lang;
+  ai: AiMode;
+  apiKey: string;
+  accessCode: string;
+}
+
+const waiting = new Map<string, (reply: unknown) => void>();
+const listeners = new Set<(type: "ready" | "changed") => void>();
+addEventListener("message", (e) => {
+  if (e.source !== window || e.data?.from !== "sevaidesk-extension") return;
+  const { id, type, reply } = e.data as {
+    id?: string;
+    type?: "ready" | "changed";
+    reply?: unknown;
+  };
+  if (id) {
+    waiting.get(id)?.(reply);
+    waiting.delete(id);
+  } else if (type) listeners.forEach((l) => l(type));
+});
+
+/** null when the extension is not there or did not answer in time. */
+function tell<T>(body: object, ms = 2_000): Promise<T | null> {
+  return new Promise((done) => {
+    const id = crypto.randomUUID();
+    const timer = setTimeout(() => {
+      waiting.delete(id);
+      done(null);
+    }, ms);
+    waiting.set(id, (reply) => {
+      clearTimeout(timer);
+      done(reply as T | null);
+    });
+    postMessage({ from: "sevaidesk-app", id, body }, location.origin);
+  });
+}
+
+export function onExtension(listener: (type: "ready" | "changed") => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+export const findExtension = () =>
+  tell<{ version: string }>({ op: "hello" }, 700);
+export const forgetExtension = () => tell({ op: "out" });
+export const chooseInExtension = (person: string) =>
+  tell({ op: "choose", person });
+
+const asPerson = (c: Customer): Person => ({
+  ...c,
+  files: c.files.map(({ id, name, kind }) => ({ id, name, kind })),
+});
+const encode = (blob: Blob) =>
+  new Promise<string>((done, failed) => {
+    const r = new FileReader();
+    r.onload = () => done(String(r.result).split(",")[1] ?? "");
+    r.onerror = () => failed(r.error);
+    r.readAsDataURL(blob);
+  });
+
+/**
+ * Gives the extension the customers, and brings back what the operator changed there.
+ * null means there is no extension.
+ */
+export async function syncExtension(
+  link: LinkFacts,
+  customers: Customer[],
+  saved: string[],
+): Promise<Person[] | null> {
+  const reply = await tell<{ changed: Person[]; files: string[] }>({
+    op: "sync",
+    link,
+    people: customers.map(asPerson),
+    saved,
+  });
+  if (!reply) return null;
+  const newest = [...customers].sort((a, b) => b.at - a.at);
+  for (const c of newest)
+    for (const f of c.files) {
+      if (reply.files.includes(`${c.id}/${f.id}`)) continue;
+      const data = {
+        name: f.name,
+        mime: f.blob.type,
+        data: await encode(f.blob),
+      };
+      const kept = await tell<{ kept: boolean }>(
+        { op: "file", person: c.id, file: f.id, data },
+        10_000,
+      );
+      // The browser's memory for extensions is full. Older customers go without files.
+      if (!kept?.kept) return reply.changed;
+    }
+  return reply.changed;
+}

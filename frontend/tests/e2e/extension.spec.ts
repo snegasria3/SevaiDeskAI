@@ -1,0 +1,577 @@
+import {
+  chromium,
+  expect,
+  test as base,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
+import { existsSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { online } from "./account";
+
+/** The real extension in a real browser. */
+const BUILT = resolve("dist-extension");
+const ID = "dadkfbdigmbakfoohhmgobeomffncnkl";
+const APP = process.env.E2E_URL ?? "http://127.0.0.1:8201";
+const SHEET = `Name,Father Name,Mobile,DOB,Gender,Door No,Street,Village,Taluk,District,State,Pincode,Community,Annual Income,Email,Shop ID,Password
+Lakshmi Murugan,Murugan Selvam,9000000001,12/04/1998,Female,12,Gandhi Street,Maathiripuram,Omalur,Salem,Tamil Nadu,636455,BC,72000,lakshmi@example.com,SHOP-77,secret
+Kavin Raja,Raja Mani,9000000002,03-11-2001,Male,7,Temple Road,Maathiripuram,Erode,Erode,Tamil Nadu,638001,MBC,64000,kavin@example.com,SHOP-78,secret`;
+
+const test = base.extend<{ edge: BrowserContext }>({
+  // eslint-disable-next-line no-empty-pattern
+  edge: async ({}, use) => {
+    const profile = await mkdtemp(join(tmpdir(), "sevaidesk-"));
+    const context = await chromium.launchPersistentContext(profile, {
+      // Playwright's own browser is blocked on some Windows computers. Edge is always there.
+      channel: process.platform === "win32" ? "msedge" : "chromium",
+      headless: true,
+      locale: "en-IN",
+      viewport: { width: 1200, height: 850 },
+      args: [
+        `--disable-extensions-except=${BUILT}`,
+        `--load-extension=${BUILT}`,
+      ],
+    });
+    context.setDefaultTimeout(12_000);
+    await online(context);
+    await use(context);
+    await context.close();
+    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+  },
+});
+test.skip(!existsSync(BUILT), "Run npm run build first");
+
+/** Signs in, imports the invented sheet and gives Lakshmi a photo and a signature. */
+async function office(edge: BrowserContext, ai = false) {
+  if (ai)
+    await edge.route("**/api/health", (r) =>
+      r.fulfill({ json: { ok: true, ai: "live", services: 50 } }),
+    );
+  const app = await edge.newPage();
+  await app.goto(APP + "/customers");
+  await app.getByRole("button", { name: "English" }).click();
+  await app.getByRole("button", { name: "Import a sheet" }).first().click();
+  await app.locator("#sheet-file").setInputFiles({
+    name: "customers.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(SHEET),
+  });
+  await expect(app.getByText("2 customers found.")).toBeVisible();
+  await expect(app.getByText(/Left out: Password/)).toBeVisible();
+  await app.getByRole("button", { name: "Add them" }).click();
+  await app.getByRole("button", { name: /^Lakshmi Murugan/ }).click();
+  const picture = Buffer.from(
+    await app.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 200;
+      c.height = 230;
+      return c.toDataURL("image/jpeg").split(",")[1];
+    }),
+    "base64",
+  );
+  for (const kind of ["photo", "signature"]) {
+    await app.getByLabel("Kind of file").selectOption(kind);
+    await app.locator("#client-file").setInputFiles({
+      name: kind + ".jpg",
+      mimeType: "image/jpeg",
+      buffer: picture,
+    });
+  }
+  await app.getByRole("button", { name: "Save customer" }).click();
+  await expect(app.locator(".client-list li")).toHaveCount(2);
+  await app.waitForTimeout(900);
+  return app;
+}
+/** The panel as a tab of its own, told which portal tab it belongs to. */
+async function beside(edge: BrowserContext, portal: Page) {
+  const panel = await edge.newPage();
+  panel.on("pageerror", (e) => {
+    throw e;
+  });
+  await panel.goto(`chrome-extension://${ID}/panel.html`);
+  const tab = await panel.evaluate(async (url) => {
+    const [t] = await chrome.tabs.query({ url: url + "*" });
+    return t.id;
+  }, portal.url());
+  await panel.setViewportSize({ width: 380, height: 850 });
+  await panel.goto(`chrome-extension://${ID}/panel.html?tab=${tab}`);
+  return panel;
+}
+const who = async (panel: Page, name: string) => {
+  await panel.getByRole("searchbox").fill(name);
+  await panel.getByRole("button", { name: new RegExp("^" + name) }).click();
+};
+const captcha = async (portal: Page) =>
+  portal
+    .locator("[name=captcha]")
+    .fill((await portal.locator("canvas").getAttribute("data-code"))!);
+
+test("fills a long certificate form and leaves the rest to the operator", async ({
+  edge,
+}) => {
+  await office(edge);
+  const portal = await edge.newPage();
+  await portal.goto(APP + "/practice/certificate.html");
+  const panel = await beside(edge, portal);
+  await who(panel, "Lakshmi");
+  await panel.getByRole("button", { name: "Fill this form" }).click();
+  await expect(panel.getByRole("heading", { name: "Your turn" })).toBeVisible();
+  const is = (name: string, value: string) =>
+    expect(portal.locator(`[name=${name}]`)).toHaveValue(value);
+  await is("applicant_name", "Lakshmi Murugan");
+  await is("confirm_name", "Lakshmi Murugan");
+  await is("father", "Murugan Selvam");
+  await is("birth_day", "12");
+  await is("birth_month", "Apr");
+  await is("birth_year", "1998");
+  await is("mobile", "9000000001");
+  await is("community", "BC");
+  await is("income", "72000");
+  await is("permanent_state", "Tamil Nadu");
+  await is("permanent_district", "Salem");
+  await is("postal_district", "Salem");
+  await is("permanent_pin", "636455");
+  await expect(portal.locator("[value=Female]")).toBeChecked();
+  expect(
+    await portal
+      .locator("[name=photo]")
+      .evaluate((e: HTMLInputElement) => e.files?.[0]?.name),
+  ).toBe("photo.jpg");
+  // What belongs to the operator stays untouched.
+  await expect(portal.locator("[name=declaration]")).not.toBeChecked();
+  await is("captcha", "");
+  await expect(portal).toHaveURL(/certificate/);
+  await panel.screenshot({ path: "test-results/panel-fill.png" });
+  await portal.screenshot({ path: "test-results/portal-fill.png" });
+
+  await portal.locator("[name=declaration]").check();
+  await captcha(portal);
+  await portal.getByRole("button", { name: "Submit application" }).click();
+  await expect(portal.getByText("Application received")).toBeVisible();
+  await expect(panel.getByText("Finished")).toBeVisible();
+});
+
+test("goes through three pages by itself, with AI for unclear boxes", async ({
+  edge,
+}) => {
+  await office(edge, true);
+  const asked: {
+    boxes: { id: number; label: string }[];
+    details: unknown[];
+  }[] = [];
+  await edge.route("**/api/match", (r) => {
+    const body = r.request().postDataJSON();
+    asked.push(body);
+    const keys: Record<string, string> = {
+      "Native place": "village",
+      "Yearly earnings of the family": "income",
+    };
+    return r.fulfill({
+      json: {
+        matches: body.boxes.flatMap((b: { id: number; label: string }) =>
+          keys[b.label] ? [{ id: b.id, key: keys[b.label] }] : [],
+        ),
+      },
+    });
+  });
+  const portal = await edge.newPage();
+  await portal.goto(APP + "/practice/scholarship.html");
+  const panel = await beside(edge, portal);
+  await who(panel, "Lakshmi");
+  await panel.getByRole("button", { name: "Fill this form" }).click();
+  await expect(portal).toHaveURL(/scholarship-3/, { timeout: 20_000 });
+  await expect(panel.getByText(/press “Final submit”/)).toBeVisible();
+  // AI saw words from the form and names of details. No value left the computer.
+  expect(asked.length).toBe(1);
+  expect(JSON.stringify(asked)).not.toMatch(/Lakshmi|Murugan|9000000001|72000/);
+
+  await portal.locator("[name=declaration]").check();
+  await portal.getByRole("button", { name: "Final submit" }).click();
+  await expect(portal.locator("dl")).toContainText("12-04-1998");
+  await expect(portal.locator("dl")).toContainText("Maathiripuram");
+  await expect(portal.locator("dl")).toContainText("72000");
+
+  // The next customer needs no AI, because the form is known now.
+  await portal.goto(APP + "/practice/scholarship.html");
+  await expect(panel.getByRole("button", { name: "Change" })).toBeEnabled();
+  await panel.getByRole("button", { name: "Change" }).click();
+  await who(panel, "Kavin");
+  await panel.getByRole("button", { name: "Fill this form" }).click();
+  await expect(portal).toHaveURL(/scholarship-3/, { timeout: 20_000 });
+  expect(asked.length).toBe(1);
+});
+
+test("asks for a missing detail once and keeps it for the customer", async ({
+  edge,
+}) => {
+  const app = await office(edge);
+  const portal = await edge.newPage();
+  await portal.goto(APP + "/practice/scholarship-2.html");
+  const panel = await beside(edge, portal);
+  await who(panel, "Kavin");
+  await panel.getByRole("button", { name: "Fill this form" }).click();
+  // Without AI these two are the operator's to choose.
+  const needs = panel.getByRole("region", { name: "Needs you" });
+  await expect(needs.locator("li")).toHaveCount(2);
+  await needs
+    .locator("li", { hasText: "Native place" })
+    .getByLabel("Fill with")
+    .selectOption("village");
+  await expect(portal.locator("[name=q1]")).toHaveValue("Maathiripuram");
+  await needs
+    .locator("li", { hasText: "Yearly earnings" })
+    .getByLabel("Fill with")
+    .selectOption("religion");
+  await needs
+    .getByRole("textbox", { name: /Yearly earnings/ })
+    .fill("Not said");
+  await needs.getByRole("button", { name: "Fill", exact: true }).click();
+  await expect(portal.locator("[name=q2]")).toHaveValue("Not said");
+  // The web app keeps the new detail.
+  await expect(
+    app.locator(".client-list li", { hasText: "Kavin" }),
+  ).toContainText("17");
+  await app.getByRole("button", { name: /^Kavin Raja/ }).click();
+  await expect(app.getByLabel("Religion")).toHaveValue("Not said");
+});
+
+test("records a licence job once and runs it for another customer", async ({
+  edge,
+}) => {
+  test.setTimeout(90_000);
+  await office(edge);
+  const portal = await edge.newPage();
+  await portal.goto(APP + "/practice/licence.html");
+  const panel = await beside(edge, portal);
+  await who(panel, "Lakshmi");
+  await panel.getByRole("button", { name: "Jobs" }).click();
+  await panel.getByRole("button", { name: "Start recording here" }).click();
+  await expect(panel.getByText("Recording", { exact: true })).toBeVisible();
+
+  const put = async (name: string, value: string) => {
+    await portal.locator(`[name=${name}]`).click();
+    await portal.keyboard.type(value);
+    await portal.keyboard.press("Tab");
+  };
+  /** With real keys, because the recorder ignores what scripts do. */
+  const list = async (name: string, value: string) => {
+    await portal.locator(`[name=${name}]`).focus();
+    await portal.keyboard.type(value);
+    await portal.keyboard.press("Tab");
+    await expect(portal.locator(`[name=${name}]`)).toHaveValue(value);
+  };
+  await put("shop_id", "SHOP-77");
+  await put("mobile", "9000000001");
+  await portal.getByRole("button", { name: "Check details" }).click();
+  await put("password", "practice-only-1");
+  await captcha(portal);
+  await portal.getByRole("button", { name: "Sign in" }).click();
+  await expect(portal).toHaveURL(/licence-home/);
+  await panel.waitForTimeout(500);
+  await portal.getByRole("button", { name: "New licence application" }).click();
+  await expect(portal).toHaveURL(/licence-form/);
+  await panel.waitForTimeout(500);
+  await put("owner_name", "Lakshmi Murugan");
+  await put("father_name", "Murugan Selvam");
+  await put("dob", "12/04/1998");
+  await list("state", "Tamil Nadu");
+  await expect(portal.locator("[name=district] option")).toHaveCount(8);
+  await list("district", "Salem");
+  await put("shop_number", "SHOP-77");
+  await list("business_type", "Grocery");
+  await portal.locator("[name=declaration]").check();
+  await portal.getByRole("button", { name: "Submit" }).click();
+  await panel.getByRole("button", { name: "Finish recording" }).click();
+  await panel.getByLabel("Name of the job").fill("Shop licence");
+  // The one value that is not a detail of the customer is pointed out.
+  await expect(panel.locator(".steps .warn")).toHaveCount(1);
+  await panel.screenshot({
+    path: "test-results/panel-job.png",
+    fullPage: true,
+  });
+  await panel.getByRole("button", { name: "Save job" }).click();
+  const kept = await panel.evaluate(async () =>
+    JSON.stringify(await chrome.storage.local.get(null)),
+  );
+  expect(kept).not.toMatch(/practice-only-1|Lakshmi|9000000001|SHOP-77/);
+
+  await panel.getByRole("button", { name: "Run Shop licence" }).click();
+  await panel.getByRole("checkbox", { name: "Lakshmi Murugan" }).uncheck();
+  await panel.getByRole("checkbox", { name: "Kavin Raja" }).check();
+  const opened = edge.waitForEvent("page");
+  await panel.getByRole("button", { name: "Run for 1" }).click();
+  const second = await opened;
+  await expect(panel.getByText(/Your turn on the portal/)).toBeVisible();
+  await expect(second.locator("[name=shop_id]")).toHaveValue("SHOP-78");
+  await second.locator("[name=password]").fill("practice-only-2");
+  await captcha(second);
+  await panel.screenshot({ path: "test-results/panel-run.png" });
+  await second.getByRole("button", { name: "Sign in" }).click();
+  await expect(second).toHaveURL(/licence-form/, { timeout: 15_000 });
+  await expect(second.locator("[name=business_type]")).toHaveValue("Grocery");
+  await expect(second.locator("[name=district]")).toHaveValue("Erode");
+  await expect(second.locator("[name=shop_number]")).toHaveValue("SHOP-78");
+  // Submit waits for the operator.
+  await expect(panel.getByText(/Your turn on the portal/)).toBeVisible();
+  await expect(second).toHaveURL(/licence-form/);
+  await second.locator("[name=declaration]").check();
+  await second.getByRole("button", { name: "Submit" }).click();
+  await expect(second.locator("dl")).toContainText("Kavin Raja");
+  await expect(panel.getByText("The job is finished.")).toBeVisible();
+});
+
+test("does what the operator says, by name", async ({ edge }) => {
+  await office(edge, true);
+  const turns: { text: string; seen: { did: string; result: string }[] }[] = [];
+  await edge.route("**/api/desk", (r) => {
+    const body = r.request().postDataJSON();
+    turns.push(body);
+    return r.fulfill({
+      json: body.seen.length
+        ? { reply: "The form is filled. Please finish it.", actions: [] }
+        : {
+            reply: "",
+            actions: [
+              {
+                type: "choose_customer",
+                name_english: "Lakshmi",
+                name_tamil: "லட்சுமி",
+              },
+              { type: "fill_form" },
+            ],
+          },
+    });
+  });
+  const portal = await edge.newPage();
+  await portal.goto(APP + "/practice/certificate.html");
+  const panel = await beside(edge, portal);
+  await panel
+    .getByRole("textbox", { name: "Tell the agent what to do" })
+    .fill("Lakshmi-க்கு வருமானச் சான்றிதழ் நிரப்பு");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await expect(panel.getByText("The form is filled.")).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(portal.locator("[name=applicant_name]")).toHaveValue(
+    "Lakshmi Murugan",
+  );
+  expect(turns.at(-1)!.seen.map((s) => s.result)).toEqual(["chosen", "yours"]);
+  // Only what the operator typed names the customer.
+  const rest = turns.map((t) => ({ ...t, text: "" }));
+  expect(JSON.stringify(rest)).not.toMatch(/Murugan|9000000001/);
+});
+
+/** A recorded job as it lies in the browser's storage. */
+const job = (home: string) => {
+  const url = (page: string) => `${APP}/practice/${page}.html`;
+  const mark = (label: string, hint: string, type: string, section = "") => ({
+    label,
+    section,
+    hint,
+    type,
+    nth: 0,
+  });
+  const fill = (label: string, hint: string, key: string, section: string) => ({
+    mark: mark(label, hint, "text", section),
+    type: "text",
+    key,
+    part: null,
+    fixed: null,
+  });
+  return {
+    id: "job-1",
+    name: "Licence",
+    steps: [
+      { do: "open", tab: 0, url: url("licence") },
+      {
+        do: "fill",
+        tab: 0,
+        url: url("licence"),
+        rules: [
+          fill("Shop ID", "shop_id", "x:Shop ID", "Log in"),
+          fill("Mobile number", "mobile", "mobile", "Log in"),
+        ],
+      },
+      {
+        do: "press",
+        tab: 0,
+        url: url("licence"),
+        mark: mark("Check details", "check", "button"),
+      },
+      {
+        do: "yours",
+        tab: 0,
+        url: url("licence"),
+        what: ["password", "captcha"],
+        mark: mark("Sign in", "", "button"),
+      },
+      {
+        do: "press",
+        tab: 0,
+        url: url("licence-home"),
+        mark: mark(home, "", "button"),
+      },
+      {
+        do: "fill",
+        tab: 0,
+        url: url("licence-form"),
+        rules: [fill("Owner's name", "owner_name", "name", "Owner")],
+      },
+    ],
+  };
+};
+async function runJob(edge: BrowserContext, home: string) {
+  await office(edge);
+  const start = await edge.newPage();
+  await start.goto(APP + "/practice/licence.html");
+  const panel = await beside(edge, start);
+  await panel.evaluate(
+    (jobs) => chrome.storage.local.set({ jobs }),
+    [job(home)],
+  );
+  await who(panel, "Kavin");
+  await panel.getByRole("button", { name: "Jobs" }).click();
+  await panel.getByRole("button", { name: "Run Licence" }).click();
+  const opened = edge.waitForEvent("page");
+  await panel.getByRole("button", { name: "Run for 1" }).click();
+  return { panel, portal: await opened };
+}
+async function signIn(panel: Page, portal: Page) {
+  await expect(panel.getByText(/Your turn on the portal/)).toBeVisible();
+  await portal.locator("[name=password]").fill("practice-only");
+  await captcha(portal);
+  await portal.getByRole("button", { name: "Sign in" }).click();
+}
+
+test("asks for a button the portal renamed, and learns it", async ({
+  edge,
+}) => {
+  test.setTimeout(75_000);
+  const { panel, portal } = await runJob(edge, "Old button name");
+  await signIn(panel, portal);
+  await expect(panel.getByText(/I cannot find this button/)).toBeVisible({
+    timeout: 25_000,
+  });
+  await portal.getByRole("button", { name: "New licence application" }).click();
+  await expect(portal.locator("[name=owner_name]")).toHaveValue("Kavin Raja", {
+    timeout: 20_000,
+  });
+  await expect(panel.getByText("The job is finished.")).toBeVisible();
+  const kept = await panel.evaluate(async () =>
+    JSON.stringify((await chrome.storage.local.get("jobs")).jobs),
+  );
+  expect(kept).toContain("New licence application");
+});
+
+test("starts again when the portal has logged the operator out", async ({
+  edge,
+}) => {
+  test.setTimeout(75_000);
+  let out = 0;
+  await edge.route("**/licence-form.html", (r) =>
+    out++
+      ? r.continue()
+      : r.fulfill({
+          status: 302,
+          headers: { location: APP + "/practice/licence.html" },
+        }),
+  );
+  const { panel, portal } = await runJob(edge, "New licence application");
+  await signIn(panel, portal);
+  // Thrown back to the login. The job fills it again and waits for the password.
+  await expect(portal).toHaveURL(/licence\.html/);
+  await expect(portal.locator("[name=shop_id]")).toHaveValue("SHOP-78", {
+    timeout: 30_000,
+  });
+  await signIn(panel, portal);
+  await expect(portal.locator("[name=owner_name]")).toHaveValue("Kavin Raja", {
+    timeout: 20_000,
+  });
+});
+
+test("refuses passwords, CAPTCHA, declarations and Submit, whoever asks", async ({
+  edge,
+}) => {
+  await office(edge);
+  const portal = await edge.newPage();
+  await portal.goto(APP + "/practice/licence.html");
+  await portal.locator("[name=shop_id]").fill("1");
+  await portal.locator("[name=mobile]").fill("1");
+  await portal.getByRole("button", { name: "Check details" }).click();
+  await expect(portal.locator("[name=password]")).toBeVisible();
+  const panel = await beside(edge, portal);
+  await expect(panel.getByRole("searchbox")).toBeVisible();
+  // Straight to the page script, past the panel, the learned forms and the model.
+  const answers = await panel.evaluate(async () => {
+    const id = Number(new URLSearchParams(location.search).get("tab"));
+    const target = { tabId: id };
+    await chrome.scripting.executeScript({ target, files: ["page.js"] });
+    const [r] = await chrome.scripting.executeScript({
+      target,
+      func: async () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const s = (globalThis as any).sevaidesk;
+        const { boxes, buttons } = s.scan();
+        const yours = boxes.filter((b: { yours: string }) => b.yours);
+        const filled = await s.fill({
+          items: yours.map((b: { id: number }) => ({
+            id: b.id,
+            value: "yes",
+            part: null,
+            file: null,
+          })),
+          typing: false,
+          wait: 0,
+        });
+        const sign = buttons.find(
+          (b: { mark: { label: string } }) => b.mark.label === "Sign in",
+        );
+        return {
+          kinds: yours.map((b: { yours: string }) => b.yours),
+          states: filled.map((f: { state: string }) => f.state),
+          pressed: s.press({ id: sign.id }),
+        };
+      },
+    });
+    return r.result;
+  });
+  expect(answers).toEqual({
+    kinds: ["password", "captcha"],
+    states: ["refused", "refused"],
+    pressed: "yours",
+  });
+  await expect(portal.locator("[name=password]")).toHaveValue("");
+  await expect(portal).toHaveURL(/licence\.html/);
+});
+
+test("an open app page connects again after the extension is reloaded", async ({
+  edge,
+}) => {
+  const app = await office(edge);
+  const faults: string[] = [];
+  app.on("console", (m) => m.type() === "error" && faults.push(m.text()));
+  app.on("pageerror", (e) => faults.push(e.message));
+  const open = async () => {
+    const page = await edge.newPage();
+    await page.goto(`chrome-extension://${ID}/panel.html`);
+    return page;
+  };
+  const before = await open();
+  await before.evaluate(() => chrome.runtime.reload()).catch(() => undefined);
+  // The page was not refreshed. Its customers must reach the new copy by themselves.
+  await expect(async () => {
+    const page = await open();
+    try {
+      const count = await page.evaluate(async () => {
+        const { people } = await chrome.storage.session.get("people");
+        return Object.keys(people ?? {}).length;
+      });
+      expect(count).toBe(2);
+    } finally {
+      await page.close();
+    }
+  }).toPass({ timeout: 20_000 });
+  expect(faults.join()).not.toContain("context invalidated");
+});

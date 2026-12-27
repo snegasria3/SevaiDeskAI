@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Home details (practice)</title>
+    <link rel="stylesheet" href="practice.css" />
+  </head>
+  <body style="--tone: #1f6b4f">
+    <header>
+      <b>Maathiri Scholarship Portal</b><span>மாதிரி உதவித்தொகை</span>
+    </header>
+    <main>
+      <h1>Home details</h1>
+      <p>Page 2 of 3</p>
+      <div class="grid">
+        <label
+          >Native place <i>*</i
+          ><input
+            name="q1"
+            data-name="native place"
+            required
+            autocomplete="off"
+        /></label>
+        <label
+          >Yearly earnings of the family <i>*</i
+          ><input
+            name="q2"
+            data-name="family earnings"
+            required
+            autocomplete="off"
+        /></label>
+        <label
+          >State <i>*</i
+          ><select id="st" name="state" required data-list="state"></select
+        ></label>
+        <label
+          >District <i>*</i
+          ><select name="district" required data-state="st"></select
+        ></label>
+        <label
+          >Pin code <i>*</i><input name="pin" required autocomplete="off"
+        /></label>
+      </div>
+      <button type="button" data-go="scholarship-3.html">Save and next</button>
+    </main>
+    <script src="practice.js"></script>
+  </body>
+</html>

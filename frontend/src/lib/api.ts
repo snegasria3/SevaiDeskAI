@@ -23,6 +23,12 @@ export function setKeys(key: string, code: string) {
   accessCode = code.trim();
 }
 
+let server = "";
+/** The extension's pages have another address, so they name the server. */
+export function setServer(origin: string) {
+  server = origin;
+}
+
 /** One paid call: what kind, which model, how long and about how much. */
 export interface Used {
   op: string;
@@ -59,7 +65,8 @@ async function request(
   if (accessCode) headers.set("X-Access-Code", accessCode);
   let response: Response;
   try {
-    response = await fetch("/api" + path, {
+    response = await fetch(server + "/api" + path, {
+      credentials: server ? "include" : "same-origin",
       ...init,
       headers,
       cache: "no-store",
@@ -122,7 +129,9 @@ export type ToolName =
   | "merge"
   | "split"
   | "compress"
-  | "images";
+  | "images"
+  | "qr"
+  | "age";
 
 export type AgentAction =
   | { type: "open_service"; service_id: string }
@@ -132,7 +141,25 @@ export type AgentAction =
   | { type: "read_documents"; file_ids: string[] }
   | { type: "build_package" }
   | { type: "customer_note"; language: string }
+  | { type: "hand_to_portal" }
   | { type: "confirm_clear" };
+
+/** What the agent beside a portal's form may ask the browser to do. */
+export type DeskAction =
+  | { type: "choose_customer"; name_english: string; name_tamil: string }
+  | { type: "fill_form" }
+  | { type: "check_form" }
+  | { type: "run_job"; name: string }
+  | { type: "set_detail"; key: string; value: string }
+  | { type: "open_official_site"; url: string };
+export interface DeskSeen {
+  did: Exclude<DeskAction["type"], "open_official_site">;
+  ok: boolean;
+  result?: string;
+  filled?: number;
+  pages?: number;
+  problems?: string[];
+}
 
 export type AgentEvent =
   | ({ type: "model" } & Used)
@@ -298,6 +325,29 @@ export const api = {
     post<{ same: Record<string, number> }>("/judge", { consent: true, pairs }),
   note: (job: JobFacts, language: string) =>
     post<{ text: string; papers: number }>("/note", { ...job, language }),
+  match: (
+    boxes: { id: number; label: string; section: string; options: string[] }[],
+    details: { key: string; name: string }[],
+    signal?: AbortSignal,
+  ) =>
+    post<{ matches: { id: number; key: string }[] }>(
+      "/match",
+      { boxes, details },
+      signal,
+    ),
+  desk: (
+    turn: {
+      text: string;
+      lang: Lang;
+      form_open: boolean;
+      form_title: string;
+      customer_chosen: boolean;
+      jobs: string[];
+      missing_details: { key: string; name: string }[];
+      seen: DeskSeen[];
+    },
+    signal?: AbortSignal,
+  ) => post<{ reply: string; actions: DeskAction[] }>("/desk", turn, signal),
   checkKey: () => post<{ ok: boolean }>("/key", {}),
   speak: async (job: JobFacts, lang: Lang) =>
     (

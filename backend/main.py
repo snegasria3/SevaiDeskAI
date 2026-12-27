@@ -20,6 +20,7 @@ from .accounts import ACCESS, Accounts, account_routes
 from .agent import Turn, as_lines, run_turn
 from .catalogue import categories, services
 from .config import ROOT, Settings
+from .desk import DeskTurn, MatchBody, desk_turn, match_boxes
 from .ledger import BudgetReached, Ledger
 from .official import Official
 from .rules import PreparedFile, evaluate, missing_message
@@ -28,6 +29,8 @@ from .search import find_services, find_tool
 
 MAX_BODY = 4_400_000  # Vercel rejects larger requests, so refuse them everywhere.
 LONG_NUMBER = re.compile(r"(?:\d[\s-]?){8,}")
+# Follows from the "key" in frontend/extension/manifest.json.
+EXTENSION = "chrome-extension://dadkfbdigmbakfoohhmgobeomffncnkl"
 OWN_KEY = re.compile(r"[A-Za-z0-9_-]{12,200}")
 PAN_NUMBER = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b", re.I)
 SECURITY_HEADERS = {
@@ -184,7 +187,9 @@ def create_app(
         if api and request.method not in {"GET", "HEAD"}:
             origin = urlsplit(request.headers.get("origin", "")).netloc
             host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
-            if origin != host or request.headers.get("x-sevaidesk") != "1":
+            # The extension's own pages are the one other place that may ask.
+            ours = origin == host or request.headers.get("origin") == EXTENSION
+            if not ours or request.headers.get("x-sevaidesk") != "1":
                 return JSONResponse({"detail": {"code": "origin"}}, 403)
             try:
                 length = int(request.headers.get("content-length", ""))
@@ -276,6 +281,18 @@ def create_app(
             media_type="application/x-ndjson",
             headers={"X-Accel-Buffering": "no"},
         )
+
+    @app.post("/api/match")
+    async def match(body: MatchBody, request: Request):
+        """Which detail each box of a form asks for. Sees the form's words, never a value."""
+        return {"matches": await call(match_boxes, body, live(request))}
+
+    @app.post("/api/desk")
+    async def desk(body: DeskTurn, request: Request):
+        """The next action beside a portal's form."""
+        provider = live(request)
+        no_identity_numbers(body.text)
+        return await call(desk_turn, body, provider)
 
     @app.post("/api/key")
     async def check_key(request: Request):

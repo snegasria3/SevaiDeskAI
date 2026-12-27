@@ -48,6 +48,10 @@ def find_tool(query: str) -> dict[str, Any] | None:
 
     photo = has("photo", "போட்டோ", "புகைப்பட", "passport size", "படம்")
     pdf = has("pdf", "பிடிஎஃப்")
+    if re.search(r"\bqr\b", text) or has("க்யூஆர்"):
+        return {"tool": "qr"}
+    if has("age calculator", "calculate age", "வயது கணக்கு", "வயது கணக்கிட"):
+        return {"tool": "age"}
     if photo and has("a4", "sheet", "print", "பிரிண்ட்", "அச்சிட", "4x6"):
         return {"tool": "sheet"}
     if has("signature", "கையொப்ப", "கையெழுத்து") and not pdf:

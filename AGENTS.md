@@ -1,6 +1,6 @@
 # Working on SevaiDesk AI
 
-Product scope is defined by the `sevaidesk-readiness` skill. README.md describes the code.
+README.md describes the code. The `sevaidesk-readiness` skill defines document preparation. On 27 December 2026 the owner added customers, a browser extension and form filling, so this file wins where the skill forbids them. The product is for operators only, never for citizens.
 
 - Requirements come only from `knowledge/services/*.json`, each with an official source. Never invent one. Use `directory_only` when unsure, and run `python -m scripts.coverage` after a change.
 - `backend/official.py` reads official pages live. Show that text as theirs, beside the checklist; it never changes a requirement by itself. Run `python -m scripts.refresh_official` only after a person has reviewed what changed.
@@ -17,5 +17,8 @@ Product scope is defined by the `sevaidesk-readiness` skill. README.md describes
 - AI may point out a difference. Only the operator can clear it.
 - Every paid call goes through `backend/sarvam.py` and the ledger. Tests must not reach the network.
 - Use invented data only. Never print or commit `.env`.
-- No portal login, OTP, CAPTCHA, payment or submission.
+- The extension fills boxes and presses "Next". Passwords, OTP, CAPTCHA, declarations, payment and Submit always belong to the operator. `frontend/extension/page.ts` refuses them in code, so no plan, job or model can press them. Passwords are never read, recorded or stored.
+- The extension keeps customers in memory only (`chrome.storage.session`). The web app's vault is their one home. Saved forms and jobs hold box names, never a customer's details.
+- To match boxes, AI gets the words on the form and the names of the details, never their values.
+- Test form filling only on the practice portals in `frontend/public/practice`. They must look invented and say so.
 - Text shown to users needs both languages. Tamil is the default.

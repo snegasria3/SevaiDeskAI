@@ -1,0 +1,232 @@
+import type { Lang } from "./types";
+
+/** What is known about one customer. Values are plain text; dates are kept as 1998-04-12. */
+export interface CustomerFile {
+  id: string;
+  name: string;
+  /** What the paper is, such as "photo". The same words as a paper read by the agent. */
+  kind: string;
+  blob: Blob;
+}
+export interface Customer {
+  id: string;
+  at: number;
+  fields: Record<string, string>;
+  files: CustomerFile[];
+}
+
+interface Detail {
+  key: string;
+  en: string;
+  ta: string;
+  /** Words on a form or a sheet that ask for this detail. */
+  words: RegExp;
+  /** Shown as dots until asked for. */
+  hidden?: boolean;
+  type?: "date" | "tel" | "email" | "number";
+}
+
+/** The first match wins, so narrow words come before wide ones. */
+export const DETAILS: Detail[] = [
+  {
+    key: "father_name",
+    en: "Father's name",
+    ta: "தந்தை பெயர்",
+    words: /father|\bs\/o\b|\bd\/o\b|தந்தை|அப்பா/i,
+  },
+  {
+    key: "mother_name",
+    en: "Mother's name",
+    ta: "தாய் பெயர்",
+    words: /mother|தாய்|தாயார்|அம்மா/i,
+  },
+  {
+    key: "spouse_name",
+    en: "Husband or wife's name",
+    ta: "கணவர் / மனைவி பெயர்",
+    words: /husband|spouse|wife|கணவ|மனைவி/i,
+  },
+  {
+    key: "mobile",
+    en: "Mobile number",
+    ta: "கைபேசி எண்",
+    words: /mobile|phone|contact n|whatsapp|கைபேசி|அலைபேசி|தொலைபேசி/i,
+    type: "tel",
+  },
+  {
+    key: "email",
+    en: "Email",
+    ta: "மின்னஞ்சல்",
+    words: /e-?mail|மின்னஞ்சல்/i,
+    type: "email",
+  },
+  {
+    key: "date_of_birth",
+    en: "Date of birth",
+    ta: "பிறந்த தேதி",
+    words: /date of birth|birth ?date|\bd\.?o\.?b\b|பிறந்த ?(தேதி|நாள்)/i,
+    type: "date",
+  },
+  {
+    key: "gender",
+    en: "Gender",
+    ta: "பாலினம்",
+    words: /gender|\bsex\b|பாலின/i,
+  },
+  {
+    key: "marital",
+    en: "Marital status",
+    ta: "திருமண நிலை",
+    words: /marital|திருமண/i,
+  },
+  {
+    key: "aadhaar",
+    en: "Aadhaar number",
+    ta: "ஆதார் எண்",
+    words: /aadh?aar|aadhar|\buid\b|ஆதார்/i,
+    hidden: true,
+  },
+  {
+    key: "pan",
+    en: "PAN",
+    ta: "பான் எண்",
+    words: /\bpan\b(?!.*card copy)|பான் எண்|பான் கார்/i,
+    hidden: true,
+  },
+  {
+    key: "pincode",
+    en: "PIN code",
+    ta: "அஞ்சல் குறியீடு",
+    words: /pin ?-?code|postal|\bpin\b|\bzip\b|அஞ்சல் குறி|பின்கோடு/i,
+    type: "number",
+  },
+  { key: "district", en: "District", ta: "மாவட்டம்", words: /district|மாவட்ட/i },
+  {
+    key: "taluk",
+    en: "Taluk",
+    ta: "வட்டம்",
+    words: /taluk|tehsil|tahsil|வட்டம்|தாலுகா/i,
+  },
+  { key: "state", en: "State", ta: "மாநிலம்", words: /\bstate\b|மாநில/i },
+  {
+    key: "house",
+    en: "House number",
+    ta: "வீட்டு எண்",
+    words: /house|door ?(no|num)|flat|கதவு எண்|வீட்டு எண்/i,
+  },
+  {
+    key: "street",
+    en: "Street",
+    ta: "தெரு",
+    words: /street|road|\barea\b(?!.*(sq|feet))|தெரு|சாலை/i,
+  },
+  {
+    key: "village",
+    en: "Village or town",
+    ta: "ஊர்",
+    words: /village|town|\bcity\b|locality|கிராம|ஊர்|நகர/i,
+  },
+  {
+    key: "address",
+    en: "Full address",
+    ta: "முழு முகவரி",
+    words: /address|முகவரி/i,
+  },
+  {
+    key: "community",
+    en: "Community",
+    ta: "வகுப்பு",
+    words: /community|\bcategory\b|social status|வகுப்பு|சமூக/i,
+  },
+  { key: "religion", en: "Religion", ta: "மதம்", words: /religion|மதம்|சமயம்/i },
+  {
+    key: "occupation",
+    en: "Occupation",
+    ta: "தொழில்",
+    words: /occupation|profession|தொழில்/i,
+  },
+  {
+    key: "income",
+    en: "Yearly income",
+    ta: "ஆண்டு வருமானம்",
+    words: /income|வருமான/i,
+    type: "number",
+  },
+  {
+    key: "qualification",
+    en: "Education",
+    ta: "கல்வித் தகுதி",
+    words: /qualification|education|கல்வி/i,
+  },
+  {
+    key: "name_ta",
+    en: "Name in Tamil",
+    ta: "தமிழில் பெயர்",
+    words: /name.*(in tamil|\(tamil\))|தமிழில் பெயர்|பெயர்.*தமிழில்/i,
+  },
+  { key: "name", en: "Name", ta: "பெயர்", words: /\bname\b|பெயர்/i },
+];
+
+/** Boxes only the operator may fill. Never read, matched, recorded or stored. */
+export const PRIVATE_BOX =
+  /captcha|security code|verification code|\botp\b|one.?time|pass ?word|passcode|\bmpin\b|\bcvv\b|card number|கடவுச்சொல்|ஒருமுறை|கேப்ட்சா/i;
+/** These words mean the box is about something other than the customer. */
+const SOMEONE_ELSE =
+  /\b(shop|business|company|firm|bank|branch|account|school|college|institut|employer|nominee|witness|guarantor|user ?name|login|file)|கடை|வங்கி|பள்ளி|நிறுவன/i;
+/** A custom detail is kept as "x:" with the words the operator gave it. */
+export const CUSTOM = "x:";
+
+export const plain = (text: string) =>
+  text
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .trim();
+
+/** Which detail a label asks for, or null when the words do not say. */
+export function detailFor(
+  label: string,
+  custom: Iterable<string> = [],
+): string | null {
+  if (!label.trim() || PRIVATE_BOX.test(label)) return null;
+  const wanted = plain(label);
+  for (const key of custom)
+    if (key.startsWith(CUSTOM) && plain(key.slice(CUSTOM.length)) === wanted)
+      return key;
+  if (SOMEONE_ELSE.test(label)) return null;
+  return DETAILS.find((d) => d.words.test(label))?.key ?? null;
+}
+
+export function detailName(key: string, lang: Lang): string {
+  if (key.startsWith(CUSTOM)) return key.slice(CUSTOM.length);
+  return DETAILS.find((d) => d.key === key)?.[lang] ?? key;
+}
+export const isHidden = (key: string) =>
+  Boolean(DETAILS.find((d) => d.key === key)?.hidden);
+
+/** •••• 1234 */
+export const masked = (value: string) =>
+  value.length > 4 ? "•••• " + value.slice(-4) : "••••";
+
+const WHOLE_ADDRESS = [
+  "house",
+  "street",
+  "village",
+  "taluk",
+  "district",
+  "state",
+  "pincode",
+];
+
+/** The value of a detail. A full address is put together from its parts when none was given. */
+export function valueOf(fields: Record<string, string>, key: string): string {
+  const own = fields[key]?.trim();
+  if (own) return own;
+  if (key !== "address") return "";
+  return WHOLE_ADDRESS.map((k) => fields[k]?.trim())
+    .filter(Boolean)
+    .join(", ");
+}
+
+export const customKeys = (fields: Record<string, string>) =>
+  Object.keys(fields).filter((k) => k.startsWith(CUSTOM));

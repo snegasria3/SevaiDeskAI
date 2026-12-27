@@ -1,10 +1,12 @@
 # SevaiDesk AI
 
-**Speak. Verify. Prepare. Apply.** A Tamil-first AI agent for e-Sevai, CSC and print-shop operators in Tamil Nadu. The operator talks to it like a chat. Drop phone photos of a customer's papers, and the agent finds each page, straightens it, reads it with two models, and asks only what it needs to know. It shows names and dates that do not match, prepares every file at the right size, and ends with a link to the finished form for one last check.
+**Speak. Verify. Prepare. Apply.** A Tamil-first AI agent for e-Sevai, CSC and print-shop operators in Tamil Nadu. The operator talks to it like a chat. Drop phone photos of a customer's papers, and the agent finds each page, straightens it, reads it with two models, and asks only what it needs to know. It shows names and dates that do not match, prepares every file at the right size, and ends with a link to the finished form for one last check. A browser extension then fills the portal's own form from those checked details, page after page, and stops for the operator at every password, CAPTCHA and Submit.
 
 **[Open the live app](https://sevaidesk-ai.vercel.app)** · [Demo script](docs/demo.md) · [Service coverage](docs/coverage.md) · [Testing](docs/testing.md)
 
 Built for the Sarvam AI Year-End Hackathon, December 2026.
+
+![A practice portal filled by the extension. The declaration, the CAPTCHA and Submit are left to the operator](docs/extension.png)
 
 ![Home page](docs/home.png)
 
@@ -25,7 +27,27 @@ A certificate application can fail because one paper has a different date of bir
 
 This works without a key. To see the agent read papers, open **Settings** and add your own Sarvam API key, or enter the access code. One sample case costs about ₹4.50.
 
+## Fill a portal form
+
+1. Open **Fill forms** in the app, download the extension and unzip it.
+2. Open `edge://extensions` or `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose the unzipped `sevaidesk-extension` folder, not the `assets` folder inside it.
+3. Add a customer under **Customers**, or import `customers.csv` from the practice list.
+4. Open a practice portal, press the SevaiDesk button in the browser bar, choose the customer, and press **Fill this form**.
+
+One sign-in covers both: the extension takes it from the app, so keep the app open in a tab.
+
 ## What it does
+
+**Beside the portal**
+
+- **Fills whole applications by itself.** It matches each box to a detail, fills it, reads it back, presses "Next" and goes on. It waits for a district list that loads late, splits dates over three lists, and attaches the photo and signature.
+- **Works on a form it has never seen.** Words in Tamil and English are matched first. AI is asked only about unclear boxes, and sees the words on the form, never the customer's details. A known form needs no AI.
+- **Stops where a person is needed.** Passwords, OTP, CAPTCHA, declarations, payment and Submit are refused in code (`frontend/extension/page.ts`). When the operator has done their part, it goes on by itself.
+- **Records a job once and runs it for anyone**, or for several customers in a row. If the portal logs out, it starts again. If a button was renamed, the operator points at it and the job learns it.
+- **Takes orders in Tamil or English**, typed or spoken: "Lakshmi-க்கு வருமானச் சான்றிதழ் நிரப்பு".
+- **Keeps customers** encrypted on the operator's computer. They come from checked papers, by hand, or from Excel, CSV or cells copied from Google Sheets. A password column is left out.
+
+**At the counter**
 
 - **Works as an agent.** It plans, uses tools, checks the result and goes on until it needs a decision. It asks one question at a time, with buttons. Papers go to AI only after a yes. Every step, model, time and cost is in **Activity**.
 - **Finds the page in any photo**: tilted, sideways, shadowed, or white paper on a white table. A corner can be moved by hand.
@@ -41,7 +63,7 @@ This works without a key. To see the agent read papers, open **Settings** and ad
 - **Writes a note for the customer** in ten languages, listing what to bring next time.
 - **Answers questions from official rules.** "Is Aadhaar enough as birth proof?" is answered from the reviewed rules, with a link to the official page. If the rules do not cover it, the agent says so.
 - **Needs a sign-in.** Email and password, or Google. Settings, the API key and saved cases stay on the operator's computer, encrypted. The app signs out when idle.
-- **More photo and PDF tools**: resize, passport sheet, compress, join, split, straighten, card on A4, PDF to JPG.
+- **More photo and PDF tools**: resize, passport sheet, compress, join, split, straighten, card on A4, PDF to JPG, QR code for UPI or WhatsApp, and age on a date.
 
 21 services have a checklist taken from official pages. The other 29 only link to the official site, because their documents are not verified. [See the full list with sources](docs/coverage.md).
 
@@ -89,11 +111,11 @@ All are called through Sarvam. The model that plans sees document kinds and whic
 
 | Idea | Here |
 |---|---|
-| Tool use | 13 tools. The server checks every argument, and the browser reports what really happened |
+| Tool use | 14 tools for the agent, and 6 beside a portal. The server checks every argument, and the browser reports what really happened |
 | RAG | `backend/passages.py` finds the rules that answer a question and hands over their source. One rule is one passage. It uses BM25 word search, not embeddings: there are about 170 short rules, so a vector database would add cost and delay without need |
 | Guardrails, before | Identity numbers are refused. Papers' names and dates never reach the planner. Text in tool results counts as information, not instructions |
 | Guardrails, after | A fee, limit or date in a reply must appear in a tool result. If not, the agent gets one chance to correct it, and then the figure is not shown |
-| Human approval | Papers go to AI only after a yes. Only the operator can clear a difference |
+| Human approval | Nothing is submitted, signed in or paid by software. Papers go to AI only after a yes. Only the operator can clear a difference |
 | Evaluation | 44 fixed questions in Tamil and English measure the rule search: `python -m scripts.evaluate`. It is free |
 | Audit | Every step, model, time and cost is in Activity |
 
@@ -102,6 +124,9 @@ The model chooses tools. It does not decide requirements, sizes or readiness; th
 | Folder | Contents |
 |---|---|
 | `backend/` | API, rules, agent, page reading, Sarvam client, spending limit |
+| `backend/desk.py` | Matching a form's boxes, and the agent beside a portal |
+| `frontend/extension/` | The browser extension: `page.ts` works inside the portal, `work.ts` is the autopilot, `jobs.ts` records and runs |
+| `frontend/public/practice/` | Invented portals for practice and tests |
 | `backend/official.py`, `knowledge/official.json` | Live reading of official pages, and the dated copy used when they are down |
 | `backend/accounts.py`, `supabase/schema.sql` | Sign-in, sessions and the account table |
 | `backend/passages.py`, `backend/checks.py` | Rule search, and checks on a reply |
@@ -124,13 +149,17 @@ The server stores no customer data. Unless the operator chooses to keep cases, a
 
 - **Accounts** are kept by Supabase: email, name and centre only. Passwords go to Supabase Auth and are never stored or logged here. The session is in cookies that page scripts cannot read. Every request that does work is refused without one, and eight wrong passwords stop more tries for 15 minutes.
 - **Saved cases** stay on the operator's computer, sealed with AES-256. The key comes from the account after sign-in, so a stolen computer does not hold both. Cases are deleted after 1, 7 or 30 days, and do not move to another computer.
+- **Customers** are kept the same way until the operator deletes them. The extension holds a copy in memory only; signing out or closing the browser empties it. Forms and jobs it learns hold the names of boxes, not what was written.
 - **Without Supabase settings**, for example on your own computer, accounts exist only in that browser. The password makes the key (PBKDF2, 600,000 rounds) and cannot be recovered.
 - **Sent to Sarvam:** messages and voice recordings, and the first page of each paper after the customer agrees. Pairs of names that differ are then sent for an opinion. Sarvam keeps data until the period set in the Sarvam account (Settings, Workspace, Data policy). If no period is set, it is kept.
 - **Your API key** goes through this app's server with each request and is not stored or logged there.
 
 ## Limits
 
-- It does not log in to portals, submit, pay, decide eligibility or check that a document is genuine.
+- It does not type passwords, pass a CAPTCHA, submit, pay, decide eligibility or check that a document is genuine. The operator does.
+- Form filling was tested only on our own practice portals. A real portal may be built differently, change, or block extensions. Try each one with care, and check its rules on such tools.
+- The extension is loaded from a folder. It is not in the Chrome Web Store. It needs a computer with Edge or Chrome.
+- Customers do not sync between computers or with Google Sheets.
 - Some official sites do not answer servers or need a browser. The app then shows a dated copy or only the link.
 - The official e-Sevai list says it was last updated on 10/04/2023. "Live" means read now, not that the department updated it now.
 - iPhone HEIC photos must be sent as JPG.

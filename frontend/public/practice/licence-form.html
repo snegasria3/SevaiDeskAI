@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>New licence application (practice)</title>
+    <link rel="stylesheet" href="practice.css" />
+  </head>
+  <body style="--tone: #8a4b22">
+    <header><b>Maathiri Shop Licence</b><span>மாதிரி கடை உரிமம்</span></header>
+    <main>
+      <h1>New licence application</h1>
+      <h2>Owner</h2>
+      <div class="grid">
+        <label
+          >Owner's name <i>*</i
+          ><input name="owner_name" required autocomplete="off"
+        /></label>
+        <label
+          >Father's name <i>*</i
+          ><input name="father_name" required autocomplete="off"
+        /></label>
+        <label
+          >Date of birth (DD/MM/YYYY) <i>*</i
+          ><input name="dob" required autocomplete="off"
+        /></label>
+        <label>Email<input name="email" autocomplete="off" /></label>
+        <label
+          >State <i>*</i
+          ><select id="st" name="state" required data-list="state"></select
+        ></label>
+        <label
+          >District <i>*</i
+          ><select name="district" required data-state="st"></select
+        ></label>
+      </div>
+      <h2>Shop</h2>
+      <div class="grid">
+        <label
+          >Shop number <i>*</i
+          ><input name="shop_number" required autocomplete="off"
+        /></label>
+        <label
+          >Business type <i>*</i
+          ><select name="business_type" required>
+            <option value="">-- Select --</option>
+            <option>Grocery</option>
+            <option>Stationery</option>
+            <option>Tailoring</option>
+            <option>Tea stall</option>
+          </select></label
+        >
+      </div>
+      <label class="tick"
+        ><input type="checkbox" name="declaration" required /> I declare that
+        these details are true and correct.</label
+      >
+      <button type="button" data-go="done.html">Submit</button>
+    </main>
+    <script src="practice.js"></script>
+  </body>
+</html>

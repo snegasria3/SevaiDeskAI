@@ -14,8 +14,15 @@ import { useWorkspace } from "../../lib/workspace";
 
 import { Num, number, useMaker, usePicture } from "./shared";
 
+/** Sizes operators type every day. The official notice decides which one is right. */
+const COMMON = [
+  { en: "Passport", ta: "பாஸ்போர்ட்", w: "35", h: "45", max: "50" },
+  { en: "Signature", ta: "கையொப்பம்", w: "35", h: "15", max: "20" },
+  { en: "Thumb print", ta: "கைரேகை", w: "30", h: "30", max: "20" },
+];
+
 export function PhotoTool() {
-  const { L, toolTarget } = useWorkspace();
+  const { L, lang, toolTarget } = useWorkspace();
   const { busy, make, reset, view, setError } = useMaker();
   const { picture, open } = usePicture(setError);
   const [unit, setUnit] = useState("px");
@@ -108,6 +115,28 @@ export function PhotoTool() {
           onChange={setCrop}
         />
       )}
+      <div
+        className="row"
+        role="group"
+        aria-label={L("Common sizes", "வழக்கமான அளவுகள்")}
+      >
+        {COMMON.map((c) => (
+          <button
+            key={c.en}
+            type="button"
+            className="btn"
+            onClick={() => {
+              setUnit("mm");
+              setW(c.w);
+              setH(c.h);
+              setMin("");
+              setMax(c.max);
+            }}
+          >
+            {c[lang]}
+          </button>
+        ))}
+      </div>
       <div className="fields">
         <Num label={L("Width", "அகலம்")} value={w} set={setW} />
         <Num label={L("Height", "உயரம்")} value={h} set={setH} />

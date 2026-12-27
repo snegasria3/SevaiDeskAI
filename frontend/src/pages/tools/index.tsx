@@ -3,12 +3,14 @@ import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
 import { go, useRoute } from "../../lib/router";
 import { useWorkspace } from "../../lib/workspace";
+import { AgeTool } from "./AgeTool";
 import { CardTool } from "./CardTool";
 import { CompressTool } from "./CompressTool";
 import { FixTool } from "./FixTool";
 import { ImagesTool } from "./ImagesTool";
 import { MergeTool } from "./MergeTool";
 import { PhotoTool } from "./PhotoTool";
+import { QrTool } from "./QrTool";
 import { ScanTool } from "./ScanTool";
 import { SheetTool } from "./SheetTool";
 import { SplitTool } from "./SplitTool";
@@ -24,6 +26,8 @@ const VIEWS: Record<string, () => ReactNode> = {
   scan: ScanTool,
   idcard: CardTool,
   images: ImagesTool,
+  qr: QrTool,
+  age: AgeTool,
 };
 
 export function Tools() {

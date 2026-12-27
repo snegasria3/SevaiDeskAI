@@ -1,0 +1,258 @@
+import { readDate } from "./compare";
+import {
+  CUSTOM,
+  detailFor,
+  plain,
+  PRIVATE_BOX,
+  type Customer,
+  type CustomerFile,
+} from "./details";
+import type { Doc, Output, Service } from "./types";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+/** A printed date as 1998-04-12. Text that is no date stays as it is. */
+export function isoDate(text: string): string {
+  const d = readDate(text);
+  return d ? `${d.year}-${pad(d.month)}-${pad(d.day)}` : text.trim();
+}
+
+/** Cuts an address into the parts most forms ask for. What is not certain is left out. */
+export function splitAddress(address: string): Record<string, string> {
+  const out: Record<string, string> = { address: address.trim() };
+  const pin = address.match(/\b(\d{3})\s?(\d{3})\b(?!.*\b\d{3}\s?\d{3}\b)/);
+  if (pin) out.pincode = pin[1] + pin[2];
+  const parts = address
+    .replace(pin?.[0] ?? "", "")
+    .split(",")
+    .map((p) => p.replace(/[-.\s]+$/, "").trim())
+    .filter(Boolean);
+  const take = (test: RegExp) => {
+    const i = parts.findIndex((p) => test.test(p));
+    return i < 0 ? "" : parts.splice(i, 1)[0];
+  };
+  const state = take(/^tamil ?nadu$|^தமிழ்நாடு$/i);
+  if (state) out.state = "Tamil Nadu";
+  const district = take(/\b(district|dist|dt)\b|மாவட்டம்/i);
+  if (district)
+    out.district = district
+      .replace(/\b(district|dist|dt)\b\.?|மாவட்டம்/i, "")
+      .trim();
+  const taluk = take(/\b(taluk|tk)\b|வட்டம்/i);
+  if (taluk) out.taluk = taluk.replace(/\b(taluk|tk)\b\.?|வட்டம்/i, "").trim();
+  const first = parts[0]?.match(
+    /^(?:no\.?\s*)?(\d+[A-Za-z]?(?:[/-]\d+[A-Za-z]?)?)\s+(.+)$/i,
+  );
+  if (first) {
+    out.house = first[1];
+    if (/street|st\b|road|nagar|lane|தெரு|சாலை/i.test(first[2]))
+      out.street = first[2];
+  }
+  return out;
+}
+
+/** Makes a customer from papers the agent read and the operator checked. */
+export function fromCase(
+  docs: Doc[],
+  outputs: Record<string, Output>,
+  service: Service | null,
+  known: Customer | null,
+): Customer {
+  const own = docs.filter((d) => d.role === "applicant");
+  const first = (key: "name" | "father_name" | "date_of_birth" | "address") =>
+    own.map((d) => d.fields[key]?.trim()).find(Boolean) ?? "";
+  const address = first("address");
+  const read: Record<string, string> = {
+    name: first("name"),
+    father_name: first("father_name"),
+    date_of_birth: isoDate(first("date_of_birth")),
+    ...(address ? splitAddress(address) : {}),
+  };
+  const files: CustomerFile[] = Object.values(outputs).map((o) => {
+    const need = service?.requirements.find((r) => r.id === o.requirementId);
+    const doc = docs.find((d) => o.docIds.includes(d.id));
+    const kind =
+      need && need.media !== "document" ? need.media : (doc?.kind ?? "other");
+    return {
+      // The size is part of the id, so a changed file is sent to the extension again.
+      id: `${o.requirementId}-${o.blob.size}`,
+      name: `${o.requirementId}.${o.mime === "application/pdf" ? "pdf" : o.mime.split("/")[1].replace("jpeg", "jpg")}`,
+      kind: kind === "other" ? o.requirementId : kind,
+      blob: o.blob,
+    };
+  });
+  const fields = { ...known?.fields };
+  for (const [k, v] of Object.entries(read)) if (v) fields[k] = v;
+  return {
+    id: known?.id ?? crypto.randomUUID(),
+    at: Date.now(),
+    fields,
+    files: [
+      ...files,
+      ...(known?.files ?? []).filter(
+        (f) => !files.some((n) => n.name === f.name),
+      ),
+    ],
+  };
+}
+
+/** Rows of a CSV file, or of cells copied from a sheet, which are separated by tabs. */
+export function readRows(text: string): string[][] {
+  const head = text.slice(0, text.search(/\r?\n|$/));
+  const split = head.includes("\t")
+    ? "\t"
+    : head.includes(";") && !head.includes(",")
+      ? ";"
+      : ",";
+  const rows: string[][] = [[]];
+  let cell = "";
+  let quoted = false;
+  const end = () => {
+    rows[rows.length - 1].push(cell.trim());
+    cell = "";
+  };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') cell += c;
+      else if (text[i + 1] === '"') cell += text[++i];
+      else quoted = false;
+    } else if (c === '"' && !cell) quoted = true;
+    else if (c === split) end();
+    else if (c === "\n") {
+      end();
+      rows.push([]);
+    } else if (c !== "\r" && c !== "\ufeff") cell += c;
+  }
+  end();
+  return rows.filter((r) => r.some(Boolean));
+}
+
+const DAY = 86_400_000;
+/** The first sheet of an Excel file. Dates are kept there as a count of days. */
+export async function readExcel(bytes: Uint8Array): Promise<string[][]> {
+  const { unzipSync, strFromU8 } = await import("fflate");
+  let size = 0;
+  const files = unzipSync(bytes, {
+    filter: (f) =>
+      /^xl\/(sharedStrings|styles|worksheets\/sheet1)\.xml$/.test(f.name) &&
+      (size += f.originalSize) < 40_000_000,
+  });
+  const xml = (name: string) =>
+    files[name] &&
+    new DOMParser().parseFromString(strFromU8(files[name]), "text/xml");
+  const sheet = xml("xl/worksheets/sheet1.xml");
+  if (!sheet) throw new Error("sheet");
+  const text = (e: Element) =>
+    [...e.getElementsByTagName("t")].map((t) => t.textContent).join("");
+  const shared = [
+    ...(xml("xl/sharedStrings.xml")?.getElementsByTagName("si") ?? []),
+  ].map(text);
+  const styles = xml("xl/styles.xml");
+  const own = new Set(
+    [...(styles?.getElementsByTagName("numFmt") ?? [])]
+      .filter((f) => /[dy]/i.test(f.getAttribute("formatCode") ?? ""))
+      .map((f) => +f.getAttribute("numFmtId")!),
+  );
+  const isDate = [
+    ...(styles?.getElementsByTagName("cellXfs")[0]?.children ?? []),
+  ].map((x) => {
+    const id = +(x.getAttribute("numFmtId") ?? 0);
+    return (id >= 14 && id <= 17) || own.has(id);
+  });
+  return [...sheet.getElementsByTagName("row")]
+    .map((row) => {
+      const cells: string[] = [];
+      for (const c of row.getElementsByTagName("c")) {
+        const at = (c.getAttribute("r") ?? "").replace(/\d/g, "");
+        const column =
+          [...at].reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1;
+        const raw = c.getElementsByTagName("v")[0]?.textContent ?? "";
+        const type = c.getAttribute("t");
+        let value = raw;
+        if (type === "s") value = shared[+raw] ?? "";
+        else if (type === "inlineStr") value = text(c);
+        else if (raw && isDate[+(c.getAttribute("s") ?? 0)])
+          value = new Date(Date.UTC(1899, 11, 30) + +raw * DAY)
+            .toISOString()
+            .slice(0, 10);
+        cells[column < 0 ? cells.length : column] = value.trim();
+      }
+      return Array.from(cells, (x) => x ?? "");
+    })
+    .filter((r) => r.some(Boolean));
+}
+
+/** One customer per row. The first row names the columns. Password columns are left out. */
+export function fromRows(rows: string[][]): {
+  customers: Customer[];
+  columns: { title: string; key: string }[];
+  refused: string[];
+} {
+  const [head = [], ...rest] = rows;
+  const refused = head.filter((h) => PRIVATE_BOX.test(h));
+  const used = new Set<string>();
+  const columns = head.map((title) => {
+    if (!title || PRIVATE_BOX.test(title)) return { title, key: "" };
+    const found = /^(customer|client|applicant)('?s)?( full)?( name)?$/i.test(
+      title,
+    )
+      ? "name"
+      : detailFor(title);
+    const key = found && !used.has(found) ? found : CUSTOM + title;
+    used.add(key);
+    return { title, key };
+  });
+  const customers = rest.flatMap((row) => {
+    const fields: Record<string, string> = {};
+    columns.forEach(({ key }, i) => {
+      const value = row[i]?.trim();
+      if (key && value)
+        fields[key] = key === "date_of_birth" ? isoDate(value) : value;
+    });
+    return fields.name
+      ? [{ id: crypto.randomUUID(), at: Date.now(), fields, files: [] }]
+      : [];
+  });
+  return { customers, columns: columns.filter((c) => c.key), refused };
+}
+
+/** The saved customer this one repeats: the same name with the same mobile number or birth date. */
+export function sameCustomer(all: Customer[], c: Customer): Customer | null {
+  const name = plain(c.fields.name ?? "");
+  return (
+    all.find(
+      (o) =>
+        o.id !== c.id &&
+        plain(o.fields.name ?? "") === name &&
+        (["mobile", "date_of_birth"] as const).some(
+          (k) => c.fields[k] && c.fields[k] === o.fields[k],
+        ),
+    ) ?? null
+  );
+}
+
+/** A backup that opens in any sheet program. A cell must never start a formula. */
+export function toCsv(all: Customer[], title: (key: string) => string): string {
+  const keys = [...new Set(all.flatMap((c) => Object.keys(c.fields)))];
+  const safe = (v: string) =>
+    `"${(/^[=+\-@\t]/.test(v) ? "'" + v : v).replaceAll('"', '""')}"`;
+  return (
+    "\ufeff" +
+    [keys.map(title), ...all.map((c) => keys.map((k) => c.fields[k] ?? ""))]
+      .map((r) => r.map(safe).join(","))
+      .join("\r\n")
+  );
+}
+
+export const matchesText = (c: Customer, query: string) => {
+  const q = plain(query);
+  const digits = query.replace(/\D/g, "");
+  return (
+    !q ||
+    ["name", "name_ta", "village", "father_name"].some((k) =>
+      plain(c.fields[k] ?? "").includes(q),
+    ) ||
+    (digits.length > 2 &&
+      (c.fields.mobile ?? "").replace(/\D/g, "").includes(digits))
+  );
+};
