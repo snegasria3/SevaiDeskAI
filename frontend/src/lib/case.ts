@@ -1,4 +1,4 @@
-import type { FileFacts, Used } from "./api";
+import type { FileFacts, Source, Used } from "./api";
 import { ApiError } from "./api";
 import { FileProblem } from "./image";
 import type { PrepareOptions } from "./prepare";
@@ -32,7 +32,7 @@ export interface Run {
 }
 export type Message =
   | { who: "you"; text: string; docs?: string[] }
-  | { who: "ai"; text: string }
+  | { who: "ai"; text: string; sources?: Source[] }
   | { who: "problem"; text: string }
   | { who: "run"; run: string }
   | { who: "note"; text: string; language: string };

@@ -40,9 +40,17 @@ def holds(node: dict[str, Any] | None, answers: dict[str, Answer]) -> Tri:
 
 
 def valid_answers(service: Service, answers: dict[str, Any]) -> dict[str, Answer]:
-    """Keep only answers this service asks for, with an allowed value."""
+    """Keep only answers this service asks for, with an allowed value.
+
+    A question that cannot apply is answered "no" here, whatever was sent. An adult was not born
+    after 2023, so nobody is asked."""
     clean: dict[str, Answer] = {}
     for q in service.questions:
+        asked = holds(q.ask_if, clean)
+        if asked is False:
+            clean[q.id] = False
+        if not asked:
+            continue
         value = answers.get(q.id)
         if (q.answer_type == "boolean" and isinstance(value, bool)) or (
             q.answer_type == "choice" and value in {o.value for o in q.options}

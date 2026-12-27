@@ -14,9 +14,15 @@ export type Next =
   | { type: "finish" }
   | null;
 
+/** Questions that matter so far. An adult is not asked about a child's birth date. */
+export const questionsFor = (job: Pick<Job, "service" | "answers">) =>
+  (job.service?.questions ?? []).filter(
+    (q) => !q.ask_if || job.answers[q.ask_if.q] === q.ask_if.eq,
+  );
+
 export function nextStep(job: Job): Next {
   if (!job.service) return job.docs.length ? { type: "service" } : null;
-  const question = job.service.questions.find(
+  const question = questionsFor(job).find(
     (q) => !(q.id in job.answers) && !job.later.includes(q.id),
   );
   if (question) return { type: "question", question };

@@ -30,6 +30,19 @@ export interface Used {
   ms: number;
   inr: number;
 }
+let onSignedOut: () => void = () => undefined;
+export function listenSignedOut(listener: () => void) {
+  onSignedOut = listener;
+}
+/** Several calls may find the session old at once. It is renewed only once. */
+let renewing: Promise<boolean> | null = null;
+function renew(): Promise<boolean> {
+  renewing ??= api.session().then(
+    () => true,
+    () => false,
+  );
+  return renewing.finally(() => (renewing = null));
+}
 let onUsed: (used: Used[]) => void = () => undefined;
 export function listenUsed(listener: typeof onUsed) {
   onUsed = listener;
@@ -38,6 +51,7 @@ export function listenUsed(listener: typeof onUsed) {
 async function request(
   path: string,
   init: RequestInit = {},
+  again = true,
 ): Promise<Response> {
   const headers = new Headers(init.headers);
   if (init.method === "POST") headers.set("X-SevaiDesk", "1");
@@ -56,7 +70,12 @@ async function request(
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new ApiError(body?.detail?.code ?? "server");
+    const code = body?.detail?.code ?? "server";
+    if (code === "signed_out" && !path.startsWith("/auth/")) {
+      if (again && (await renew())) return request(path, init, false);
+      onSignedOut();
+    }
+    throw new ApiError(code);
   }
   const used = response.headers.get("X-Used");
   if (used && path !== "/agent") onUsed(JSON.parse(used) as Used[]);
@@ -142,6 +161,13 @@ export interface AgentResult {
   reply: string;
   actions: AgentAction[];
   log: { tool: string; ok: boolean }[];
+  sources?: Source[];
+}
+/** The official page behind an answer. */
+export interface Source {
+  title: string;
+  url: string;
+  checked: string;
 }
 
 export interface OfficialRow {
@@ -176,7 +202,29 @@ export interface OfficialService {
   site: "ok" | "unreachable" | "unknown";
 }
 
+export interface Profile {
+  id: string;
+  name: string;
+  centre: string;
+  vault_key: string;
+}
+
 export const api = {
+  accountOptions: async (): Promise<{
+    accounts: "cloud" | "device";
+    google: boolean;
+  }> => (await request("/auth/options")).json(),
+  signUp: (b: {
+    email: string;
+    password: string;
+    name: string;
+    centre: string;
+  }) => post<{ signed_in: boolean }>("/auth/signup", b),
+  signIn: (b: { email: string; password: string }) =>
+    post<{ signed_in: boolean }>("/auth/signin", b),
+  session: () => post<Profile>("/auth/session", {}),
+  signOut: () => post<{ ok: boolean }>("/auth/signout", {}),
+  deleteAccount: () => post<{ ok: boolean }>("/auth/delete", {}),
   official: async (): Promise<OfficialList> =>
     (await request("/official")).json(),
   officialService: async (id: string): Promise<OfficialService> =>

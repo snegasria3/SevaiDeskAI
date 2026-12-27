@@ -8,9 +8,9 @@ import type { CaseSummary } from "../lib/useSavedCases";
 import { useWorkspace } from "../lib/workspace";
 
 export function Cases() {
-  const { L, session, settings, cases, newCase } = useWorkspace();
+  const { L, settings, cases, newCase } = useWorkspace();
   const [query, setQuery] = useState("");
-  const keeps = Boolean(session && settings.saveCases);
+  const keeps = settings.saveCases;
   const shown = cases.filter((c) =>
     [c.label_en, c.label_ta, c.person]
       .join(" ")
@@ -32,16 +32,10 @@ export function Cases() {
       {!keeps ? (
         <Empty
           icon={FolderOpen}
-          title={
-            session
-              ? L("Saving cases is off.", "பணிகளைச் சேமிப்பது நிறுத்தப்பட்டுள்ளது.")
-              : L("Sign in to keep your cases.", "பணிகளைச் சேமிக்க உள்நுழையவும்.")
-          }
+          title={L("Saving cases is off.", "பணிகளைச் சேமிப்பது நிறுத்தப்பட்டுள்ளது.")}
         >
-          <Link to={session ? "/settings" : "/signin"} className="btn main">
-            {session
-              ? L("Open settings", "அமைப்புகளைத் திற")
-              : L("Sign in", "உள்நுழை")}
+          <Link to="/settings" className="btn main">
+            {L("Open settings", "அமைப்புகளைத் திற")}
           </Link>
         </Empty>
       ) : !cases.length ? (

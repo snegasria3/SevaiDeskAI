@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +13,16 @@ class Settings(BaseSettings):
     )
 
     sarvam_api_key: SecretStr = SecretStr("")
+    # Operator accounts. Both values are public by design; row level security guards the data.
+    supabase_url: str = Field(
+        default="", validation_alias=AliasChoices("SUPABASE_URL", "supabase_url")
+    )
+    supabase_publishable_key: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices(
+            "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY", "supabase_publishable_key"
+        ),
+    )
     # Anyone outside this computer must type this code before live AI is used.
     demo_access_code: SecretStr = SecretStr("")
     # Estimated rupees this server may spend before AI switches itself off.

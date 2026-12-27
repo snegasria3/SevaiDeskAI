@@ -5,6 +5,7 @@ import {
   listenUsed,
   type AgentAction,
   type AgentEvent,
+  type Source,
 } from "./api";
 import {
   errorCode,
@@ -425,6 +426,7 @@ export function useAgent({
             ok: true,
           }));
         let reply = "";
+        const sources = new Map<string, Source>();
         for (let round = 0; round < 4; round++) {
           if (!alive()) return null;
           if (stop.signal.aborted) break;
@@ -496,6 +498,7 @@ export function useAgent({
               latest.current.docs.find((d) => d.id === fileId)?.kind ?? null,
             ),
           );
+          result.sources?.forEach((s) => sources.set(s.url, s));
           seen = [];
           for (const action of result.actions) {
             if (!alive()) return null;
@@ -509,7 +512,11 @@ export function useAgent({
           return null;
         }
         finish("done");
-        if (reply) setMessages((m) => [...m, { who: "ai", text: reply }]);
+        if (reply)
+          setMessages((m) => [
+            ...m,
+            { who: "ai", text: reply, sources: [...sources.values()] },
+          ]);
         const spoken = [reply, nextText(nextStep(latest.current), lang)]
           .filter(Boolean)
           .join(" ")

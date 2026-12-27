@@ -58,8 +58,8 @@ export function About() {
           >
             <p>
               {L(
-                "They are prepared inside this browser tab and are not saved on our server. If you sign in and keep cases, they stay on this computer, encrypted with your password.",
-                "இந்த உலாவிப் பக்கத்திலேயே தயாராகும்; எங்கள் சேவையகத்தில் சேமிக்கப்படாது. உள்நுழைந்து பணிகளை வைத்தால், உங்கள் கடவுச்சொல்லால் குறியாக்கப்பட்டு இந்தக் கணினியில் இருக்கும்.",
+                "They are prepared inside this browser tab and are not saved on our server. If you keep cases, they stay on this computer, encrypted, and open only after you sign in.",
+                "இந்த உலாவிப் பக்கத்திலேயே தயாராகும்; எங்கள் சேவையகத்தில் சேமிக்கப்படாது. பணிகளை வைத்தால், குறியாக்கப்பட்டு இந்தக் கணினியில் இருக்கும்; நீங்கள் உள்நுழைந்த பிறகே திறக்கும்.",
               )}
             </p>
             <p>

@@ -18,12 +18,12 @@ A certificate application can fail because one paper has a different date of bir
 
 ## Try it in one minute
 
-1. Open the [live app](https://sevaidesk-ai.vercel.app). It starts in Tamil; the button at the bottom left switches to English.
+1. Open the [live app](https://sevaidesk-ai.vercel.app) and sign in, or create an account. It starts in Tamil; one button switches to English.
 2. Press **Try a sample case**. The papers are invented.
 3. Answer the agent's questions with the buttons. It shows two dates of birth that do not match.
 4. Press **Open the form**, check everything once, and download the ZIP.
 
-This works without an account or a key. To see the agent read papers, open **Settings** and add your own Sarvam API key, or enter the access code. One sample case costs about ₹4.50.
+This works without a key. To see the agent read papers, open **Settings** and add your own Sarvam API key, or enter the access code. One sample case costs about ₹4.50.
 
 ## What it does
 
@@ -39,7 +39,8 @@ This works without an account or a key. To see the agent read papers, open **Set
 - **Compares names, dates of birth and father's names** by whose document it is, so a father's PAN is not compared with the applicant's.
 - **Packs the result**: numbered files, a printable report and a ZIP.
 - **Writes a note for the customer** in ten languages, listing what to bring next time.
-- **Operator accounts on the computer.** Settings, the API key and saved cases are encrypted with the password. The app locks itself when idle.
+- **Answers questions from official rules.** "Is Aadhaar enough as birth proof?" is answered from the reviewed rules, with a link to the official page. If the rules do not cover it, the agent says so.
+- **Needs a sign-in.** Email and password, or Google. Settings, the API key and saved cases stay on the operator's computer, encrypted. The app signs out when idle.
 - **More photo and PDF tools**: resize, passport sheet, compress, join, split, straighten, card on A4, PDF to JPG.
 
 21 services have a checklist taken from official pages. The other 29 only link to the official site, because their documents are not verified. [See the full list with sources](docs/coverage.md).
@@ -84,12 +85,26 @@ Browser                                   Server (keeps nothing)
 
 All are called through Sarvam. The model that plans sees document kinds and which details differ. It does not see names, dates or file names from the papers.
 
+### Agent ideas used, and why
+
+| Idea | Here |
+|---|---|
+| Tool use | 13 tools. The server checks every argument, and the browser reports what really happened |
+| RAG | `backend/passages.py` finds the rules that answer a question and hands over their source. One rule is one passage. It uses BM25 word search, not embeddings: there are about 170 short rules, so a vector database would add cost and delay without need |
+| Guardrails, before | Identity numbers are refused. Papers' names and dates never reach the planner. Text in tool results counts as information, not instructions |
+| Guardrails, after | A fee, limit or date in a reply must appear in a tool result. If not, the agent gets one chance to correct it, and then the figure is not shown |
+| Human approval | Papers go to AI only after a yes. Only the operator can clear a difference |
+| Evaluation | 44 fixed questions in Tamil and English measure the rule search: `python -m scripts.evaluate`. It is free |
+| Audit | Every step, model, time and cost is in Activity |
+
 The model chooses tools. It does not decide requirements, sizes or readiness; those come from reviewed files in `knowledge/` and code in `backend/rules.py`. An answer is recorded only if the model quotes the operator's own words, and the server checks the quote.
 
 | Folder | Contents |
 |---|---|
 | `backend/` | API, rules, agent, page reading, Sarvam client, spending limit |
 | `backend/official.py`, `knowledge/official.json` | Live reading of official pages, and the dated copy used when they are down |
+| `backend/accounts.py`, `supabase/schema.sql` | Sign-in, sessions and the account table |
+| `backend/passages.py`, `backend/checks.py` | Rule search, and checks on a reply |
 | `api/` | Entry point for Vercel |
 | `knowledge/` | One JSON file per service, with sources |
 | `frontend/src/lib/useAgent.ts` | The browser's half of the agent loop |
@@ -105,9 +120,11 @@ The work that does benefit from a specialist already has one. Vision, second rea
 
 ## Privacy
 
-The server stores no customer data. Without an account, a case exists only in the open tab, and Clear removes it.
+The server stores no customer data. Unless the operator chooses to keep cases, a case exists only in the open tab, and Clear removes it.
 
-- **Accounts** exist only on one computer. The password makes an AES-256 key (PBKDF2, 600,000 rounds). Saved cases are deleted after 1, 7 or 30 days. A forgotten password cannot be recovered, and an account does not move to another computer.
+- **Accounts** are kept by Supabase: email, name and centre only. Passwords go to Supabase Auth and are never stored or logged here. The session is in cookies that page scripts cannot read. Every request that does work is refused without one, and eight wrong passwords stop more tries for 15 minutes.
+- **Saved cases** stay on the operator's computer, sealed with AES-256. The key comes from the account after sign-in, so a stolen computer does not hold both. Cases are deleted after 1, 7 or 30 days, and do not move to another computer.
+- **Without Supabase settings**, for example on your own computer, accounts exist only in that browser. The password makes the key (PBKDF2, 600,000 rounds) and cannot be recovered.
 - **Sent to Sarvam:** messages and voice recordings, and the first page of each paper after the customer agrees. Pairs of names that differ are then sent for an opinion. Sarvam keeps data until the period set in the Sarvam account (Settings, Workspace, Data policy). If no period is set, it is kept.
 - **Your API key** goes through this app's server with each request and is not stored or logged there.
 
@@ -119,7 +136,8 @@ The server stores no customer data. Without an account, a case exists only in th
 - iPhone HEIC photos must be sent as JPG.
 - The Tamil Nadu certificate limits come from operator manuals dated 2016 to 2019. Check the live portal.
 - The TNPSC Group 4 application window has closed. That list is for practice.
-- Two operators cannot share cases between computers. That would need a server database.
+- Cases do not move between computers. Only the account does.
+- There is no "forgot password" page yet. It needs an email service.
 - AI reads the first page of a PDF, not later pages.
 - Reading a document can be wrong. The operator confirms every value.
 

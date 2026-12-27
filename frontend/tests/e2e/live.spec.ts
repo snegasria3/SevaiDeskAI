@@ -11,6 +11,11 @@ test("the sample case with real AI: read, place, catch the wrong date, speak", a
   const shot = (name: string) =>
     page.screenshot({ path: test.info().outputPath(name + ".png") });
   await page.goto("/");
+  const secret = page.locator("input[type=password]");
+  await page.locator("input[autocomplete=name]").fill("Practice Operator");
+  await secret.first().fill("practice words 42");
+  await secret.last().fill("practice words 42");
+  await page.locator(".signin .btn.main").click();
   await page.waitForTimeout(800);
   await shot("home");
   await page.getByRole("button", { name: "English" }).click();

@@ -79,6 +79,8 @@ export interface Service extends ServiceSummary {
     label_en: string;
     label_ta: string;
     answer_type: "boolean" | "choice";
+    /** Asked only when an earlier answer has this value. */
+    ask_if: { q: string; eq: Answer } | null;
     options: { value: string; en: string; ta: string }[];
   }[];
   requirements: Requirement[];

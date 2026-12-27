@@ -1,7 +1,8 @@
 /**
- * Operator accounts on this computer. A password becomes an AES key (PBKDF2, 600,000 rounds);
- * settings, the API key and saved cases are stored only as data sealed with that key.
- * Nothing here is sent anywhere, and a forgotten password cannot be recovered.
+ * What an operator keeps on this computer, always sealed with AES-256-GCM.
+ * With online accounts the key comes from the account after sign-in, so the sealed data and
+ * its key are never stored in the same place. Without them, the password makes the key
+ * (PBKDF2, 600,000 rounds). The sealed data itself is never sent anywhere.
  */
 const ACCOUNTS = "sevaidesk.accounts";
 const ROUNDS = 600_000;
@@ -55,6 +56,22 @@ async function keyFrom(password: string, salt: Uint8Array): Promise<CryptoKey> {
     false,
     ["encrypt", "decrypt"],
   );
+}
+
+/** An online account. The key cannot be read back out of the browser's key store. */
+export async function cloudSession(profile: {
+  id: string;
+  name: string;
+  centre: string;
+  vault_key: string;
+}): Promise<Session> {
+  const raw = decode64(profile.vault_key) as BufferSource;
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, [
+    "encrypt",
+    "decrypt",
+  ]);
+  const { id, name, centre } = profile;
+  return { account: { id, name, centre, salt: "", proof: "" }, key };
 }
 
 /** The random 12-byte nonce goes in front of the sealed bytes. */

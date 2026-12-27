@@ -1,3 +1,4 @@
+import { questionsFor } from "../../lib/nextStep";
 import { Copy, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
@@ -39,7 +40,7 @@ export function Checklist({ service }: { service: Service }) {
     <>
       {service.questions.length > 0 && (
         <div className="panel questions">
-          {service.questions.map((q) => {
+          {questionsFor(job).map((q) => {
             return (
               <fieldset key={q.id}>
                 <legend>{L(q.label_en, q.label_ta)}</legend>

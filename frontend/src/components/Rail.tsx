@@ -5,7 +5,7 @@ import {
   FolderOpen,
   LayoutList,
   Lock,
-  LogIn,
+  LogOut,
   Plus,
   Settings,
   Trash2,
@@ -24,6 +24,7 @@ export function Rail({ path }: { path: string }) {
     job,
     ai,
     session,
+    door,
     saved,
     lock,
     newCase,
@@ -101,23 +102,29 @@ export function Rail({ path }: { path: string }) {
             : L("AI is off", "AI நிறுத்தத்தில்")}
         </Link>
         <div className="rail-row">
-          {session ? (
+          {session && (
             <button
               className="btn quiet"
               onClick={lock}
-              aria-label={L(
-                `Lock, ${session.account.name}`,
-                `பூட்டு, ${session.account.name}`,
-              )}
+              aria-label={
+                door === "cloud"
+                  ? L(
+                      `Sign out, ${session.account.name}`,
+                      `வெளியேறு, ${session.account.name}`,
+                    )
+                  : L(
+                      `Lock, ${session.account.name}`,
+                      `பூட்டு, ${session.account.name}`,
+                    )
+              }
             >
-              <Lock aria-hidden size={17} />
+              {door === "cloud" ? (
+                <LogOut aria-hidden size={17} />
+              ) : (
+                <Lock aria-hidden size={17} />
+              )}
               <span className="who">{session.account.name}</span>
             </button>
-          ) : (
-            <Link to="/signin" className="btn quiet">
-              <LogIn aria-hidden size={17} />
-              {L("Sign in", "உள்நுழை")}
-            </Link>
           )}
           <LanguageButton />
         </div>

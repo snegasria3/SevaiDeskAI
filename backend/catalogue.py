@@ -38,6 +38,8 @@ class Question(Strict):
     label_ta: str
     answer_type: Literal["boolean", "choice"]
     options: list[Option] = []
+    # Asked only when an earlier answer makes it matter. Otherwise the answer is "no".
+    ask_if: dict[str, Any] | None = None
 
 
 class FileSpec(Strict):
@@ -126,6 +128,13 @@ class Service(Strict):
     def consistent(self):
         sources = {s.id for s in self.sources}
         questions = {q.id for q in self.questions}
+        earlier: set[str] = set()
+        for q in self.questions:
+            if q.ask_if and q.answer_type != "boolean":
+                raise ValueError(f"{self.id}/{q.id} can be skipped only if it is yes or no")
+            if not condition_questions(q.ask_if) <= earlier:
+                raise ValueError(f"{self.id}/{q.id} depends on a later question")
+            earlier.add(q.id)
         if len({r.id for r in self.requirements}) != len(self.requirements):
             raise ValueError("Duplicate requirement id")
         for r in self.requirements:

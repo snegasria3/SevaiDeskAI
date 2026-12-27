@@ -4,9 +4,10 @@ Last full run: 27 December 2026, Windows 11.
 
 | Check | Result |
 |---|---|
-| Backend tests | 71 passed |
+| Backend tests | 91 passed |
 | Unit tests | 33 passed |
-| Browser tests, 1440×900 and 390×844 | 35 passed |
+| Browser tests, 1440×900 and 390×844 | 42 passed |
+| Rule search, 44 fixed questions | 43 correct |
 | Type checks and lint | No errors |
 
 These tests use a fake Sarvam service or a server without a key, so they cost nothing.
@@ -18,6 +19,18 @@ npm.cmd --prefix frontend run test:e2e
 ```
 
 Run `npm.cmd --prefix frontend run build` before the browser tests.
+
+## Sign-in
+
+An invented Supabase answers in these tests. They check that every working request is refused without a session, that cookies are hidden from scripts, that a copied cookie stops working after signing out, that password guessing is stopped after eight tries, that a Google link opened in another browser fails, and that errors never repeat what was typed. That last test found a real fault: a refused sign-up sent the password back in the error message. It is fixed.
+
+`supabase/schema.sql` was run twice in a throwaway Postgres. A signed-in person could open and delete only their own account. Reading or changing the table directly was refused. **It has not been run on a real Supabase project yet, and Google sign-in has not been tried for real.**
+
+## Rule search
+
+The first version was adjusted on 28 questions until all were right. On 16 fresh questions it then got 11. When no single rule stands out, the agent now receives the whole short checklist of that service. With both sets together 43 of 44 are right. The one miss asks about a PAN correction but only says "PAN". This measures what reaches the model, not what the model then says.
+
+The answers of the real model with this search have not been checked: the Sarvam key on the test computer was refused that evening.
 
 ## Finding the page in difficult photos
 
@@ -80,5 +93,5 @@ $env:E2E_URL="https://sevaidesk-ai.vercel.app"; npm.cmd --prefix frontend run te
 - Real customer documents or real phone photos
 - Real microphones in a noisy shop, or real operators
 - Firefox and Safari
-- An independent security review of the encrypted accounts
+- An independent security review of sign-in and the encrypted cases
 - Upload to any government portal

@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { api } from "./api";
+import { api, listenSignedOut } from "./api";
 import { EMPTY, errorCode, jobFacts, type CaseStep } from "./case";
 import { findConflicts, type Conflict } from "./compare";
 import { forgetPictures } from "./prepare";
@@ -231,13 +231,17 @@ function useWorkspaceValue() {
     clear();
     go("/");
   }, [clear, keeps, latest, saveNow]);
+  const { door } = account;
+  /** Saves, then closes everything. Online, the session also ends on the server. */
   const lock = useCallback(() => {
     void saveNow().finally(() => {
+      if (door === "cloud") void api.signOut().catch(() => undefined);
       clear();
       leave();
       go("/signin");
     });
-  }, [clear, leave, saveNow]);
+  }, [clear, door, leave, saveNow]);
+  useEffect(() => listenSignedOut(lock), [lock]);
   useIdle(settings.lockMinutes, Boolean(session), lock);
 
   useEffect(() => {
@@ -275,13 +279,18 @@ function useWorkspaceValue() {
     settings,
     change,
     enter: account.enter,
+    enterCloud: account.enterCloud,
+    openDoor: account.openDoor,
+    door,
+    google: account.google,
     lock,
     removeAccount: async () => {
       if (!session) return;
+      if (door === "cloud") await api.deleteAccount();
       clear();
       await vault.deleteAccount(session);
       leave();
-      go("/");
+      go("/signin");
     },
     caseStep,
     setCaseStep,

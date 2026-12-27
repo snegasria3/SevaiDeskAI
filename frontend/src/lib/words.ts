@@ -86,6 +86,11 @@ export const KIND: Record<string, Text> = {
 export const TOOL: Record<string, Text> = {
   find_service: t("Searched the services", "சேவைகளில் தேடியது"),
   check_readiness: t("Checked what is ready", "எது தயார் என்று பார்த்தது"),
+  search_rules: t(
+    "Searched the official rules",
+    "அதிகாரப்பூர்வ விதிகளில் தேடியது",
+  ),
+  check_reply: t("Corrected its answer", "தன் பதிலைத் திருத்தியது"),
   read_documents: t("Read a paper", "ஆவணத்தைப் படித்தது"),
   review_mismatches: t("Compared names and dates", "பெயர், தேதிகளை ஒப்பிட்டது"),
   prepare_file: t("Prepared a file", "கோப்பைத் தயாரித்தது"),
@@ -237,6 +242,46 @@ export const ERROR: Record<string, Text> = {
   mic: t(
     "The microphone is blocked. Allow it in the browser, or type instead.",
     "மைக் அனுமதி இல்லை. உலாவியில் அனுமதிக்கவும் அல்லது தட்டச்சு செய்யவும்.",
+  ),
+  signed_out: t("Please sign in again.", "மீண்டும் உள்நுழையவும்."),
+  bad_login: t(
+    "The email or password is not right.",
+    "மின்னஞ்சல் அல்லது கடவுச்சொல் சரியில்லை.",
+  ),
+  confirm_email: t(
+    "Open the link in our email first, then sign in.",
+    "முதலில் மின்னஞ்சலில் உள்ள இணைப்பைத் திறந்து, பிறகு உள்நுழையவும்.",
+  ),
+  have_account: t(
+    "This email already has an account. Sign in instead.",
+    "இந்த மின்னஞ்சலுக்கு ஏற்கனவே கணக்கு உள்ளது. உள்நுழையவும்.",
+  ),
+  weak_password: t(
+    "Use at least 10 characters that are hard to guess.",
+    "எளிதில் ஊகிக்க முடியாத 10 எழுத்துகளாவது தேவை.",
+  ),
+  bad_email: t("Check the email address.", "மின்னஞ்சல் முகவரியைச் சரிபார்க்கவும்."),
+  invalid: t("Check what you typed.", "உள்ளிட்டதைச் சரிபார்க்கவும்."),
+  refused: t(
+    "That was not accepted. Try again.",
+    "ஏற்கப்படவில்லை. மீண்டும் முயலவும்.",
+  ),
+  slow_down: t(
+    "Too many tries. Wait 15 minutes.",
+    "பல முறை முயன்றுவிட்டீர்கள். 15 நிமிடங்கள் காத்திருக்கவும்.",
+  ),
+  signup_closed: t("New accounts are closed.", "புதிய கணக்குகள் நிறுத்தப்பட்டுள்ளன."),
+  google: t(
+    "Google sign-in did not finish. Try again.",
+    "Google உள்நுழைவு முடியவில்லை. மீண்டும் முயலவும்.",
+  ),
+  accounts_down: t(
+    "Accounts cannot be reached now. Try again soon.",
+    "கணக்குச் சேவையை இப்போது அணுக இயலவில்லை. சிறிது நேரத்தில் முயலவும்.",
+  ),
+  accounts_setup: t(
+    "Account setup is not finished. Run supabase/schema.sql.",
+    "கணக்கு அமைப்பு முடியவில்லை. supabase/schema.sql-ஐ இயக்கவும்.",
   ),
   server: t("Something went wrong. Try again.", "பிழை ஏற்பட்டது. மீண்டும் முயலவும்."),
 };

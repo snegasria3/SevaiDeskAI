@@ -32,6 +32,28 @@ git commit -m "Describe the change"
 git push
 ```
 
+## Turn on online accounts
+
+Until this is done, sign-in is still required, but each account exists only in one browser.
+
+1. Create a free project at [supabase.com](https://supabase.com/dashboard), region Mumbai.
+2. Open **SQL Editor**, paste all of [`supabase/schema.sql`](../supabase/schema.sql), and press **Run**.
+3. Open **Authentication → URL Configuration**. Set the Site URL to `https://sevaidesk-ai.vercel.app` and add the redirect URL `https://sevaidesk-ai.vercel.app/api/auth/callback`.
+4. Open **Authentication → Sign In / Providers → Email**. Set the minimum password length to 10. Supabase's own email service is only for trying things out and does not write to everyone. For the hackathon, turn **Confirm email** off, or connect your own email service.
+5. Copy the project URL and the **publishable** key from the API settings. Never use the secret key here.
+
+```powershell
+npx.cmd vercel@latest env add SUPABASE_URL production
+```
+
+```powershell
+npx.cmd vercel@latest env add SUPABASE_PUBLISHABLE_KEY production
+```
+
+Then publish again. To use the same accounts on your computer, put both lines in `.env` too.
+
+**Google button (optional).** Turn on Google under Sign In / Providers. It needs a client ID from the Google Cloud console. The button appears by itself.
+
 ## Turn on AI
 
 Your Sarvam key stays in `.env` and is never uploaded. Add it to Vercel, with an access code that you choose. Each command asks for the value.

@@ -23,10 +23,14 @@
   },
   {
    "id": "born-after",
-   "label_en": "Was the applicant born on or after 1 October 2023?",
-   "label_ta": "1 அக்டோபர் 2023 அல்லது அதற்குப் பின் பிறந்தவரா?",
+   "label_en": "Was the child born on or after 1 October 2023?",
+   "label_ta": "குழந்தை 1 அக்டோபர் 2023 அல்லது அதற்குப் பின் பிறந்ததா?",
    "answer_type": "boolean",
-   "options": []
+   "options": [],
+   "ask_if": {
+    "q": "minor",
+    "eq": true
+   }
   }
  ],
  "requirements": [
@@ -47,7 +51,10 @@
     "image/jpeg",
     "image/png"
    ],
-   "condition": null,
+   "condition": {
+    "q": "minor",
+    "eq": false
+   },
    "file_spec": null,
    "alternatives": [
     {
@@ -91,7 +98,10 @@
     "image/jpeg",
     "image/png"
    ],
-   "condition": null,
+   "condition": {
+    "q": "minor",
+    "eq": false
+   },
    "file_spec": null,
    "alternatives": [
     {
@@ -121,6 +131,58 @@
    ],
    "notes_en": "",
    "notes_ta": ""
+  },
+  {
+   "id": "minor-aadhaar",
+   "label_en": "Child's Aadhaar",
+   "label_ta": "குழந்தையின் ஆதார்",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pan-docs"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "minor",
+    "eq": true
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "",
+   "notes_ta": ""
+  },
+  {
+   "id": "guardian",
+   "label_en": "Identity and address proof of a parent or guardian",
+   "label_ta": "பெற்றோர் / பாதுகாவலரின் அடையாள, முகவரிச் சான்று",
+   "kind": "conditional",
+   "stage": "upload",
+   "subject_role": "parent_or_guardian",
+   "media": "document",
+   "verification": "verified",
+   "source_ids": [
+    "pan-docs"
+   ],
+   "accepted_types": [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+   ],
+   "condition": {
+    "q": "minor",
+    "eq": true
+   },
+   "file_spec": null,
+   "alternatives": [],
+   "notes_en": "Counts as the child's proof of identity and address, together with the child's Aadhaar.",
+   "notes_ta": "குழந்தையின் ஆதாருடன் சேர்த்து, குழந்தையின் அடையாள, முகவரிச் சான்றாகக் கொள்ளப்படும்."
   },
   {
    "id": "dob",
@@ -194,35 +256,9 @@
    "alternatives": [],
    "notes_en": "",
    "notes_ta": ""
-  },
-  {
-   "id": "guardian",
-   "label_en": "Identity and address proof of a parent or guardian",
-   "label_ta": "பெற்றோர் / பாதுகாவலரின் அடையாள, முகவரிச் சான்று",
-   "kind": "conditional",
-   "stage": "upload",
-   "subject_role": "parent_or_guardian",
-   "media": "document",
-   "verification": "verified",
-   "source_ids": [
-    "pan-docs"
-   ],
-   "accepted_types": [
-    "application/pdf",
-    "image/jpeg",
-    "image/png"
-   ],
-   "condition": {
-    "q": "minor",
-    "eq": true
-   },
-   "file_spec": null,
-   "alternatives": [],
-   "notes_en": "",
-   "notes_ta": ""
   }
  ],
- "version": "Proof table for individuals, checked 26.12.2026",
+ "version": "Form 93 proof table and notes 1 and 3, checked 27.12.2026",
  "window_status": "not_cycle_based",
  "opens_at": null,
  "closes_at": null,
@@ -237,15 +273,15 @@
  "summary_ta": "இந்தியக் குடிமகனுக்கான புதிய பான் எண்.",
  "official_url": "https://tinpan.proteantech.in/services/pan/pan-index.html",
  "link_checked": true,
- "last_checked": "2026-12-26",
+ "last_checked": "2026-12-27",
  "sources": [
   {
    "id": "pan-docs",
    "url": "https://tinpan.proteantech.in/services/pan/documents-form_93-form_94.html",
    "issuer": "Protean (PAN service provider for the Income Tax Department)",
-   "anchor": "Individuals: proof table, items 1-26",
+   "anchor": "Form 93, individuals: proof table items 1-26, notes 1 and 3",
    "publication_date": null,
-   "retrieved_date": "2026-12-26",
+   "retrieved_date": "2026-12-27",
    "note": "Which documents count as proof of identity, address and date of birth."
   }
  ]

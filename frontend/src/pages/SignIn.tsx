@@ -1,15 +1,241 @@
 import { UserRound } from "lucide-react";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Info } from "../components/Info";
 import { Kolam } from "../components/Kolam";
 import { LanguageButton } from "../components/LanguageButton";
-import { Link } from "../components/Link";
-import { go } from "../lib/router";
+import { api } from "../lib/api";
+import { errorCode } from "../lib/case";
+import { go, useRoute } from "../lib/router";
 import { accounts, createAccount, signIn, type Account } from "../lib/vault";
+import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 
-/** Accounts live on this computer only. There is no server account to break into. */
+/** The only way in. The rest of the app is not drawn until somebody is signed in. */
 export function SignIn() {
+  const { L, door, openDoor } = useWorkspace();
+  return (
+    <div className="gate">
+      <header className="gate-top">
+        <span className="brand">
+          <Kolam n={2} />
+          <span>SevaiDesk AI</span>
+        </span>
+        <LanguageButton />
+      </header>
+      <main className="signin">
+        {door === "loading" ? (
+          <p role="status">{L("One moment…", "ஒரு நிமிடம்…")}</p>
+        ) : door === "down" ? (
+          <>
+            <h1>{L("Cannot connect", "இணைக்க இயலவில்லை")}</h1>
+            <button className="btn main" onClick={() => void openDoor()}>
+              {L("Try again", "மீண்டும் முயல்க")}
+            </button>
+          </>
+        ) : door === "cloud" ? (
+          <CloudForm />
+        ) : (
+          <DeviceForm />
+        )}
+      </main>
+      <p className="foot">
+        {L("Not a government website.", "இது அரசு இணையதளம் அல்ல.")}
+      </p>
+    </div>
+  );
+}
+
+function PersonFields({
+  name,
+  setName,
+  centre,
+  setCentre,
+}: {
+  name: string;
+  setName: (v: string) => void;
+  centre: string;
+  setCentre: (v: string) => void;
+}) {
+  const { L } = useWorkspace();
+  return (
+    <>
+      <label>
+        {L("Your name", "உங்கள் பெயர்")}
+        <input
+          required
+          value={name}
+          maxLength={60}
+          autoComplete="name"
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+      <label>
+        {L("Centre name (optional)", "மையத்தின் பெயர் (விருப்பம்)")}
+        <input
+          value={centre}
+          maxLength={80}
+          autoComplete="organization"
+          onChange={(e) => setCentre(e.target.value)}
+        />
+      </label>
+    </>
+  );
+}
+
+function PasswordField({
+  value,
+  set,
+  label,
+  fresh,
+}: {
+  value: string;
+  set: (v: string) => void;
+  label: string;
+  fresh: boolean;
+}) {
+  return (
+    <label>
+      {label}
+      <input
+        required
+        type="password"
+        maxLength={72}
+        value={value}
+        autoComplete={fresh ? "new-password" : "current-password"}
+        onChange={(e) => set(e.target.value)}
+      />
+    </label>
+  );
+}
+
+/** Email and password, or Google. Works on any computer. */
+function CloudForm() {
+  const { L, lang, google, enterCloud } = useWorkspace();
+  const problem = useRoute().endsWith("/problem");
+  const [creating, setCreating] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [centre, setCentre] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState(problem ? "google" : "");
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (creating && password.length < 10) return setError("weak_password");
+    setError("");
+    setBusy(true);
+    try {
+      const { signed_in } = creating
+        ? await api.signUp({ email, password, name, centre })
+        : await api.signIn({ email, password });
+      setPassword("");
+      if (signed_in) await enterCloud();
+      else setSent(true);
+    } catch (x) {
+      setError(errorCode(x));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (sent)
+    return (
+      <>
+        <h1>{L("Check your email", "மின்னஞ்சலைப் பார்க்கவும்")}</h1>
+        <p>
+          {L(
+            `Open the link we sent to ${email}, then sign in.`,
+            `${email}-க்கு அனுப்பிய இணைப்பைத் திறந்து, பிறகு உள்நுழையவும்.`,
+          )}
+        </p>
+        <button
+          className="btn main"
+          onClick={() => {
+            setSent(false);
+            setCreating(false);
+          }}
+        >
+          {L("Sign in", "உள்நுழை")}
+        </button>
+      </>
+    );
+  return (
+    <>
+      <h1>
+        {creating
+          ? L("Create account", "கணக்கை உருவாக்கு")
+          : L("Sign in", "உள்நுழை")}
+        <Info>
+          {L(
+            "Only your email, name and centre are kept online. Customer papers never are.",
+            "உங்கள் மின்னஞ்சல், பெயர், மையம் மட்டுமே இணையத்தில் இருக்கும். வாடிக்கையாளர் ஆவணங்கள் இருக்காது.",
+          )}
+        </Info>
+      </h1>
+      {google && (
+        <a className="btn" href="/api/auth/google">
+          {L("Continue with Google", "Google மூலம் தொடர்")}
+        </a>
+      )}
+      <form onSubmit={(e) => void submit(e)}>
+        {creating && <PersonFields {...{ name, setName, centre, setCentre }} />}
+        <label>
+          {L("Email", "மின்னஞ்சல்")}
+          <input
+            required
+            type="email"
+            value={email}
+            maxLength={200}
+            autoComplete="username"
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+        <PasswordField
+          label={
+            creating
+              ? L(
+                  "Password, 10 characters or more",
+                  "கடவுச்சொல், குறைந்தது 10 எழுத்துகள்",
+                )
+              : L("Password", "கடவுச்சொல்")
+          }
+          value={password}
+          set={setPassword}
+          fresh={creating}
+        />
+        {error && (
+          <p className="error" role="alert">
+            {ERROR[error][lang]}
+          </p>
+        )}
+        <button className="btn main" disabled={busy || !password}>
+          {busy
+            ? L("One moment…", "ஒரு நிமிடம்…")
+            : creating
+              ? L("Create account", "கணக்கை உருவாக்கு")
+              : L("Sign in", "உள்நுழை")}
+        </button>
+      </form>
+      <div className="other-ways">
+        <button
+          className="btn quiet"
+          onClick={() => {
+            setCreating(!creating);
+            setError("");
+          }}
+        >
+          {creating
+            ? L("Sign in instead", "உள்நுழைவுக்குத் திரும்பு")
+            : L("Create an account", "புதிய கணக்கை உருவாக்கு")}
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Used when no account service is set up: the account exists only on this computer. */
+function DeviceForm() {
   const { L, enter, settings } = useWorkspace();
   const [list] = useState(accounts);
   const [chosen, setChosen] = useState<Account | null>(
@@ -24,11 +250,12 @@ export function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function submit() {
+  async function submit(e: FormEvent) {
+    e.preventDefault();
     setError("");
-    if (creating && password.length < 8)
+    if (creating && password.length < 10)
       return setError(
-        L("Use at least 8 characters.", "குறைந்தது 8 எழுத்துகள் தேவை."),
+        L("Use at least 10 characters.", "குறைந்தது 10 எழுத்துகள் தேவை."),
       );
     if (creating && password !== again)
       return setError(
@@ -49,7 +276,6 @@ export function SignIn() {
           );
         await enter(session);
       }
-      // Someone who already moved to another page stays there.
       if (location.pathname.startsWith("/signin")) go("/");
     } catch {
       setError(
@@ -64,163 +290,100 @@ export function SignIn() {
   }
   const pick = !creating && !chosen;
   return (
-    <div className="gate">
-      <header className="gate-top">
-        <Link to="/" className="brand">
-          <Kolam n={2} />
-          <span>SevaiDesk AI</span>
-        </Link>
-        <LanguageButton />
-      </header>
-      <main className="signin">
-        <h1>
-          {creating
-            ? L("Create account", "கணக்கை உருவாக்கு")
-            : pick
-              ? L("Choose your account", "உங்கள் கணக்கைத் தேர்வு செய்")
-              : L(`Welcome back, ${chosen!.name}`, `வணக்கம், ${chosen!.name}`)}
+    <>
+      <h1>
+        {creating
+          ? L("Create account", "கணக்கை உருவாக்கு")
+          : pick
+            ? L("Choose your account", "உங்கள் கணக்கைத் தேர்வு செய்")
+            : L(`Welcome back, ${chosen!.name}`, `வணக்கம், ${chosen!.name}`)}
+        {creating && (
+          <Info>
+            {L(
+              "The account and its cases stay on this computer, encrypted. A forgotten password cannot be recovered.",
+              "கணக்கும் பணிகளும் இந்தக் கணினியில் மட்டும், குறியாக்கப்பட்டு இருக்கும். மறந்த கடவுச்சொல்லை மீட்க முடியாது.",
+            )}
+          </Info>
+        )}
+      </h1>
+      {pick ? (
+        <ul className="people">
+          {list.map((a) => (
+            <li key={a.id}>
+              <button className="btn" onClick={() => setChosen(a)}>
+                <UserRound aria-hidden size={18} />
+                <span className="two-line">
+                  <strong>{a.name}</strong>
+                  {a.centre && <span>{a.centre}</span>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <form onSubmit={(e) => void submit(e)}>
           {creating && (
-            <Info>
-              {L(
-                "The account and its cases stay on this computer, encrypted. A forgotten password cannot be recovered.",
-                "கணக்கும் பணிகளும் இந்தக் கணினியில் மட்டும், குறியாக்கப்பட்டு இருக்கும். மறந்த கடவுச்சொல்லை மீட்க முடியாது.",
-              )}
-            </Info>
+            <PersonFields {...{ name, setName, centre, setCentre }} />
           )}
-        </h1>
-        {pick ? (
-          <ul className="people">
-            {list.map((a) => (
-              <li key={a.id}>
-                <button className="btn" onClick={() => setChosen(a)}>
-                  <UserRound aria-hidden size={18} />
-                  <span className="two-line">
-                    <strong>{a.name}</strong>
-                    {a.centre && <span>{a.centre}</span>}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
+          <PasswordField
+            label={L("Password", "கடவுச்சொல்")}
+            value={password}
+            set={setPassword}
+            fresh={creating}
+          />
+          {creating && (
+            <>
+              <PasswordField
+                label={L("Password again", "மீண்டும் கடவுச்சொல்")}
+                value={again}
+                set={setAgain}
+                fresh
+              />
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={keep}
+                  onChange={(e) => setKeep(e.target.checked)}
+                />
+                {L("Keep my cases for 7 days", "என் பணிகளை 7 நாட்கள் வைக்கவும்")}
+              </label>
+            </>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="btn main" disabled={busy || !password}>
+            {busy
+              ? L("One moment…", "ஒரு நிமிடம்…")
+              : creating
+                ? L("Create account", "கணக்கை உருவாக்கு")
+                : L("Sign in", "உள்நுழை")}
+          </button>
+        </form>
+      )}
+      {list.length > 0 && (
+        <div className="other-ways">
+          {!creating && chosen && list.length > 1 && (
+            <button className="btn quiet" onClick={() => setChosen(null)}>
+              {L("Choose another account", "வேறு கணக்கைத் தேர்வு செய்")}
+            </button>
+          )}
+          <button
+            className="btn quiet"
+            onClick={() => {
+              setCreating(!creating);
+              setPassword("");
+              setError("");
             }}
           >
-            {creating && (
-              <>
-                <label>
-                  {L("Your name", "உங்கள் பெயர்")}
-                  <input
-                    required
-                    value={name}
-                    maxLength={60}
-                    autoComplete="name"
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </label>
-                <label>
-                  {L("Centre name (optional)", "மையத்தின் பெயர் (விருப்பம்)")}
-                  <input
-                    value={centre}
-                    maxLength={80}
-                    autoComplete="organization"
-                    onChange={(e) => setCentre(e.target.value)}
-                  />
-                </label>
-              </>
-            )}
-            <label>
-              {L("Password", "கடவுச்சொல்")}
-              <input
-                required
-                type="password"
-                value={password}
-                autoComplete={creating ? "new-password" : "current-password"}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
-            {creating && (
-              <>
-                <label>
-                  {L("Password again", "மீண்டும் கடவுச்சொல்")}
-                  <input
-                    required
-                    type="password"
-                    value={again}
-                    autoComplete="new-password"
-                    onChange={(e) => setAgain(e.target.value)}
-                  />
-                </label>
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={keep}
-                    onChange={(e) => setKeep(e.target.checked)}
-                  />
-                  {L("Keep my cases for 7 days", "என் பணிகளை 7 நாட்கள் வைக்கவும்")}
-                </label>
-              </>
-            )}
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            <button className="btn main" disabled={busy || !password}>
-              {busy
-                ? L("One moment…", "ஒரு நிமிடம்…")
-                : creating
-                  ? L("Create account", "கணக்கை உருவாக்கு")
-                  : L("Sign in", "உள்நுழை")}
-            </button>
-          </form>
-        )}
-        <div className="other-ways">
-          {creating
-            ? list.length > 0 && (
-                <button
-                  className="btn quiet"
-                  onClick={() => {
-                    setCreating(false);
-                    setError("");
-                  }}
-                >
-                  {L("Sign in instead", "உள்நுழைவுக்குத் திரும்பு")}
-                </button>
-              )
-            : [
-                chosen && list.length > 1 && (
-                  <button
-                    key="other"
-                    className="btn quiet"
-                    onClick={() => setChosen(null)}
-                  >
-                    {L("Choose another account", "வேறு கணக்கைத் தேர்வு செய்")}
-                  </button>
-                ),
-                <button
-                  key="new"
-                  className="btn quiet"
-                  onClick={() => {
-                    setCreating(true);
-                    setPassword("");
-                    setError("");
-                  }}
-                >
-                  {L("Create an account", "புதிய கணக்கை உருவாக்கு")}
-                </button>,
-              ]}
-          <Link to="/" className="btn quiet">
-            {L("Continue as a guest", "விருந்தினராகத் தொடர்")}
-          </Link>
+            {creating
+              ? L("Sign in instead", "உள்நுழைவுக்குத் திரும்பு")
+              : L("Create an account", "புதிய கணக்கை உருவாக்கு")}
+          </button>
         </div>
-      </main>
-      <p className="foot">
-        {L("Not a government website.", "இது அரசு இணையதளம் அல்ல.")}
-      </p>
-    </div>
+      )}
+    </>
   );
 }

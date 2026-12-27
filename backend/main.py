@@ -12,9 +12,11 @@ from typing import Any, Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from .accounts import ACCESS, Accounts, account_routes
 from .agent import Turn, as_lines, run_turn
 from .catalogue import categories, services
 from .config import ROOT, Settings
@@ -102,9 +104,11 @@ def create_app(
     settings: Settings | None = None,
     sarvam: Sarvam | None = None,
     official: Official | None = None,
+    accounts: Accounts | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     official = official or Official(settings.live_sources)
+    accounts = accounts or Accounts(settings)
     ledger = sarvam.ledger if sarvam else Ledger(settings)
     has_key = bool(settings.sarvam_api_key.get_secret_value().strip())
 
@@ -168,6 +172,12 @@ def create_app(
         if LONG_NUMBER.search(text) or PAN_NUMBER.search(text):
             raise HTTPException(422, {"code": "identity_number"})
 
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request: Request, error: RequestValidationError):
+        # The standard answer repeats what was sent, which could be a password or a name.
+        fields = [".".join(map(str, e["loc"][1:])) for e in error.errors()]
+        return JSONResponse({"detail": {"code": "invalid", "fields": fields}}, 422)
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
         api = request.url.path.startswith("/api/")
@@ -182,6 +192,15 @@ def create_app(
                 return JSONResponse({"detail": {"code": "length"}}, 411)
             if length > MAX_BODY:
                 return JSONResponse({"detail": {"code": "too_large"}}, 413)
+            # Public pages of the catalogue stay open. Everything that does work needs a person.
+            if accounts.on and not request.url.path.startswith("/api/auth/"):
+                token = request.cookies.get(ACCESS, "")
+                try:
+                    known = await asyncio.to_thread(accounts.signed_in, token)
+                except HTTPException as error:
+                    return JSONResponse({"detail": error.detail}, error.status_code)
+                if not known:
+                    return JSONResponse({"detail": {"code": "signed_out"}}, 401)
         response = await call_next(request)
         for name, value in SECURITY_HEADERS.items():
             response.headers[name] = value
@@ -192,6 +211,8 @@ def create_app(
         if api and "cache-control" not in response.headers:
             response.headers["Cache-Control"] = "no-store"
         return response
+
+    app.include_router(account_routes(accounts, settings.hosted))
 
     @app.get("/api/health")
     async def health(request: Request):

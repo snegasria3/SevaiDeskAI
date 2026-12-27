@@ -25,10 +25,10 @@ const PAGES: Partial<Record<string, () => ReactNode>> = {
 };
 
 export function App() {
-  const { L, lang, loadError, load } = useWorkspace();
+  const { L, lang, loadError, load, session } = useWorkspace();
   const path = useRoute();
   const page = path.split("/")[1];
-  if (page === "signin") return <SignIn />;
+  if (!session) return <SignIn />;
   const Page = PAGES[page] ?? Agent;
   return (
     <>

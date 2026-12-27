@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { setKeys } from "./api";
+import { api, setKeys } from "./api";
+import { go } from "./router";
 import { DEFAULTS, type Settings } from "./settings";
 import * as vault from "./vault";
 
 const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
 
-/** Settings live in memory. For a signed-in operator they are also kept, sealed. */
+/** Where sign-in stands: which kind of account this server uses, or why that is not known. */
+export type Door = "loading" | "down" | "cloud" | "device";
+
+/** Settings live in memory while signed in, and are kept sealed on this computer. */
 export function useAccount() {
   const [session, setSession] = useState<vault.Session | null>(null);
   const [settings, setLocal] = useState<Settings>(DEFAULTS);
+  const [door, setDoor] = useState<Door>("loading");
+  const [google, setGoogle] = useState(false);
   const latest = useRef(settings);
   const active = useRef<vault.Session | null>(null);
   const apply = useCallback((next: Settings) => {
@@ -48,7 +54,38 @@ export function useAccount() {
     apply({ ...DEFAULTS, lang: latest.current.lang });
   }, [apply]);
 
-  return { session, settings, latest, change, enter, leave };
+  /** Enters with the online session in this browser's cookies. */
+  const enterCloud = useCallback(async () => {
+    await enter(await vault.cloudSession(await api.session()));
+    if (location.pathname.startsWith("/signin")) go("/");
+  }, [enter]);
+
+  const openDoor = useCallback(async () => {
+    setDoor("loading");
+    try {
+      const found = await api.accountOptions();
+      setGoogle(found.google);
+      // Signed in already, for example after a refresh of the page.
+      if (found.accounts === "cloud") await enterCloud().catch(() => undefined);
+      setDoor(found.accounts);
+    } catch {
+      setDoor("down");
+    }
+  }, [enterCloud]);
+  useEffect(() => void openDoor(), [openDoor]);
+
+  return {
+    session,
+    settings,
+    latest,
+    change,
+    enter,
+    leave,
+    door,
+    google,
+    openDoor,
+    enterCloud,
+  };
 }
 
 /** Calls `lock` after some minutes without a key press, touch or click. */

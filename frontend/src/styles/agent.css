@@ -586,3 +586,17 @@ dialog.paper-dialog {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+.sources a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

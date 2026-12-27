@@ -2,9 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { unzipSync } from "fflate";
 import { PDFDocument, StandardFonts } from "pdf-lib";
+import { deviceOnly, online, PROFILE } from "./account";
 import { photograph, PAPERS } from "./photos";
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page, context }) => {
+  await online(context);
   page.on("pageerror", (error) => {
     throw error;
   });
@@ -237,10 +239,18 @@ test("clearing leaves nothing for the next customer", async ({
   const kept = await page.evaluate(async () => [
     localStorage.length,
     sessionStorage.length,
-    (await indexedDB.databases()).length,
     (await caches.keys()).length,
+    // Only the operator's own settings stay, sealed.
+    ...(await new Promise<IDBValidKey[]>((done) => {
+      const o = indexedDB.open("sevaidesk");
+      o.onsuccess = () => {
+        const all = o.result.transaction("sealed").objectStore("sealed");
+        all.getAllKeys().onsuccess = (e) =>
+          done((e.target as IDBRequest<IDBValidKey[]>).result);
+      };
+    })),
   ]);
-  expect(kept).toEqual([0, 0, 0, 0]);
+  expect(kept).toEqual([0, 0, 0, PROFILE.id + "/settings"]);
   expect(await context.cookies()).toEqual([]);
 });
 
@@ -355,7 +365,6 @@ test("photo tools @phone", async ({ page }) => {
   expect(jpg.length).toBeLessThanOrEqual(50_000);
 
   await page.goto("/tools/sheet");
-  await page.getByRole("button", { name: "English" }).click();
   await page
     .locator(".drop input")
     .setInputFiles(await picture(page, 700, 900));
@@ -444,7 +453,6 @@ test("pages share one left edge and never scroll sideways @phone", async ({
     "/cases",
     "/activity",
     "/settings",
-    "/signin",
   ]) {
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
@@ -826,6 +834,7 @@ test("two readings that differ are shown and the operator decides", async ({
 
 const PASSWORD = "practice words 42";
 async function signUp(page: Page) {
+  await deviceOnly(page);
   await english(page, "/signin");
   await page.getByLabel("Your name").fill("Practice Operator");
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
@@ -991,4 +1000,155 @@ test("explanations open from the (i) button and close with Escape @phone", async
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await page.keyboard.press("Escape");
   await expect(text).toBeHidden();
+});
+
+test("nobody gets in without an account @phone", async ({ page, context }) => {
+  await context.unroute("**/api/auth/**");
+  const state = await online(context, false);
+  for (const path of ["/", "/services", "/prepare", "/tools", "/settings"]) {
+    await page.goto(path);
+    await expect(page.locator("input[type=password]")).toBeVisible();
+    await expect(page.locator("nav, .composer, .panel")).toHaveCount(0);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByText(/guest/i)).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Continue with Google" }),
+  ).toHaveAttribute("href", "/api/auth/google");
+  await page.getByLabel("Email").fill("operator@example.com");
+  await page.getByLabel("Password").fill("a wrong password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("not right");
+  await page.getByLabel("Password").fill("practice words 42");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  // The page they asked for opens, and a refresh does not ask again.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator(".signin")).toHaveCount(0);
+  await page.getByRole("button", { name: /^(Sign out|வெளியேறு), / }).click();
+  await expect(page.locator("input[type=password]")).toBeVisible();
+  await expect.poll(() => state.calls).toContain("signout");
+  await page.goBack();
+  await expect(page.locator("nav")).toHaveCount(0);
+});
+
+test("creating an account asks for a strong password, then for the email", async ({
+  page,
+  context,
+}) => {
+  await context.unroute("**/api/auth/**");
+  await online(context, false);
+  await english(page);
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByLabel("Your name").fill("Practice Operator");
+  await page.getByLabel("Email").fill("operator@example.com");
+  await page.getByLabel(/^Password/).fill("short");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("alert")).toContainText("10 characters");
+  await page.getByLabel(/^Password/).fill("practice words 42");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Check your email" }),
+  ).toBeVisible();
+});
+
+test("an old session is renewed quietly, and an ended one closes the app", async ({
+  page,
+  context,
+}) => {
+  await context.unroute("**/api/auth/**");
+  const state = await online(context);
+  await english(page, "/services");
+  const refused = (times: number) =>
+    page.route(
+      "**/api/evaluate",
+      (r) =>
+        r.fulfill({ status: 401, json: { detail: { code: "signed_out" } } }),
+      { times },
+    );
+  await refused(1);
+  await page.getByRole("searchbox").fill("REV-103");
+  await page.locator(".service").first().click();
+  await expect(page.getByRole("link", { name: /^Open the form,/ })).toHaveText(
+    /of/,
+  );
+  expect(state.calls.filter((c) => c === "session").length).toBeGreaterThan(1);
+  state.in = false;
+  await refused(5);
+  await page.locator(".next button").first().click();
+  await expect(page.locator("input[type=password]")).toBeVisible();
+});
+
+test("cases of an online account open again after signing in", async ({
+  page,
+}) => {
+  await english(page, "/settings");
+  await page.getByLabel(/Keep cases on this computer/).click();
+  await page.getByRole("link", { name: "Services" }).click();
+  await page.getByRole("searchbox").fill("REV-103");
+  await page.locator(".service").first().click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByRole("button", { name: /^Sign out, / }).click();
+  await page.getByLabel("Email").fill("operator@example.com");
+  await page.getByLabel("Password").fill("practice words 42");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("link", { name: "Cases" }).click();
+  await expect(page.locator(".case-open")).toContainText("Income Certificate");
+});
+
+test("PAN: the 2023 question is only for a child", async ({ page }) => {
+  await english(page, "/services");
+  await page.getByRole("searchbox").fill("New PAN");
+  await page.locator(".service").first().click();
+  const next = page.locator(".next");
+  await expect(next).toContainText("under 18");
+  await next.getByRole("button", { name: "No", exact: true }).click();
+  await expect(page.locator(".log")).not.toContainText("2023");
+  await toForm(page);
+  await expect(page.locator(".questions fieldset")).toHaveCount(1);
+  await expect(page.locator(".req.missing")).toHaveCount(3);
+  await expect(page.locator(".req.question")).toHaveCount(0);
+  await page.getByRole("radio", { name: "Yes" }).check();
+  await expect(page.locator(".questions fieldset")).toHaveCount(2);
+  await expect(page.locator(".questions")).toContainText(
+    "Was the child born on or after 1 October 2023?",
+  );
+  await page.locator("fieldset").nth(1).getByText("Yes").click();
+  await expect(page.locator(".req.missing")).toHaveCount(3);
+  await expect(page.locator(".reqs").first()).toContainText("Child's Aadhaar");
+  // Back to an adult: the child's answer no longer counts.
+  await page
+    .locator("fieldset")
+    .first()
+    .getByText("No", { exact: true })
+    .click();
+  await expect(page.locator(".reqs").first()).toContainText(
+    "Proof of identity",
+  );
+});
+
+test("an answer about the rules shows its official source", async ({
+  page,
+}) => {
+  await aiOn(page);
+  await silent(page);
+  const url = "https://tinpan.proteantech.in/services/pan/x.html";
+  const reply = stream("Aadhaar is not accepted as birth proof.");
+  reply.body = reply.body.replace(
+    '"log":[]',
+    `"log":[],"sources":[{"title":"Protean","url":"${url}","checked":"2026-12-27"}]`,
+  );
+  await page.route("**/api/agent", (r) => r.fulfill(reply));
+  await english(page);
+  await page.locator(".composer textarea").fill("Is Aadhaar enough for PAN?");
+  await page.locator(".composer textarea").press("Enter");
+  await expect(page.locator(".sources a")).toHaveAttribute("href", url);
 });

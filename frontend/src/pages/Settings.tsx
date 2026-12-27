@@ -7,7 +7,6 @@ import {
 } from "react";
 import { AccessCode } from "../components/AccessCode";
 import { Info } from "../components/Info";
-import { Link } from "../components/Link";
 import { Page } from "../components/Page";
 import { api } from "../lib/api";
 import { errorCode } from "../lib/case";
@@ -83,12 +82,14 @@ export function SettingsPage() {
     settings: s,
     change,
     session,
+    door,
     lock,
     removeAccount,
   } = useWorkspace();
   const [key, setKey] = useState("");
   const [state, setState] = useState<"" | "busy" | "good" | string>("");
   const [sure, setSure] = useState(false);
+  const [gone, setGone] = useState("");
   const mode = {
     live: s.apiKey
       ? L("On, your key", "இயக்கத்தில், உங்கள் விசை")
@@ -112,19 +113,6 @@ export function SettingsPage() {
   }
   return (
     <Page title={L("Settings", "அமைப்புகள்")}>
-      {!session && (
-        <div className="notice">
-          <p>
-            {L(
-              "As a guest, your changes last until you close this tab.",
-              "விருந்தினராக இருந்தால், மாற்றங்கள் இந்தப் பக்கத்தை மூடும் வரை மட்டுமே.",
-            )}
-          </p>
-          <Link to="/signin" className="btn">
-            {L("Sign in", "உள்நுழை")}
-          </Link>
-        </div>
-      )}
       <Group title={L("AI connection", "AI இணைப்பு")}>
         <div className="field">
           <strong>Sarvam AI</strong>
@@ -304,7 +292,9 @@ export function SettingsPage() {
               {session.account.centre && <span>{session.account.centre}</span>}
             </span>
             <button className="btn" onClick={lock}>
-              {L("Lock now", "இப்போது பூட்டு")}
+              {door === "cloud"
+                ? L("Sign out", "வெளியேறு")
+                : L("Lock now", "இப்போது பூட்டு")}
             </button>
           </div>
           <Toggle
@@ -312,8 +302,8 @@ export function SettingsPage() {
             set={(saveCases) => change({ saveCases })}
             title={L("Keep cases on this computer", "பணிகளை இந்தக் கணினியில் வை")}
             note={L(
-              "Encrypted with your password. Never sent anywhere.",
-              "உங்கள் கடவுச்சொல்லால் குறியாக்கப்படும். எங்கும் அனுப்பப்படாது.",
+              "Encrypted. Opens only when you sign in. Never sent anywhere.",
+              "குறியாக்கப்படும். நீங்கள் உள்நுழைந்தால் மட்டுமே திறக்கும். எங்கும் அனுப்பப்படாது.",
             )}
           />
           <Field title={L("Delete cases after", "பணிகளை நீக்கும் காலம்")}>
@@ -328,7 +318,13 @@ export function SettingsPage() {
               ))}
             </select>
           </Field>
-          <Field title={L("Lock when idle", "பயன்படுத்தாதபோது பூட்டு")}>
+          <Field
+            title={
+              door === "cloud"
+                ? L("Sign out when idle", "பயன்படுத்தாதபோது வெளியேறு")
+                : L("Lock when idle", "பயன்படுத்தாதபோது பூட்டு")
+            }
+          >
             <select
               value={s.lockMinutes}
               onChange={(e) => change({ lockMinutes: +e.target.value })}
@@ -346,7 +342,9 @@ export function SettingsPage() {
             {sure ? (
               <button
                 className="btn danger"
-                onClick={() => void removeAccount()}
+                onClick={() =>
+                  void removeAccount().catch((e) => setGone(errorCode(e)))
+                }
               >
                 {L(
                   "Yes, delete account, key and all cases",
@@ -357,6 +355,11 @@ export function SettingsPage() {
               <button className="btn" onClick={() => setSure(true)}>
                 {L("Delete this account", "இந்தக் கணக்கை நீக்கு")}
               </button>
+            )}
+            {gone && (
+              <p className="error" role="alert">
+                {ERROR[gone][lang]}
+              </p>
             )}
           </div>
         </Group>

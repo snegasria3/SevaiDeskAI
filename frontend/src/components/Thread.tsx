@@ -2,12 +2,14 @@ import {
   Check,
   ChevronDown,
   Copy,
+  ExternalLink,
   LoaderCircle,
   Square,
   TriangleAlert,
   Volume2,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { Source } from "../lib/api";
 import type { Message, Run } from "../lib/case";
 import { ERROR, LANGUAGE, TOOL } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
@@ -122,12 +124,33 @@ function CustomerNote({
   );
 }
 
-function Reply({ text, last }: { text: string; last: boolean }) {
+function Reply({
+  text,
+  sources = [],
+  last,
+}: {
+  text: string;
+  sources?: Source[];
+  last: boolean;
+}) {
   const { L, ai, voice, say, hush } = useWorkspace();
   const speaking = last && voice === "speaking";
   return (
     <div className="turn">
-      <p className="say ai">{text}</p>
+      <div>
+        <p className="say ai">{text}</p>
+        {sources.length > 0 && (
+          <p className="sources">
+            {L("Source:", "ஆதாரம்:")}{" "}
+            {sources.map((s) => (
+              <a key={s.url} href={s.url} target="_blank" rel="noreferrer">
+                {s.title}
+                <ExternalLink aria-hidden size={13} />
+              </a>
+            ))}
+          </p>
+        )}
+      </div>
       {ai === "live" && last && (
         <button
           className="btn quiet icon small"
@@ -194,7 +217,9 @@ export function Thread({ children }: { children?: ReactNode }) {
       case "note":
         return <CustomerNote key={i} message={m} />;
       case "ai":
-        return <Reply key={i} text={m.text} last={i === last} />;
+        return (
+          <Reply key={i} text={m.text} sources={m.sources} last={i === last} />
+        );
     }
   };
   return (
