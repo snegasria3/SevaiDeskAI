@@ -1,12 +1,8 @@
 import { ExternalLink, FileText, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import {
-  api,
-  type OfficialList,
-  type OfficialRow,
-  type OfficialService,
-} from "../lib/api";
+import { api, type OfficialList, type OfficialRow } from "../lib/api";
 import type { Service } from "../lib/types";
+import { useOfficial } from "../lib/useOfficial";
 import { useWorkspace } from "../lib/workspace";
 
 type Say = (en: string, ta: string) => string;
@@ -81,18 +77,7 @@ function Papers({ row }: { row: OfficialRow }) {
 /** What the official sites say right now, beside our reviewed checklist. */
 export function OfficialPanel({ service }: { service: Service }) {
   const { L } = useWorkspace();
-  const [info, setInfo] = useState<OfficialService | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let current = true;
-    setInfo(null);
-    setFailed(false);
-    api.officialService(service.id).then(
-      (i) => current && setInfo(i),
-      () => current && setFailed(true),
-    );
-    return () => void (current = false);
-  }, [service.id]);
+  const { info, failed } = useOfficial(service.id);
   if (failed) return null;
   if (!info)
     return (

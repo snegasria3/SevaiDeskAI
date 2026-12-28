@@ -24,12 +24,24 @@ COMMON = set(
 ENOUGH = 2.2  # Below this, a passage shares only an unimportant word with the question.
 
 
+FIELDS = {
+    "name": ("Name", "பெயர்"),
+    "date_of_birth": ("Date of birth", "பிறந்த தேதி"),
+    "father_name": ("Father's name", "தந்தை பெயர்"),
+}
+# Words people use in questions about these, which the rules themselves do not contain.
+MISMATCH = "different differ difference mismatch match வேறுபாடு வேறு பொருந்தவில்லை பொருந்தாது"
+FEE = "fee cost charge price money கட்டணம் செலவு பணம்"
+
+
 class Passage(NamedTuple):
     service: Service
     title: str
     text: str
     source: dict[str, str]
     words: Counter[str]
+    # Found only by a question with one of these words. Empty means always.
+    only: frozenset[str] = frozenset()
 
 
 def words(text: str) -> list[str]:
@@ -64,6 +76,19 @@ def passages() -> list[Passage]:
             text = ". ".join(p.rstrip(".") for p in parts if p)
             index = Counter(words(" ".join([text, r.subject_role.replace("_", " "), *tamil])))
             out.append(Passage(s, r.label_en, text, source_of(s, r.source_ids), index))
+        for m in s.matching:
+            en, ta = FIELDS[m.field]
+            text = f"{en} differs between papers. {m.note_en}"
+            index = Counter(words(f"{text} {MISMATCH} {ta} {m.note_ta}"))
+            only = frozenset(words(MISMATCH))
+            out.append(
+                Passage(s, text.split(". ")[0], text, source_of(s, m.source_ids), index, only)
+            )
+        for f in s.fees:
+            text = f"Fee: {f.label_en}. Rs {f.inr}"
+            index = Counter(words(f"{text} {FEE} {f.label_ta}"))
+            only = frozenset(words(FEE))
+            out.append(Passage(s, "Fee", text, source_of(s, f.source_ids), index, only))
         if s.sources:
             for en, ta in zip(s.open_issues, s.open_issues_ta, strict=False):
                 index = Counter(words(f"{en} {ta}"))
@@ -73,8 +98,12 @@ def passages() -> list[Passage]:
 
 @lru_cache
 def rarity() -> dict[str, float]:
-    count = Counter(w for p in passages() for w in p.words)
-    n = len(passages())
+    usual = [p for p in passages() if not p.only]
+    count = Counter(w for p in usual for w in p.words)
+    for p in passages():
+        for w in p.words:
+            count.setdefault(w, 1)
+    n = len(usual)
     return {w: math.log(1 + (n - c + 0.5) / (c + 0.5)) for w, c in count.items()}
 
 
@@ -101,10 +130,13 @@ def find_passages(question: str, service_id: str | None = None, limit: int = 4) 
     asked = set(words(question))
     asked = asked - names or asked
     rare = rarity()
-    average = sum(p.words.total() for p in passages()) / max(1, len(passages()))
+    usual = [p.words.total() for p in passages() if not p.only]
+    average = sum(usual) / max(1, len(usual))
     scored = []
     for p in passages():
         if scope and p.service.id not in scope:
+            continue
+        if p.only and not (scope and asked & p.only):
             continue
         score = 0.0
         for w in asked & p.words.keys():

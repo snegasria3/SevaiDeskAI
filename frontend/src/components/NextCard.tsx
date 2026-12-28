@@ -1,13 +1,18 @@
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { nextStep, nextText, type Next } from "../lib/nextStep";
+import { missingDetails } from "../lib/formDetails";
+import { decidingItem } from "../lib/rules";
 import type { Service } from "../lib/types";
-import { ROLE } from "../lib/words";
+import { FIELD, ROLE } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Applicant } from "./Applicant";
+import { Details } from "./Details";
 import { FilePick } from "./FilePick";
 import { Info } from "./Info";
 import { Link } from "./Link";
+import { Notes } from "./Notes";
+import { RuleNote } from "./RuleNote";
 import { ServiceChips } from "./ServiceChips";
 import { ToPortal } from "./ToPortal";
 
@@ -15,8 +20,8 @@ type Of<T> = Extract<Next, { type: T }>;
 
 /** What the agent needs from the operator now, with buttons that answer it. */
 export function NextCard() {
-  const { L, job, thinking, asking } = useWorkspace();
-  const next = nextStep(job);
+  const { L, job, person, thinking } = useWorkspace();
+  const next = nextStep(job, person);
   const box = useRef<HTMLElement>(null);
   const replied = useRef(false);
   const key =
@@ -33,7 +38,7 @@ export function NextCard() {
         ?.focus({ preventScroll: true });
     replied.current = false;
   }, [key]);
-  if (thinking || asking || !next) return null;
+  if (thinking || !next) return null;
   let body: ReactNode;
   switch (next.type) {
     case "service":
@@ -44,6 +49,9 @@ export function NextCard() {
       break;
     case "difference":
       body = <Difference next={next} />;
+      break;
+    case "details":
+      body = <AskDetails next={next} service={job.service!} />;
       break;
     case "finish":
       body = job.service?.requirements.length ? (
@@ -69,7 +77,7 @@ function WhichService({ next }: { next: Of<"service"> }) {
   const { lang } = useWorkspace();
   return (
     <>
-      <Applicant />
+      <Applicant service={null} />
       <p className="say ai">{nextText(next, lang)}</p>
       <ServiceChips />
     </>
@@ -128,11 +136,23 @@ export function answersTo(q: Service["questions"][number], lang: "ta" | "en") {
 }
 
 function Difference({ next }: { next: Of<"difference"> }) {
-  const { L, lang, job, kindName, resolve, chooseReading, postpone, post } =
-    useWorkspace();
+  const {
+    L,
+    lang,
+    job,
+    kindName,
+    resolve,
+    chooseReading,
+    chooseValue,
+    postpone,
+    post,
+  } = useWorkspace();
   const { conflict: c } = next;
   const text = nextText(next, lang);
   const hint = job.hints[c.id];
+  // Only the applicant's own details go into the form.
+  const own = c.role === "applicant";
+  const decides = decidingItem(job.service, c, job.docs);
   /** The paper's place in the checklist, or else what it looks like. */
   const paper = (id: string) => {
     const doc = job.docs.find((d) => d.id === id);
@@ -183,19 +203,25 @@ function Difference({ next }: { next: Of<"difference"> }) {
         {text}
         <Info>
           {L(
-            "If a paper is wrong, the office that issued it must correct it. If it was read wrongly, correct it in the form.",
-            "ஆவணம் தவறாக இருந்தால், வழங்கிய அலுவலகமே திருத்த வேண்டும். தவறாகப் படிக்கப்பட்டிருந்தால், படிவத்தில் திருத்தவும்.",
+            "The value you choose goes into the form. If a paper is wrong, the office that issued it must correct it. If it was read wrongly, correct it in the form.",
+            "நீங்கள் தேர்வு செய்வதே படிவத்தில் வரும். ஆவணம் தவறாக இருந்தால், வழங்கிய அலுவலகமே திருத்த வேண்டும். தவறாகப் படிக்கப்பட்டிருந்தால், படிவத்தில் திருத்தவும்.",
           )}
         </Info>
       </p>
       <dl className="versus">
         {c.items.map((i, n) => (
-          <div key={n}>
+          <div key={n} className={n === decides ? "counts" : ""}>
             <dt>{paper(i.docId)}</dt>
             <dd>{i.value}</dd>
+            {n === decides && (
+              <dd className="tag good">
+                {L("Counts for this service", "இந்தச் சேவைக்கு இதுவே கணக்கு")}
+              </dd>
+            )}
           </div>
         ))}
       </dl>
+      {own && <RuleNote conflict={c} />}
       {hint !== undefined && (hint >= 0.8 || hint <= 0.2) && (
         <p className="hint">
           {hint >= 0.8
@@ -204,25 +230,65 @@ function Difference({ next }: { next: Of<"difference"> }) {
         </p>
       )}
       <div className="replies">
-        <button
-          className="btn"
-          onClick={() => {
-            resolve(c.id, true);
-            reply(L("Checked, it is fine", "பார்த்தேன், சரிதான்"));
-          }}
-        >
-          {L("Checked, it is fine", "பார்த்தேன், சரிதான்")}
-        </button>
+        {own ? (
+          c.items.map((i, n) => (
+            <button
+              key={n}
+              className={"btn" + (n === decides ? " main" : "")}
+              onClick={() => {
+                chooseValue(c, n);
+                reply(i.value);
+              }}
+            >
+              {i.value}
+            </button>
+          ))
+        ) : (
+          <button
+            className="btn"
+            onClick={() => {
+              resolve(c.id, true);
+              reply(L("Checked, it is fine", "பார்த்தேன், சரிதான்"));
+            }}
+          >
+            {L("Checked, it is fine", "பார்த்தேன், சரிதான்")}
+          </button>
+        )}
         {later}
       </div>
     </>
   );
 }
 
+function AskDetails({
+  next,
+  service,
+}: {
+  next: Of<"details">;
+  service: Service;
+}) {
+  const { lang, postpone } = useWorkspace();
+  return (
+    <>
+      <p className="say ai">{nextText(next, lang)}</p>
+      <Details service={service} onDone={() => postpone("details")} />
+    </>
+  );
+}
+
 /** The end of the talk: what is ready, what is not, and the way to the form. */
 function Finish({ service }: { service: Service }) {
-  const { L, lang, job, evaluation, openConflicts, setCaseStep, take } =
-    useWorkspace();
+  const {
+    L,
+    lang,
+    job,
+    evaluation,
+    openConflicts,
+    ignored,
+    person,
+    setCaseStep,
+    take,
+  } = useWorkspace();
   if (!evaluation) return null;
   const status = (id: string) =>
     evaluation.requirements.find((r) => r.id === id)?.status;
@@ -254,20 +320,42 @@ function Finish({ service }: { service: Service }) {
       onFiles={(f) => void take(f)}
     />
   );
+  if (!started)
+    return (
+      <>
+        <Notes service={service} />
+        <div className="row">
+          {add}
+          {form}
+        </div>
+      </>
+    );
   return (
     <>
-      <Applicant />
+      <Applicant service={service} />
+      {ignored.map((c) => (
+        <div key={c.id} className="ignored">
+          <p>
+            <strong>{FIELD[c.field][lang]}:</strong>{" "}
+            {c.items.map((i) => i.value).join(" / ")}
+          </p>
+          <RuleNote conflict={c} />
+        </div>
+      ))}
       <p className="say ai">
         {ready
-          ? L("Everything is ready. Is this right?", "எல்லாம் தயார். இவை சரியா?")
+          ? missingDetails(service, person.fields).length
+            ? L(
+                "The papers are ready. Fill the empty details here, or on the portal.",
+                "ஆவணங்கள் தயார். காலியான விவரங்களை இங்கே அல்லது தளத்தில் நிரப்பவும்.",
+              )
+            : L("Everything is ready. Is this right?", "எல்லாம் தயார். இவை சரியா?")
           : !missing.length
             ? L(
                 "The papers are in. Some things still need a check.",
                 "ஆவணங்கள் உள்ளன. சிலவற்றைச் சரிபார்க்க வேண்டும்.",
               )
-            : started
-              ? L("These are still needed:", "இவை இன்னும் தேவை:")
-              : L("Please add these papers:", "இந்த ஆவணங்களைச் சேர்க்கவும்:")}
+            : L("These are still needed:", "இவை இன்னும் தேவை:")}
       </p>
       {missing.length > 0 && (
         <ul className="needs">
@@ -277,6 +365,12 @@ function Finish({ service }: { service: Service }) {
               {!["applicant", "applicant_or_family"].includes(
                 r.subject_role,
               ) && <span className="tag">{ROLE[r.subject_role]?.[lang]}</span>}
+              {r.alternatives.length > 0 && (
+                <p>
+                  {L("Any one of these: ", "இவற்றில் ஏதேனும் ஒன்று: ")}
+                  {r.alternatives.map((a) => a[lang]).join(", ")}
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -298,10 +392,16 @@ function Finish({ service }: { service: Service }) {
         </div>
         <div className="row">
           {ready && <ToPortal service={service} main />}
-          {started ? form : add}
-          {started ? !ready && add : form}
+          {form}
+          {!ready && add}
         </div>
       </div>
+      <details className="sources-fold">
+        <summary>
+          {L("Notes for this application", "இந்த விண்ணப்பத்திற்கான குறிப்புகள்")}
+        </summary>
+        <Notes service={service} />
+      </details>
     </>
   );
 }

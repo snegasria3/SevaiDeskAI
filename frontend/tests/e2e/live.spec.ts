@@ -21,7 +21,6 @@ test("the sample case with real AI: read, place, catch the wrong date, speak", a
   await page.getByRole("button", { name: "English" }).click();
   const heard = page.waitForResponse("**/api/say", { timeout: 100_000 });
   await page.getByRole("button", { name: "Try a sample case" }).click();
-  await page.getByRole("button", { name: "Yes, read them" }).click();
   await expect(page.locator(".paper.read").first()).toBeVisible({
     timeout: 60_000,
   });

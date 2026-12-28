@@ -74,6 +74,12 @@ export function Files({ service }: { service: Service }) {
       <X aria-hidden size={17} />
     </button>
   );
+  /** The line whose paper also serves another one. */
+  const lender = (docId: string) => {
+    const id = job.docs.find((d) => d.id === docId)?.requirementId;
+    const r = service.requirements.find((x) => x.id === id);
+    return r ? L(r.label_en, r.label_ta) : "";
+  };
   const adjustReq = service.requirements.find((r) => r.id === adjusting);
   const adjustDoc = job.docs.find((d) => d.requirementId === adjusting);
   return (
@@ -168,6 +174,12 @@ export function Files({ service }: { service: Service }) {
                   onFiles={(f) => void add(f, r.id)}
                 />
               </div>
+              {!docs.length && out && (
+                <p className="hint shared">
+                  {L("Uses the same paper as: ", "இதே ஆவணம் பயன்படும்: ")}
+                  {lender(out.docIds[0])} · {kb(out.blob.size)}
+                </p>
+              )}
               {docs.length > 0 && (
                 <div className="slot-body">
                   <ul className="pages">

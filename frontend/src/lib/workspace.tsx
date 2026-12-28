@@ -10,8 +10,12 @@ import {
 import { api, listenSignedOut } from "./api";
 import { EMPTY, errorCode, jobFacts, type CaseStep } from "./case";
 import { findConflicts, type Conflict } from "./compare";
+import { isoDate, sameCustomer } from "./customers";
+import { ADDRESS } from "./formDetails";
+import { personOf } from "./nextStep";
 import { forgetPictures } from "./prepare";
 import { go } from "./router";
+import { isFree } from "./rules";
 import type { AiMode, Answer, Evaluation, ServiceSummary } from "./types";
 import { useAccount, useIdle } from "./useAccount";
 import { useAgent } from "./useAgent";
@@ -72,9 +76,9 @@ function useWorkspaceValue() {
     [latest, setJob, run, nextId],
   );
   const files = useFiles(store);
-  const { rebuild, place } = files;
+  const { rebuild, place, arrange, addFiles } = files;
   const clients = useCustomers(session, settings, ai, store);
-  const { fillOnPortal } = clients;
+  const { customers, fillOnPortal, knownCustomer } = clients;
   const { voice, voiceError, say, hush } = useVoice(lang);
   const [askClear, setAskClear] = useState(false);
   const [caseStep, setCaseStep] = useState<CaseStep>("list");
@@ -92,7 +96,7 @@ function useWorkspaceValue() {
       const service = await api.service(id);
       if (current !== run.current) return false;
       // Papers added before a service was chosen stay, and find their place now.
-      setJob((j) => ({ ...EMPTY, service, docs: j.docs, consent: j.consent }));
+      setJob((j) => ({ ...EMPTY, service, docs: j.docs, details: j.details }));
       setCaseStep("list");
       for (const d of latest.current.docs) await place(d.id);
       return true;
@@ -100,14 +104,17 @@ function useWorkspaceValue() {
     [latest, place, run, setJob],
   );
   const setAnswer = useCallback(
-    (id: string, value: Answer | undefined) =>
+    (id: string, value: Answer | undefined) => {
       setJob((j) => {
         const answers = { ...j.answers };
         if (value === undefined) delete answers[id];
         else answers[id] = value;
         return { ...j, answers };
-      }),
-    [setJob],
+      });
+      // Other papers may be needed now.
+      void arrange();
+    },
+    [arrange, setJob],
   );
   const openTool = useCallback((tool: string, targetKb: number | null) => {
     setToolTarget(targetKb);
@@ -153,9 +160,88 @@ function useWorkspaceValue() {
     [latest, patchDoc, resolve],
   );
 
+  /** The operator chose which paper is right. Its value goes into the form. */
+  const chooseValue = useCallback(
+    (c: Conflict, n: number) => {
+      const { value } = c.items[n];
+      setJob((j) => {
+        const settled = findConflicts(j.docs).filter(
+          (o) =>
+            o.id === c.id ||
+            // Two papers that both lost do not have to agree with each other.
+            (o.field === c.field &&
+              o.role === c.role &&
+              o.reason !== "two_readings" &&
+              !o.items.some((i) => i.value === value)),
+        );
+        return {
+          ...j,
+          details: {
+            ...j.details,
+            [c.field]: c.field === "date_of_birth" ? isoDate(value) : value,
+          },
+          resolved: [...new Set([...j.resolved, ...settled.map((o) => o.id)])],
+        };
+      });
+    },
+    [setJob],
+  );
+  /** The papers decide again, for example after a reading was corrected. */
+  const unsetDetail = useCallback(
+    (field: string) =>
+      setJob((j) => {
+        const details = { ...j.details };
+        delete details[field];
+        return { ...j, details };
+      }),
+    [setJob],
+  );
+  /** Keeps what the operator typed. An empty box clears a detail only when all were shown. */
+  const saveDetails = useCallback(
+    (typed: Record<string, string>, all: boolean) =>
+      setJob((j) => {
+        const old = personOf(j, knownCustomer()).fields;
+        const changed = Object.fromEntries(
+          Object.entries(typed).filter(([k, v]) =>
+            all ? v !== (old[k] ?? "") : v,
+          ),
+        );
+        // A corrected part makes the address that was read as one line wrong.
+        if (all && ADDRESS.some((k) => k in changed)) changed.address = "";
+        return { ...j, details: { ...j.details, ...changed } };
+      }),
+    [knownCustomer, setJob],
+  );
+  /** A photo or signature that the checklist does not name but a portal may ask for. */
+  const addPicture = useCallback(
+    async (file: File, kind: "photo" | "signature") => {
+      const before = new Set(latest.current.docs.map((d) => d.id));
+      await addFiles([file]);
+      setJob((j) => ({
+        ...j,
+        docs: j.docs
+          .filter((d) => d.kind !== kind || d.requirementId)
+          .map((d) =>
+            before.has(d.id)
+              ? d
+              : { ...d, kind, stage: "read", requirementId: null },
+          ),
+      }));
+    },
+    [addFiles, latest, setJob],
+  );
+
   // Differences and readiness follow from the case.
-  const conflicts = useMemo(() => findConflicts(job.docs), [job.docs]);
+  const [conflicts, ignored] = useMemo(() => {
+    const all = findConflicts(job.docs);
+    const free = (c: Conflict) => isFree(job.service, c);
+    return [all.filter((c) => !free(c)), all.filter(free)];
+  }, [job.docs, job.service]);
   const openConflicts = conflicts.filter((c) => !job.resolved.includes(c.id));
+  const person = useMemo(
+    () => personOf(job, sameCustomer(customers, personOf(job, null))),
+    [customers, job],
+  );
   const openCount = openConflicts.length;
   const measured = useMemo(() => jobFacts(job), [job]);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
@@ -191,6 +277,7 @@ function useWorkspaceValue() {
     openTool,
     askToClear,
     fillOnPortal,
+    knownCustomer,
     say,
     hush,
   });
@@ -269,6 +356,8 @@ function useWorkspaceValue() {
     retryEvaluation: () => setRetry((n) => n + 1),
     conflicts,
     openConflicts,
+    ignored,
+    person,
     ...files,
     ...agent,
     ...saved,
@@ -306,6 +395,10 @@ function useWorkspaceValue() {
     toggleDone,
     resolve,
     chooseReading,
+    chooseValue,
+    unsetDetail,
+    saveDetails,
+    addPicture,
     toolTarget,
     openTool,
   };

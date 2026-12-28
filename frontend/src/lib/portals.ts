@@ -17,11 +17,16 @@ export const PRACTICE = [
     en: "Shop licence, with sign-in and CAPTCHA",
     ta: "கடை உரிமம், உள்நுழைவு மற்றும் CAPTCHA",
   },
+  {
+    to: "/practice/identity.html",
+    en: "Identity number, with three proofs",
+    ta: "அடையாள எண், மூன்று சான்றுகளுடன்",
+  },
 ];
 
 /** The practice portal closest to a service. */
 export const practiceFor = (s: Service) =>
   new URL(
-    PRACTICE[{ business: 2, education: 1 }[s.category] ?? 0].to,
+    PRACTICE[{ business: 2, education: 1, identity: 3 }[s.category] ?? 0].to,
     location.origin,
   ).href;

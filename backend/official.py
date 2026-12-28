@@ -20,7 +20,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
-from .catalogue import KNOWLEDGE, Service
+from .catalogue import KNOWLEDGE, Fee, Service
 
 log = logging.getLogger("uvicorn.error")
 
@@ -264,6 +264,20 @@ class Official:
             return "unreachable"
         return "unknown" if not before or not found else "same" if found == before else "changed"
 
+    def fee_state(self, fee: Fee, url: str) -> str:
+        """Whether the page still prints the amount we show."""
+        if not fee.quote:
+            return "unknown"
+        text = self.once(
+            "text " + url, lambda: clean(" ".join(parse(self.fetch(url).text).text)).casefold()
+        )
+        if text is None:
+            return "unreachable"
+        # Some pages are drawn by a script, so nothing to read is not the same as changed.
+        return (
+            "unknown" if len(text) < 500 else "same" if fee.quote.casefold() in text else "changed"
+        )
+
     def notices(self, url: str) -> list[dict[str, str]] | None:
         def read():
             response = self.fetch(url)
@@ -301,6 +315,7 @@ class Official:
             "checked_at": listing["checked_at"],
             "rows": rows,
             "sources": [],
+            "fees": ["unknown"] * len(service.fees),
             "notices": [],
             "site": "unknown",
         }
@@ -311,9 +326,12 @@ class Official:
         with ThreadPoolExecutor(6) as pool:
             states = pool.map(lambda s: self.source_state(s.url), watched)
             links = pool.submit(self.notices, service.official_url)
+            urls = {s.id: s.url for s in service.sources}
+            fees = pool.map(lambda f: self.fee_state(f, urls[f.source_ids[0]]), service.fees)
             result["sources"] = [
                 {"id": s.id, "state": state} for s, state in zip(watched, states, strict=True)
             ]
+            result["fees"] = list(fees)
             found = links.result()
         result["site"] = "unreachable" if found is None else "ok"
         if service.coverage == "directory_only" and found:

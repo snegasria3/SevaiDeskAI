@@ -8,6 +8,7 @@ import {
   isHidden,
   masked,
 } from "../src/lib/details";
+import { fileFrom } from "./files";
 import { rowValue, type Row } from "./matching";
 import type { Desk } from "./useDesk";
 
@@ -234,7 +235,7 @@ function Choose({ d, r }: { d: Desk; r: Row }) {
   const { L, lang, person } = d;
   const file = r.box.type === "file";
   const keys = file
-    ? person!.files.map((f) => "file:" + f.kind)
+    ? [...new Set(person!.files.map((f) => "file:" + (f.need ?? f.kind)))]
     : [...DETAILS.map((x) => x.key), ...customKeys(person!.fields)];
   if (r.key && !keys.includes(r.key)) keys.unshift(r.key);
   if (!keys.length) return null;
@@ -256,8 +257,7 @@ function Choose({ d, r }: { d: Desk; r: Row }) {
         {keys.map((k) => (
           <option key={k} value={k}>
             {k.startsWith("file:")
-              ? (person!.files.find((f) => "file:" + f.kind === k)?.name ??
-                k.slice(5))
+              ? (fileFrom(person, k)?.name ?? k.slice(5).replaceAll("_", " "))
               : detailName(k, lang)}
           </option>
         ))}

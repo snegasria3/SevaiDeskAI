@@ -121,7 +121,12 @@ test("income certificate from Tamil search to ZIP @phone", async ({ page }) => {
   await box.press("Enter");
   await expect(next).toContainText(/business/i);
   await next.getByRole("button", { name: "No", exact: true }).click();
-  await expect(next).toContainText("Please add these papers:");
+  // The notes say which papers count, what it costs and how long it takes.
+  const notes = next.locator(".notes");
+  await expect(notes).toContainText("Papers to bring");
+  await expect(notes).toContainText("Any one of these:");
+  await expect(notes).toContainText("e-Sevai service charge");
+  await expect(notes).toContainText("If papers differ");
   await expect(page.locator(".steps")).toHaveCount(0);
   await next.getByRole("link", { name: "Open the form" }).click();
   await expect(
@@ -667,7 +672,7 @@ const shot = async (page: Page, paper: keyof typeof PAPERS) => ({
   buffer: await photograph(page, PAPERS[paper]),
 });
 
-test("agent crops, reads, compares and asks before anything is sent @phone", async ({
+test("agent crops, reads and compares without asking for permission @phone", async ({
   page,
 }) => {
   await aiOn(page);
@@ -712,10 +717,6 @@ test("agent crops, reads, compares and asks before anything is sent @phone", asy
   await page
     .locator(".composer input[type=file]")
     .setInputFiles([await shot(page, "wood"), await shot(page, "cloth")]);
-  const ask = page.locator(".consent");
-  await expect(ask).toContainText("Read 2 papers with Sarvam AI?");
-  expect(sent).toEqual([]);
-  await ask.getByRole("button", { name: "Yes, read them" }).click();
   await expect(page.locator(".turn .say")).toHaveText("Check the dates.", {
     timeout: 30_000,
   });
@@ -732,6 +733,22 @@ test("agent crops, reads, compares and asks before anything is sent @phone", asy
   await next.getByRole("button", { name: "Check later" }).click();
   await expect(next).toContainText("12/04/1998");
   await expect(next).toContainText("21/04/1998");
+  // The app says what the official pages say, and the chosen date goes into the form.
+  await expect(next.locator(".rule")).toContainText("CAN");
+  await next.getByRole("button", { name: "12/04/1998" }).click();
+  // Then it asks for everything a form needs that the papers did not say.
+  const mobile = next.getByLabel("Mobile number");
+  await expect(mobile).toBeVisible();
+  await expect(next.getByLabel("Date of birth")).toHaveCount(0);
+  await mobile.fill("12345");
+  await next.getByRole("button", { name: "Save details" }).click();
+  await expect(next.getByRole("alert")).toContainText("10 digits");
+  await mobile.fill("90000 00001");
+  await next.getByLabel("Community").selectOption("BC");
+  await next.getByRole("button", { name: "Save details" }).click();
+  await expect(next.locator(".applicant")).toContainText("12-04-1998");
+  await expect(next.locator(".applicant")).toContainText("9000000001");
+  await expect(next).toContainText("Still empty:");
   await expect(page.locator(".composer textarea")).toBeInViewport();
 
   // Only kinds and reasons reach the chat model, never a name, date or file name.
@@ -776,7 +793,7 @@ test("agent crops, reads, compares and asks before anything is sent @phone", asy
   ).toBeDisabled();
 });
 
-test("refusing AI reading keeps every paper on the computer", async ({
+test("with AI reading off, every paper stays on the computer", async ({
   page,
 }) => {
   await aiOn(page);
@@ -788,11 +805,12 @@ test("refusing AI reading keeps every paper on the computer", async ({
   await page.route("**/api/agent", (r) =>
     r.fulfill(stream("I kept them here.")),
   );
-  await english(page);
+  await english(page, "/settings");
+  await page.getByLabel("Read papers with AI").uncheck();
+  await page.getByRole("link", { name: "Agent" }).click();
   await page
     .locator(".composer input[type=file]")
     .setInputFiles(await shot(page, "wood"));
-  await page.getByRole("button", { name: "No, keep them here" }).click();
   await expect(page.locator(".turn .say")).toHaveText("I kept them here.");
   expect(paths).not.toContain("/api/look");
   expect(paths).not.toContain("/api/extract");
@@ -826,7 +844,6 @@ async function misread(page: Page, third: string | null) {
   await page
     .locator(".composer input[type=file]")
     .setInputFiles(await shot(page, "wood"));
-  await page.getByRole("button", { name: "Yes, read them" }).click();
   // The internal id is never shown.
   await expect(page.locator(".turn .say")).toHaveText(
     "Please check Salary certificate.",
@@ -849,6 +866,100 @@ test("a third reading settles it without the operator", async ({ page }) => {
   const item = await misread(page, "12/04/1998");
   await expect(page.locator('input[value="12/04/1998"]').first()).toBeVisible();
   await expect(item).toHaveCount(0);
+});
+
+test("PAN notes name each proof and the fee, and one Aadhaar serves two proofs @phone", async ({
+  page,
+}) => {
+  await aiOn(page);
+  await silent(page);
+  let looks = 0;
+  await page.route("**/api/look*", (r) =>
+    r.fulfill({
+      json:
+        looks++ === 0
+          ? eye("wood", {
+              kind: "aadhaar",
+              fields: {
+                name: "Kavitha Murugan",
+                father_name: "S Murugan",
+                date_of_birth: "12/04/1998",
+              },
+            })
+          : eye("cloth", {
+              kind: "mark_sheet",
+              fields: {
+                name: "Kavitha Murugan",
+                father_name: "Selvam Murugan",
+                date_of_birth: "21/04/1998",
+              },
+            }),
+    }),
+  );
+  await page.route("**/api/judge", (r) => r.fulfill({ json: { same: {} } }));
+  await page.route("**/api/agent", (r) => r.fulfill(stream("Read.")));
+  await english(page, "/settings");
+  await page.getByLabel(/Reading papers/).selectOption("quick");
+  await page.getByRole("link", { name: "Services" }).click();
+  await page.getByRole("searchbox").fill("New PAN");
+  await page.locator(".service").first().click();
+  const next = page.locator(".next");
+  await expect(next.locator(".replies button").first()).toBeVisible();
+  const notes = next.locator(".notes");
+  for (let i = 0; i < 8 && !(await notes.count()); i++) {
+    await next.getByRole("button", { name: "No", exact: true }).click();
+    await page.waitForTimeout(150);
+  }
+  for (const text of [
+    "Proof of identity",
+    "Proof of address",
+    "Proof of date of birth",
+    "Any one of these:",
+    "alone covers:",
+    "₹107",
+    "₹72",
+    "Checked on",
+  ])
+    await expect(notes).toContainText(text);
+  // The first line is on the screen, however long the notes are.
+  await expect(page.locator("#notes-title")).toBeInViewport();
+  await page.screenshot({
+    path: `test-results/notes-${page.viewportSize()!.width}.png`,
+    fullPage: true,
+  });
+  await page
+    .locator(".composer input[type=file]")
+    .setInputFiles([await shot(page, "wood"), await shot(page, "cloth")]);
+
+  // Only the date matters here: the father's name has to be proved by no paper.
+  await expect(next).toContainText("Date of birth does not match", {
+    timeout: 30_000,
+  });
+  await expect(next.locator(".counts")).toContainText("21/04/1998");
+  await expect(next.locator(".rule a")).toHaveAttribute("href", /^https:/);
+  await page.screenshot({
+    path: `test-results/rule-${page.viewportSize()!.width}.png`,
+  });
+  await next.getByRole("button", { name: "21/04/1998" }).click();
+  await expect(next.getByLabel("Aadhaar number")).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.screenshot({
+    path: `test-results/details-${page.viewportSize()!.width}.png`,
+  });
+  await next.getByRole("button", { name: "Skip for now" }).click();
+  await expect(next.locator(".ignored")).toContainText("Selvam Murugan");
+  await expect(next.locator(".applicant")).toContainText("21-04-1998");
+  await page.screenshot({
+    path: `test-results/finish-${page.viewportSize()!.width}.png`,
+  });
+
+  await page
+    .getByRole("link", { name: /^Open the form/ })
+    .first()
+    .click();
+  await step(page, 2);
+  await expect(page.locator(".slot .shared")).toHaveCount(1);
+  await expect(page.locator(".slot .result")).toHaveCount(2);
 });
 
 const PASSWORD = "practice words 42";
@@ -991,7 +1102,7 @@ test("activity shows models and cost, and the export has no customer details", a
   expect(record).not.toContain("Meena");
 });
 
-test("papers dropped into the document list are read too, after asking @phone", async ({
+test("papers dropped into the document list are read too @phone", async ({
   page,
 }) => {
   await aiOn(page);
@@ -1001,7 +1112,6 @@ test("papers dropped into the document list are read too, after asking @phone", 
   await open(page, "REV-103");
   await step(page, 2);
   await page.locator(".drop input").setInputFiles(await shot(page, "wood"));
-  await page.getByRole("button", { name: "Yes, read them" }).click();
   // The second reader failed, so the first reading stands.
   await expect(
     slot(page, "Latest salary certificate").locator(".result"),
@@ -1024,6 +1134,23 @@ test("explanations open from the (i) button and close with Escape @phone", async
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await page.keyboard.press("Escape");
   await expect(text).toBeHidden();
+});
+
+test("a language chosen before sign-in has finished is kept", async ({
+  page,
+  context,
+}) => {
+  await context.route("**/api/auth/session", async (r) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    return r.fallback();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
+  await page.waitForTimeout(500);
+  const other = await context.newPage();
+  await other.goto("/");
+  await expect(other.getByRole("link", { name: "Settings" })).toBeVisible();
 });
 
 test("nobody gets in without an account @phone", async ({ page, context }) => {

@@ -291,5 +291,25 @@
    "retrieved_date": "2026-12-26",
    "note": "Mark sheets for SSLC or HSC cleared in more than one attempt."
   }
+ ],
+ "fees": [
+  {
+   "label_en": "Examination fee, unless exempt",
+   "label_ta": "தேர்வுக் கட்டணம், விலக்கு இல்லையெனில்",
+   "inr": 100,
+   "quote": null,
+   "source_ids": [
+    "tnpsc-notif"
+   ]
+  },
+  {
+   "label_en": "One Time Registration, valid for five years",
+   "label_ta": "ஒருமுறைப் பதிவு, ஐந்து ஆண்டுகளுக்கு",
+   "inr": 150,
+   "quote": null,
+   "source_ids": [
+    "tnpsc-notif"
+   ]
+  }
  ]
 }

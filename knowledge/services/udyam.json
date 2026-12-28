@@ -108,5 +108,16 @@
    "retrieved_date": "2026-12-26",
    "note": "Free, paperless, self-declared. No documents are uploaded."
   }
+ ],
+ "fees": [
+  {
+   "label_en": "Registration",
+   "label_ta": "பதிவு",
+   "inr": 0,
+   "quote": "Free of Cost",
+   "source_ids": [
+    "udyam-home"
+   ]
+  }
  ]
 }

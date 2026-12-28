@@ -228,5 +228,19 @@
    "retrieved_date": "2026-12-26",
    "note": "Photo, age proof and residence proof alternatives."
   }
+ ],
+ "matching": [
+  {
+   "field": "date_of_birth",
+   "rule": "proof",
+   "requirement_ids": [
+    "dob"
+   ],
+   "note_en": "It is taken from the paper you attach as proof of age. Aadhaar counts as that proof here.",
+   "note_ta": "வயதுச் சான்றாக இணைக்கும் ஆவணத்தில் உள்ளதே எடுக்கப்படும். இங்கு ஆதாரும் அந்தச் சான்றாகும்.",
+   "source_ids": [
+    "eci-form6"
+   ]
+  }
  ]
 }

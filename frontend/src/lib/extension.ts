@@ -1,4 +1,4 @@
-import type { Customer } from "./details";
+import type { Customer, CustomerFile } from "./details";
 import type { AiMode, Lang } from "./types";
 
 /**
@@ -10,7 +10,7 @@ interface Person {
   at: number;
   fields: Record<string, string>;
   guessed?: string[];
-  files: { id: string; name: string; kind: string }[];
+  files: Omit<CustomerFile, "blob">[];
 }
 export interface LinkFacts {
   operator: { id: string; name: string; centre: string };
@@ -67,7 +67,13 @@ export const openInExtension = (person: string, url: string) =>
 
 const asPerson = (c: Customer): Person => ({
   ...c,
-  files: c.files.map(({ id, name, kind }) => ({ id, name, kind })),
+  files: c.files.map(({ id, name, kind, need, title }) => ({
+    id,
+    name,
+    kind,
+    need,
+    title,
+  })),
 });
 const encode = (blob: Blob) =>
   new Promise<string>((done, failed) => {

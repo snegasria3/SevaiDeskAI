@@ -5,11 +5,11 @@ import {
   detailFor,
   detailName,
   DETAILS,
-  plain,
   valueOf,
 } from "../src/lib/details";
 import { readLimits } from "../src/lib/fileLimits";
 import { datePart, type Part } from "../src/lib/options";
+import { fileFor, fileFrom } from "./files";
 import { fitFile } from "./fit";
 import type { Box, FillState, Mark } from "./shapes";
 import type { Fill, Page, Seen } from "./portal";
@@ -29,30 +29,6 @@ export interface Row {
   unsure?: boolean;
   /** The size of the copy that was made for this box. */
   made?: string;
-}
-
-const FILES: [string, RegExp][] = [
-  ["signature", /signature|\bsign\b|கையொப்ப|கையெழுத்/i],
-  ["photo", /photo|passport size|picture of|புகைப்பட/i],
-  ["aadhaar", /aadh?aar|ஆதார்/i],
-  ["pan", /\bpan\b/i],
-  ["ration_card", /ration|family card|குடும்ப அட்டை/i],
-  ["voter_id", /voter|\bepic\b|வாக்காளர்/i],
-  ["community_certificate", /community|caste|சாதி/i],
-  ["income_certificate", /income cert|வருமானச் சான்/i],
-  ["salary_certificate", /salary|pay ?slip|சம்பள/i],
-  ["birth_certificate", /birth cert|பிறப்புச் சான்/i],
-  ["mark_sheet", /mark ?(sheet|list)|மதிப்பெண்/i],
-  ["transfer_certificate", /transfer cert|மாற்றுச் சான்/i],
-  ["bank_passbook", /passbook|bank|வங்கி/i],
-  ["declaration", /declaration|உறுதிமொழி/i],
-  ["address_proof", /address|residence|முகவரி/i],
-];
-
-function fileFor(label: string, person: Person | null): string | null {
-  const own = person?.files.find((f) => plain(label).includes(plain(f.kind)));
-  const kind = own?.kind ?? FILES.find(([, words]) => words.test(label))?.[0];
-  return kind ? "file:" + kind : null;
 }
 
 /** "candidateName" and "candidate_name" as words. */
@@ -175,8 +151,7 @@ export const rowValue = (r: Row | Rule, person: Person | null): string => {
   if ("once" in r && r.once) return r.once;
   if (r.fixed !== null) return r.fixed;
   if (!r.key || !person) return "";
-  if (r.key.startsWith("file:"))
-    return person.files.find((f) => f.kind === r.key!.slice(5))?.name ?? "";
+  if (r.key.startsWith("file:")) return fileFrom(person, r.key)?.name ?? "";
   return valueOf(person.fields, r.key);
 };
 
@@ -187,7 +162,7 @@ export async function toFill(
   /** What the portal complained about after the first try. */
   complaint = "",
 ): Promise<Fill & { made?: string }> {
-  const note = person?.files.find((f) => "file:" + f.kind === row.key);
+  const note = row.key ? fileFrom(person, row.key) : undefined;
   const own = note && person ? await fileOf(person.id, note.id) : null;
   if (own && note) {
     const fit = await fitFile(

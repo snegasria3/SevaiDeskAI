@@ -17,6 +17,8 @@ export function useAccount() {
   const [google, setGoogle] = useState(false);
   const latest = useRef(settings);
   const active = useRef<vault.Session | null>(null);
+  /** Chosen before sign-in finished, such as the language. It is kept once there is an account. */
+  const early = useRef<Partial<Settings>>({});
   const apply = useCallback((next: Settings) => {
     latest.current = next;
     setKey(next.apiKey);
@@ -30,6 +32,7 @@ export function useAccount() {
         void vault
           .put(active.current, "settings", bytes(latest.current))
           .catch(() => undefined);
+      else early.current = { ...early.current, ...patch };
     },
     [apply],
   );
@@ -42,8 +45,11 @@ export function useAccount() {
         : {};
       active.current = s;
       setSession(s);
-      apply({ ...latest.current, ...saved, ...first });
-      if (first) await vault.put(s, "settings", bytes(latest.current));
+      const chosen = early.current;
+      early.current = {};
+      apply({ ...latest.current, ...saved, ...chosen, ...first });
+      if (first || Object.keys(chosen).length)
+        await vault.put(s, "settings", bytes(latest.current));
     },
     [apply],
   );

@@ -37,6 +37,12 @@ export interface FileSpec {
   dpi: number | null;
 }
 
+export type Condition =
+  | { q: string; eq: Answer }
+  | { q: string; in: Answer[] }
+  | { all: Condition[] }
+  | { any: Condition[] };
+
 export interface Requirement {
   id: string;
   label_en: string;
@@ -54,6 +60,7 @@ export interface Requirement {
   verification: string;
   source_ids: string[];
   accepted_types: Mime[];
+  condition: Condition | null;
   file_spec: FileSpec | null;
   alternatives: { en: string; ta: string }[];
   notes_en: string;
@@ -84,6 +91,21 @@ export interface Service extends ServiceSummary {
     options: { value: string; en: string; ta: string }[];
   }[];
   requirements: Requirement[];
+  /** What the official pages say about a detail that differs between two papers. */
+  matching: {
+    field: "name" | "date_of_birth" | "father_name";
+    rule: "aadhaar" | "proof" | "record" | "free";
+    requirement_ids: string[];
+    note_en: string;
+    note_ta: string;
+    source_ids: string[];
+  }[];
+  fees: {
+    label_en: string;
+    label_ta: string;
+    inr: number;
+    source_ids: string[];
+  }[];
   open_issues: string[];
   open_issues_ta: string[];
 }

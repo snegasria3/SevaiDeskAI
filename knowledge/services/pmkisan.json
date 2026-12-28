@@ -136,5 +136,17 @@
    "retrieved_date": "2026-12-26",
    "note": "Land in own name, Aadhaar number, bank account and IFSC."
   }
+ ],
+ "matching": [
+  {
+   "field": "name",
+   "rule": "aadhaar",
+   "requirement_ids": [],
+   "note_en": "The farmer's name must be as on Aadhaar. A wrong name is corrected with Edit Aadhaar details on the PM-KISAN site.",
+   "note_ta": "விவசாயியின் பெயர் ஆதாரில் உள்ளபடி இருக்க வேண்டும். தவறான பெயரை PM-KISAN தளத்தில் Edit Aadhaar details மூலம் திருத்தலாம்.",
+   "source_ids": [
+    "pmkisan-faq"
+   ]
+  }
  ]
 }

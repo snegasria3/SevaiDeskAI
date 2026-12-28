@@ -121,6 +121,8 @@ function start(): PageCommands {
     )) {
       if (!(h.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING))
         break;
+      // A legend speaks only for its own group, not for the boxes after it.
+      if (h.tagName === "LEGEND" && !h.parentElement?.contains(e)) continue;
       found = words(h);
     }
     return found;

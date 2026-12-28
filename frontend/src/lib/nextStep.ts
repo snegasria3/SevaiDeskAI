@@ -1,5 +1,9 @@
 import type { Job } from "./case";
 import { findConflicts, type Conflict } from "./compare";
+import { fromCase } from "./customers";
+import type { Customer } from "./details";
+import { missingDetails } from "./formDetails";
+import { isFree } from "./rules";
 import type { Lang, Service } from "./types";
 import { FIELD, ROLE } from "./words";
 
@@ -11,6 +15,8 @@ export type Next =
   | { type: "service" }
   | { type: "question"; question: Service["questions"][number] }
   | { type: "difference"; conflict: Conflict }
+  /** The papers do not say everything that a form asks. */
+  | { type: "details" }
   | { type: "finish" }
   | null;
 
@@ -20,16 +26,31 @@ export const questionsFor = (job: Pick<Job, "service" | "answers">) =>
     (q) => !q.ask_if || job.answers[q.ask_if.q] === q.ask_if.eq,
   );
 
-export function nextStep(job: Job): Next {
+/** Differences that somebody has to look at. Where no proof is asked, a difference stops nothing. */
+export const openDifferences = (job: Job): Conflict[] =>
+  findConflicts(job.docs).filter(
+    (c) => !job.resolved.includes(c.id) && !isFree(job.service, c),
+  );
+
+/** What is known about the applicant: read, typed, chosen, or saved from an earlier visit. */
+export const personOf = (job: Job, known: Customer | null): Customer =>
+  fromCase(job.docs, {}, job.service, known, [], job.details);
+
+export function nextStep(job: Job, known: Customer | null = null): Next {
   if (!job.service) return job.docs.length ? { type: "service" } : null;
   const question = questionsFor(job).find(
     (q) => !(q.id in job.answers) && !job.later.includes(q.id),
   );
   if (question) return { type: "question", question };
-  const conflict = findConflicts(job.docs).find(
-    (c) => !job.resolved.includes(c.id) && !job.later.includes(c.id),
-  );
+  const conflict = openDifferences(job).find((c) => !job.later.includes(c.id));
   if (conflict) return { type: "difference", conflict };
+  if (
+    job.docs.length &&
+    job.service.requirements.length &&
+    !job.later.includes("details") &&
+    missingDetails(job.service, personOf(job, known).fields).length
+  )
+    return { type: "details" };
   return { type: "finish" };
 }
 
@@ -56,10 +77,15 @@ export function nextText(next: Next, lang: Lang): string {
             `${field}: இரண்டு விதமாகப் படித்தேன். ஆவணத்தில் எது உள்ளது?`,
           )
         : L(
-            `${field} does not match (${role.toLowerCase()}). Please check the original papers.`,
-            `${field} பொருந்தவில்லை (${role}). அசல் ஆவணங்களைச் சரிபார்க்கவும்.`,
+            `${field} does not match (${role.toLowerCase()}). ${c.role === "applicant" ? "Which one goes in the form?" : "Please check the original papers."}`,
+            `${field} பொருந்தவில்லை (${role}). ${c.role === "applicant" ? "படிவத்தில் எது வர வேண்டும்?" : "அசல் ஆவணங்களைச் சரிபார்க்கவும்."}`,
           );
     }
+    case "details":
+      return L(
+        "The papers do not say these. Please ask the customer now, so the portal has nothing left to ask.",
+        "இவை ஆவணங்களில் இல்லை. வாடிக்கையாளரிடம் இப்போதே கேட்கவும்; தளத்தில் பிறகு கேட்க எதுவும் இருக்காது.",
+      );
     default:
       return "";
   }

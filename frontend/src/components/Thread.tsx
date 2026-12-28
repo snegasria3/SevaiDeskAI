@@ -13,14 +13,13 @@ import type { Source } from "../lib/api";
 import type { Message, Run } from "../lib/case";
 import { ERROR, LANGUAGE, TOOL } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
-import { Consent } from "./Consent";
 import { NextCard } from "./NextCard";
 import { PaperCard } from "./Papers";
 
 /** What the agent did for one message. Open while it works, one line when it is done. */
 function RunCard({ run }: { run: Run }) {
   const { L, lang, job } = useWorkspace();
-  const live = run.state === "working" || run.state === "waiting";
+  const live = run.state === "working";
   const [open, setOpen] = useState<boolean | null>(null);
   const docs = run.steps.flatMap(
     (s) => job.docs.find((d) => d.id === s.docId) ?? [],
@@ -31,7 +30,6 @@ function RunCard({ run }: { run: Run }) {
   const seconds = Math.max(1, Math.round(run.ms / 1000));
   const title = {
     working: L("Working…", "செய்கிறது…"),
-    waiting: L("Waiting for you", "உங்களுக்காகக் காத்திருக்கிறது"),
     done: docs.length
       ? L(
           `Checked ${docs.length} ${docs.length === 1 ? "paper" : "papers"} in ${seconds} s`,
@@ -176,15 +174,26 @@ function Reply({
 
 /** The conversation, ending with whatever the agent needs now. */
 export function Thread({ children }: { children?: ReactNode }) {
-  const { lang, messages, runs, job, voiceError, asking, thinking } =
-    useWorkspace();
+  const { lang, messages, runs, job, voiceError, thinking } = useWorkspace();
   const end = useRef<HTMLDivElement>(null);
   const last = messages.findLastIndex((m) => m.who === "ai");
   const run = runs.at(-1);
   useEffect(() => {
     const box = end.current?.parentElement;
-    if (box) box.scrollTop = box.scrollHeight;
-  }, [messages.length, run?.steps.length, run?.state, asking, thinking]);
+    if (!box) return;
+    box.scrollTop = box.scrollHeight;
+    // Long notes are read from their first line, not from their last.
+    const next = box.querySelector(".next");
+    if (next && next.clientHeight > box.clientHeight)
+      box.scrollTop +=
+        next.getBoundingClientRect().top - box.getBoundingClientRect().top;
+  }, [
+    messages.length,
+    run?.steps.length,
+    run?.state,
+    thinking,
+    job.later.length,
+  ]);
   const show = (m: Message, i: number) => {
     switch (m.who) {
       case "you":
@@ -226,7 +235,7 @@ export function Thread({ children }: { children?: ReactNode }) {
     <div className="log" role="log" aria-live="polite" tabIndex={0}>
       {messages.map(show)}
       {children}
-      {asking > 0 ? <Consent count={asking} /> : <NextCard />}
+      <NextCard />
       {voiceError && (
         <p className="error" role="alert">
           {ERROR[voiceError][lang]}

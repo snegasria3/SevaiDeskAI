@@ -81,3 +81,17 @@ def test_an_invented_fee_said_twice_is_never_shown(make):  # noqa: F811
     client, _ = make(chat("The fee is ₹499."), chat("It is ₹499."))
     _, done = ask(client, "What is the fee?")
     assert "499" not in done["reply"] and "official site" in done["reply"]
+
+
+def test_a_difference_is_answered_with_the_rule_of_that_service():
+    found = find_passages("The name does not match Aadhaar", "pan-new")
+    assert "must be written as on Aadhaar" in found[0].text
+    assert "instructions-form_93" in found[0].source["url"]
+    found = find_passages("date of birth is different in two papers", "income")
+    assert "CAN record" in found[0].text
+
+
+def test_a_fee_is_found_only_when_asked_for():
+    fees = [p.text for p in find_passages("What is the fee for a new PAN?") if p.title == "Fee"]
+    assert any("Rs 107" in t for t in fees)
+    assert all(p.title != "Fee" for p in find_passages("Which address proof for a new PAN?"))

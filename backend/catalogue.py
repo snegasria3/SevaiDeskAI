@@ -82,6 +82,28 @@ class Requirement(Strict):
     notes_ta: str = ""
 
 
+class MatchRule(Strict):
+    """What the official pages say about a detail that differs between two papers."""
+
+    field: Literal["name", "date_of_birth", "father_name"]
+    # aadhaar: as on Aadhaar. proof: as on the paper for requirement_ids. record: the portal takes it
+    # from its own record. free: no proof is asked, so a difference does not stop the application.
+    rule: Literal["aadhaar", "proof", "record", "free"]
+    requirement_ids: list[str] = []
+    note_en: str
+    note_ta: str
+    source_ids: list[str] = Field(min_length=1)
+
+
+class Fee(Strict):
+    label_en: str
+    label_ta: str
+    inr: int = Field(ge=0)
+    # The words on the page. While they are still there, the amount is still right.
+    quote: str | None = None
+    source_ids: list[str] = Field(min_length=1)
+
+
 def condition_questions(node: dict[str, Any] | None) -> set[str]:
     """Question ids used by a condition. Raises on anything outside the small grammar."""
     if node is None:
@@ -119,6 +141,8 @@ class Service(Strict):
     sources: list[Source]
     questions: list[Question]
     requirements: list[Requirement]
+    matching: list[MatchRule] = []
+    fees: list[Fee] = []
     open_issues: list[str]
     open_issues_ta: list[str]
     summary_en: str
@@ -145,6 +169,15 @@ class Service(Strict):
                 raise ValueError(f"{self.id}/{r.id} depends on an unknown question")
             if r.kind == "conditional" and r.condition is None:
                 raise ValueError(f"{self.id}/{r.id} has no condition")
+        needed = {r.id for r in self.requirements}
+        for x in (*self.matching, *self.fees):
+            if not set(x.source_ids) <= sources:
+                raise ValueError(f"{self.id} has a rule or fee with an unknown source")
+        for m in self.matching:
+            if not set(m.requirement_ids) <= needed or (m.rule == "proof") != bool(
+                m.requirement_ids
+            ):
+                raise ValueError(f"{self.id}/{m.field} names no paper of the checklist")
         if (self.coverage == "directory_only") != (not self.requirements):
             raise ValueError(f"{self.id} coverage does not match its checklist")
         return self

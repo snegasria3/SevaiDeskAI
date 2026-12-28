@@ -1,0 +1,91 @@
+import { valueOf } from "./details";
+import type { Service } from "./types";
+
+/**
+ * Details that application forms usually ask for, so the customer is asked once, before the
+ * portal is open. These are not requirements: a form may ask for more, or for less.
+ */
+const BASE = ["name", "father_name", "date_of_birth", "gender", "mobile"];
+export const ADDRESS = [
+  "house",
+  "street",
+  "village",
+  "taluk",
+  "district",
+  "state",
+  "pincode",
+];
+const MORE: Record<string, string[]> = {
+  certificates: ["mother_name", "community", "occupation", "income"],
+  exams: ["mother_name", "email", "community", "qualification"],
+  welfare: ["marital", "community", "income", "aadhaar"],
+  education: ["mother_name", "email", "community", "income", "aadhaar"],
+  // Form 93 for a PAN makes the mother's name, email and Aadhaar number compulsory.
+  identity: ["mother_name", "email", "aadhaar"],
+  family: ["mother_name", "aadhaar"],
+  employment: ["community", "qualification", "aadhaar"],
+  business: ["email", "aadhaar", "pan"],
+  agriculture: ["community", "aadhaar"],
+};
+
+export const detailsFor = (s: Service): string[] => [
+  ...BASE,
+  ...(MORE[s.category] ?? []),
+  ...ADDRESS,
+];
+
+export const missingDetails = (s: Service, fields: Record<string, string>) =>
+  detailsFor(s).filter((k) => !valueOf(fields, k));
+
+/** Answers that lists on portals use. The extension also knows their other spellings. */
+export const CHOICES: Record<string, { value: string; ta: string }[]> = {
+  gender: [
+    { value: "Male", ta: "ஆண்" },
+    { value: "Female", ta: "பெண்" },
+    { value: "Transgender", ta: "மூன்றாம் பாலினம்" },
+  ],
+  marital: [
+    { value: "Unmarried", ta: "திருமணமாகாதவர்" },
+    { value: "Married", ta: "திருமணமானவர்" },
+    { value: "Widowed", ta: "கணவரை / மனைவியை இழந்தவர்" },
+    { value: "Divorced", ta: "விவாகரத்தானவர்" },
+  ],
+  community: [
+    { value: "BC", ta: "பிற்படுத்தப்பட்டோர் (BC)" },
+    { value: "BC (Muslim)", ta: "பிற்படுத்தப்பட்ட முஸ்லிம் (BCM)" },
+    { value: "MBC", ta: "மிகவும் பிற்படுத்தப்பட்டோர் (MBC / DNC)" },
+    { value: "SC", ta: "ஆதிதிராவிடர் (SC)" },
+    { value: "SC (Arunthathiyar)", ta: "அருந்ததியர் (SCA)" },
+    { value: "ST", ta: "பழங்குடியினர் (ST)" },
+    { value: "General", ta: "பொது (OC)" },
+  ],
+};
+
+/** What a value must look like, so a slip is noticed here and not on the portal. */
+export const SHAPE: Record<string, { test: RegExp; en: string; ta: string }> = {
+  mobile: {
+    test: /^[6-9]\d{9}$/,
+    en: "10 digits, starting with 6 to 9",
+    ta: "10 இலக்கங்கள், 6 முதல் 9-இல் தொடங்க வேண்டும்",
+  },
+  pincode: { test: /^[1-9]\d{5}$/, en: "6 digits", ta: "6 இலக்கங்கள்" },
+  aadhaar: { test: /^\d{12}$/, en: "12 digits", ta: "12 இலக்கங்கள்" },
+  pan: {
+    test: /^[A-Z]{5}\d{4}[A-Z]$/i,
+    en: "5 letters, 4 digits, 1 letter",
+    ta: "5 எழுத்து, 4 இலக்கம், 1 எழுத்து",
+  },
+  email: {
+    test: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+    en: "An email address",
+    ta: "மின்னஞ்சல் முகவரி",
+  },
+  income: { test: /^\d{1,9}$/, en: "Digits only", ta: "எண்கள் மட்டும்" },
+};
+/** Spaces people type inside numbers, and commas in amounts. */
+export const tidyValue = (key: string, value: string) =>
+  ["mobile", "pincode", "aadhaar", "pan", "income"].includes(key)
+    ? value
+        .replace(/[\s,-]/g, "")
+        .replace(key === "mobile" ? /^\+?91(?=\d{10}$)/ : /^$/, "")
+    : value.trim();

@@ -192,8 +192,8 @@ export function SettingsPage() {
             </a>
             <Info>
               {L(
-                "Calls are paid from your Sarvam credits. The key passes through this app's server for each call and is not stored there.",
-                "அழைப்புகளுக்கு உங்கள் Sarvam கிரெடிட் பயன்படும். ஒவ்வொரு அழைப்பிலும் விசை இந்தச் செயலியின் சேவையகம் வழியாகச் செல்லும்; அங்கு சேமிக்கப்படாது.",
+                "With a key, the first page of every paper you add goes to Sarvam to be read. Calls are paid from your Sarvam credits. The key passes through this app's server for each call and is not stored there.",
+                "விசை சேர்த்தால், நீங்கள் சேர்க்கும் ஒவ்வொரு ஆவணத்தின் முதல் பக்கம் படிக்க Sarvam-க்குச் செல்லும். அழைப்புகளுக்கு உங்கள் Sarvam கிரெடிட் பயன்படும். ஒவ்வொரு அழைப்பிலும் விசை இந்தச் செயலியின் சேவையகம் வழியாகச் செல்லும்; அங்கு சேமிக்கப்படாது.",
               )}
             </Info>
           </p>
@@ -266,12 +266,12 @@ export function SettingsPage() {
           </select>
         </Field>
         <Toggle
-          on={s.autoRead}
-          set={(autoRead) => change({ autoRead })}
-          title={L("Read papers without asking", "கேட்காமல் ஆவணங்களைப் படி")}
+          on={s.readPapers}
+          set={(readPapers) => change({ readPapers })}
+          title={L("Read papers with AI", "ஆவணங்களை AI மூலம் படி")}
           note={L(
-            "Only if you always get the customer's consent before scanning.",
-            "ஸ்கேன் செய்யும் முன் எப்போதும் வாடிக்கையாளரின் சம்மதம் பெறுவீர்கள் என்றால் மட்டும்.",
+            "The first page of every paper you add goes to Sarvam AI at once. Tell your customers. Turn this off to keep papers on this computer.",
+            "நீங்கள் சேர்க்கும் ஒவ்வொரு ஆவணத்தின் முதல் பக்கம் உடனே Sarvam AI-க்குச் செல்லும். வாடிக்கையாளர்களிடம் சொல்லவும். ஆவணங்கள் இந்தக் கணினியிலேயே இருக்க, இதை அணைக்கவும்.",
           )}
         />
         <Toggle

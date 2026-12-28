@@ -273,7 +273,7 @@
  "summary_ta": "இந்தியக் குடிமகனுக்கான புதிய பான் எண்.",
  "official_url": "https://tinpan.proteantech.in/services/pan/pan-index.html",
  "link_checked": true,
- "last_checked": "2026-12-27",
+ "last_checked": "2026-12-28",
  "sources": [
   {
    "id": "pan-docs",
@@ -283,6 +283,99 @@
    "publication_date": null,
    "retrieved_date": "2026-12-27",
    "note": "Which documents count as proof of identity, address and date of birth."
+  },
+  {
+   "id": "pan-guide",
+   "url": "https://tinpan.proteantech.in/services/pan/instructions-form_93-form_94.html",
+   "issuer": "Protean (PAN service provider for the Income Tax Department)",
+   "anchor": "Guidelines for Filling Form 93, items 1 to 14",
+   "publication_date": null,
+   "retrieved_date": "2026-12-28",
+   "note": "How the name, date of birth, parents and Aadhaar number are written in the form."
+  },
+  {
+   "id": "pan-fee",
+   "url": "https://www.pan.utiitsl.com/PAN/",
+   "issuer": "UTIITSL (PAN service provider for the Income Tax Department)",
+   "anchor": "Notices on the first page",
+   "publication_date": null,
+   "retrieved_date": "2026-12-28",
+   "note": "Fees, and what happens when PAN and Aadhaar details differ."
+  },
+  {
+   "id": "epan-faq",
+   "url": "https://www.incometax.gov.in/iec/foportal/help/e-filing-generate-instant-e-pan-faq",
+   "issuer": "Income Tax Department",
+   "anchor": "Instant e-PAN, questions and answers",
+   "publication_date": null,
+   "retrieved_date": "2026-12-28",
+   "note": "The free e-PAN made from Aadhaar, and who can use it."
+  }
+ ],
+ "matching": [
+  {
+   "field": "name",
+   "rule": "aadhaar",
+   "requirement_ids": [],
+   "note_en": "The name must be written as on Aadhaar, and that name is printed on the PAN card. If Aadhaar has initials, the form also asks for the full name.",
+   "note_ta": "பெயர் ஆதாரில் உள்ளபடியே இருக்க வேண்டும்; அதுவே பான் அட்டையில் அச்சாகும். ஆதாரில் முதலெழுத்து இருந்தால், படிவம் முழுப் பெயரையும் கேட்கும்.",
+   "source_ids": [
+    "pan-guide"
+   ]
+  },
+  {
+   "field": "date_of_birth",
+   "rule": "proof",
+   "requirement_ids": [
+    "dob",
+    "birth-only"
+   ],
+   "note_en": "It is taken from the date of birth proof. Aadhaar does not count as that proof here. If Aadhaar shows another date, linking PAN with Aadhaar later needs a fingerprint check at a PAN centre.",
+   "note_ta": "பிறந்த தேதிச் சான்றில் உள்ளதே எடுக்கப்படும். இங்கு ஆதார் அந்தச் சான்றாகாது. ஆதாரில் வேறு தேதி இருந்தால், பின்னர் பான்-ஆதார் இணைப்பிற்கு பான் மையத்தில் கைரேகைச் சரிபார்ப்பு தேவை.",
+   "source_ids": [
+    "pan-docs",
+    "pan-fee"
+   ]
+  },
+  {
+   "field": "father_name",
+   "rule": "free",
+   "requirement_ids": [],
+   "note_en": "The proof list asks for no proof of the father's name, so a difference here does not stop the application. A married woman also gives her father's name, not her husband's.",
+   "note_ta": "தந்தை பெயருக்குச் சான்று கேட்கப்படவில்லை; எனவே இதில் உள்ள வேறுபாடு விண்ணப்பத்தைத் தடுக்காது. திருமணமான பெண்ணும் தந்தை பெயரையே தர வேண்டும், கணவர் பெயரை அல்ல.",
+   "source_ids": [
+    "pan-docs",
+    "pan-guide"
+   ]
+  }
+ ],
+ "fees": [
+  {
+   "label_en": "PAN card and e-PAN",
+   "label_ta": "பான் அட்டையும் e-PAN-உம்",
+   "inr": 107,
+   "quote": "Rs.107/-",
+   "source_ids": [
+    "pan-fee"
+   ]
+  },
+  {
+   "label_en": "e-PAN only, sent by email",
+   "label_ta": "e-PAN மட்டும், மின்னஞ்சலில்",
+   "inr": 72,
+   "quote": "Rs.72/-",
+   "source_ids": [
+    "pan-fee"
+   ]
+  },
+  {
+   "label_en": "Instant e-PAN on the Income Tax site. For an adult who never had a PAN and whose Aadhaar is linked to a mobile number",
+   "label_ta": "வருமான வரித் தளத்தில் உடனடி e-PAN. இதுவரை பான் இல்லாத, ஆதாரில் கைபேசி இணைத்த பெரியவர்களுக்கு",
+   "inr": 0,
+   "quote": "free of cost",
+   "source_ids": [
+    "epan-faq"
+   ]
   }
  ]
 }

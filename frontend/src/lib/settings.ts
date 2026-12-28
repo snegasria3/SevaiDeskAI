@@ -9,8 +9,8 @@ export interface Settings {
   agentModel: AgentModel;
   /** careful: two models read every page. quick: only the vision model. */
   reading: "careful" | "quick";
-  /** The operator has the customer's consent as a standing practice. */
-  autoRead: boolean;
+  /** Sarvam AI reads the papers that are added. Off means they stay on this computer. */
+  readPapers: boolean;
   speak: boolean;
   /** Estimated rupees one case may use before the agent stops. */
   caseLimit: number;
@@ -24,7 +24,7 @@ export const DEFAULTS: Settings = {
   apiKey: "",
   agentModel: "sarvam-105b",
   reading: "careful",
-  autoRead: false,
+  readPapers: true,
   speak: true,
   caseLimit: 25,
   saveCases: false,

@@ -6,6 +6,9 @@ export interface CustomerFile {
   name: string;
   /** What the paper is, such as "photo". The same words as a paper read by the agent. */
   kind: string;
+  /** The line of the checklist it was prepared for, by id and in English. */
+  need?: string;
+  title?: string;
   blob: Blob;
 }
 export interface Customer {
@@ -175,6 +178,9 @@ export const PRIVATE_BOX =
 /** These words mean the box is about something other than the customer. */
 const SOMEONE_ELSE =
   /\b(shop|business|company|firm|bank|branch|account|school|college|institut|employer|nominee|witness|guarantor|user ?name|login|file)|கடை|வங்கி|பள்ளி|நிறுவன/i;
+/** "Name as per Aadhaar" asks for a name. The card is only where it is printed. */
+const PRINTED_ON =
+  /\b(as per|as in|as on|(as )?(printed|given|mentioned) (in|on)|per|in|on) (the |your )?(aadh?aar|pan)\b( card)?|(ஆதார்|பான்)( அட்டை)?(யில்|படி|இல்)( உள்ளபடி| உள்ள)?|ஆதாரில்( உள்ளபடி| உள்ள)?/gi;
 /** A custom detail is kept as "x:" with the words the operator gave it. */
 export const CUSTOM = "x:";
 
@@ -196,7 +202,8 @@ export function detailFor(
     if (key.startsWith(CUSTOM) && plain(key.slice(CUSTOM.length)) === wanted)
       return key;
   if (SOMEONE_ELSE.test(label)) return null;
-  return DETAILS.find((d) => d.words.test(label))?.key ?? null;
+  const words = label.replace(PRINTED_ON, " ");
+  return DETAILS.find((d) => d.words.test(words))?.key ?? null;
 }
 
 export function detailName(key: string, lang: Lang): string {

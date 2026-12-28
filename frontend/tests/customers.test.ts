@@ -29,6 +29,13 @@ describe("which detail a box asks for", () => {
     ["பிறந்த தேதி", "date_of_birth"],
     ["மாவட்டம்", "district"],
     ["Annual income (Rs)", "income"],
+    ["Name as per Aadhaar", "name"],
+    ["Name (as printed on Aadhaar card)", "name"],
+    ["ஆதாரில் உள்ளபடி பெயர்", "name"],
+    ["Date of birth as per PAN", "date_of_birth"],
+    ["Aadhaar number / ஆதார் எண்", "aadhaar"],
+    ["Aadhaar", "aadhaar"],
+    ["PAN", "pan"],
     // About someone or something else, or the operator's own.
     ["Shop name", null],
     ["Bank branch", null],

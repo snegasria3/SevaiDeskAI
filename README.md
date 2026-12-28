@@ -10,7 +10,7 @@ Built for the Sarvam AI Year-End Hackathon, December 2026.
 
 ![Home page](docs/images/home.png)
 
-![Before papers go to AI, the agent shows the steps, what is sent and the cost](docs/images/agent.png)
+![Notes for a new PAN: which papers count as each proof, the cost, and the official pages](docs/images/agent.png)
 
 ![The end of a case: the difference was answered, and the form is one click away](docs/images/end.png)
 
@@ -52,7 +52,7 @@ One sign-in covers both: the extension takes it from the app, so keep the app op
 
 **At the counter**
 
-- **Works as an agent.** It plans, uses tools, checks the result and goes on until it needs a decision. It asks one question at a time, with buttons. Papers go to AI only after a yes. Every step, model, time and cost is in **Activity**.
+- **Works as an agent.** It plans, uses tools, checks the result and goes on until it needs a decision. It asks one question at a time, with buttons. Papers are read as soon as they are added; Settings can turn that off. Every step, model, time and cost is in **Activity**.
 - **Finds the page in any photo**: tilted, sideways, shadowed, or white paper on a white table. A corner can be moved by hand.
 - **Understands both sides of a card**, in one photo or two. It keeps front and back and puts them on one page.
 - **Reads each page twice.** A vision model and Document AI read separately. Where they differ, a third model reads without seeing the first two. If two of three agree, that is settled; if not, the operator chooses.
@@ -60,9 +60,10 @@ One sign-in covers both: the extension takes it from the app, so keep the app op
 - **Talks back.** Type or speak in Tamil or English, in any mix. The reply is written and spoken in the language of the screen.
 - **Reads official pages live.** Fees, time and papers come from the official e-Sevai list (235 services) at that moment. If an official page changed after we reviewed a checklist, the app says so.
 - **Fixes any file in one drop.** It finds the page in a phone photo, straightens it, removes shadows and fits the size limit, with a before-and-after view.
-- **Shows the checklist before any upload.** Short questions decide which documents apply. "Not sure" stays open and is never treated as "no".
+- **Gives full notes before any upload.** Short questions decide which documents apply. Then the notes list every accepted proof, the cost, the time, and what happens if papers differ, with links to the official pages. "Not sure" stays open and is never treated as "no".
 - **Prepares files to measured limits**: exact pixels, minimum and maximum KB, DPI, and the name and date strip some exams want.
-- **Compares names, dates of birth and father's names** by whose document it is, so a father's PAN is not compared with the applicant's.
+- **Compares names, dates of birth and father's names** by whose document it is, so a father's PAN is not compared with the applicant's. For each service it shows the reviewed official rule: which paper decides, or that the detail needs no proof. Where the official pages give no rule, it says so.
+- **Asks for the rest once.** Mobile, address, community and other details that forms usually ask are collected in the app, and one paper can serve several proofs. The extension then fills the boxes and attaches each file.
 - **Packs the result**: numbered files, a printable report and a ZIP.
 - **Writes a note for the customer** in ten languages, listing what to bring next time.
 - **Answers questions from official rules.** "Is Aadhaar enough as birth proof?" is answered from the reviewed rules, with a link to the official page. If the rules do not cover it, the agent says so.
@@ -159,7 +160,7 @@ The server stores no customer data. Unless the operator chooses to keep cases, a
 - **Saved cases** stay on the operator's computer, sealed with AES-256. The key comes from the account after sign-in, so a stolen computer does not hold both. Cases are deleted after 1, 7 or 30 days, and do not move to another computer.
 - **Customers** are kept the same way until the operator deletes them. The extension holds a copy in memory only; signing out or closing the browser empties it. Forms and jobs it learns hold the names of boxes, not what was written.
 - **Without Supabase settings**, for example on your own computer, accounts exist only in that browser. The password makes the key (PBKDF2, 600,000 rounds) and cannot be recovered.
-- **Sent to Sarvam:** messages and voice recordings, and the first page of each paper after the customer agrees. Pairs of names that differ are then sent for an opinion. Sarvam keeps data until the period set in the Sarvam account (Settings, Workspace, Data policy). If no period is set, it is kept.
+- **Sent to Sarvam:** messages and voice recordings, and the first page of each paper that is added while **Read papers with AI** is on in Settings. The app does not ask each time, so tell your customers. Turn it off and papers stay on the computer. Pairs of names that differ are then sent for an opinion. Sarvam keeps data until the period set in the Sarvam account (Settings, Workspace, Data policy). If no period is set, it is kept.
 - **Your API key** goes through this app's server with each request and is not stored or logged there. The hosted app has no key of its own.
 
 ## Limits

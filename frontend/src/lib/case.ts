@@ -27,7 +27,7 @@ export interface Run {
   at: number;
   steps: Step[];
   calls: Used[];
-  state: "working" | "waiting" | "done" | "stopped" | "failed";
+  state: "working" | "done" | "stopped" | "failed";
   ms: number;
 }
 export type Message =
@@ -51,8 +51,8 @@ export interface Job {
   later: string[];
   /** How likely the judge model finds two written names to be one person, by difference id. */
   hints: Record<string, number>;
-  /** The customer agreed to reading by AI. null means nobody has asked yet. */
-  consent: boolean | null;
+  /** Details of the applicant that the operator typed or chose. They win over what was read. */
+  details: Record<string, string>;
 }
 
 export const EMPTY: Job = {
@@ -66,7 +66,7 @@ export const EMPTY: Job = {
   resolved: [],
   later: [],
   hints: {},
-  consent: null,
+  details: {},
 };
 
 /** Measured facts about the prepared files. No names and no contents. */

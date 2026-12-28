@@ -1,6 +1,5 @@
 import { ArrowLeft, ExternalLink, FileText, TriangleAlert } from "lucide-react";
 import { useRef } from "react";
-import { Consent } from "../components/Consent";
 import { Empty } from "../components/Empty";
 import { Kolam } from "../components/Kolam";
 import { Link } from "../components/Link";
@@ -88,7 +87,6 @@ function CaseForm({ service }: { service: Service }) {
     lang,
     caseStep: step,
     setCaseStep,
-    asking,
     thinking,
   } = useWorkspace();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -121,14 +119,10 @@ function CaseForm({ service }: { service: Service }) {
     <div className="case">
       <div className="case-main">
         <Closed service={service} />
-        {asking > 0 ? (
-          <Consent count={asking} />
-        ) : (
-          thinking && (
-            <p className="hint" role="status">
-              {L("Reading the papers…", "ஆவணங்களைப் படிக்கிறது…")}
-            </p>
-          )
+        {thinking && (
+          <p className="hint" role="status">
+            {L("Reading the papers…", "ஆவணங்களைப் படிக்கிறது…")}
+          </p>
         )}
         <ol className="steps">
           {STEPS.map((s) => (

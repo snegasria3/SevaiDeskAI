@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from .catalogue import Service, services
 from .checks import unsupported_figures, wrong_language
 from .official import Official
-from .passages import as_result, find_passages, whole_checklist
+from .passages import as_result, find_passages, source_of, whole_checklist
 from .rules import PreparedFile, evaluate, holds, missing_message, valid_answers
 from .sarvam import ProviderError, Sarvam
 from .search import find_services, normalize
@@ -247,7 +247,9 @@ Rules:
 - "missing" means the operator has not added that file here yet.
 - Fees and official time limits come only from official_info. If it has none, say so.
 - You prepare files only. You cannot submit, pay, log in, or change facts on a document.
-- When names or dates differ between documents, ask the operator to check the originals.
+- official_rule says what this service does when papers differ. Use it when asked about a
+  difference. Where it says nothing, ask the operator to check the originals.
+- The screen shows the full notes for a service: papers, cost, time and rules. Do not repeat them.
 Your reply is read aloud. Always write it in {language}, even when the operator uses another
 language. One or two short sentences, plain text without markdown."""
 
@@ -315,8 +317,13 @@ class Runner:
 
     def differences(self) -> list[dict[str, Any]]:
         kinds = {u.id: u.kind for u in self.turn.uploads}
+        rules = {m.field: m.note_en for m in self.service.matching} if self.service else {}
         return [
-            {**m.model_dump(exclude={"file_ids"}), "papers": [kinds.get(i) for i in m.file_ids]}
+            {
+                **m.model_dump(exclude={"file_ids"}),
+                "papers": [kinds.get(i) for i in m.file_ids],
+                "official_rule": rules.get(m.field, "The official pages do not say."),
+            }
             for m in self.turn.mismatches
         ]
 
@@ -450,6 +457,12 @@ class Runner:
                 "url": listing["url"],
                 "checked": listing["checked_at"][:10],
             }
+        reviewed = []
+        if self.service and (not rows or a.query.casefold() in self.service.label_en.casefold()):
+            for f in self.service.fees:
+                source = source_of(self.service, f.source_ids)
+                self.sources[source["url"]] = source
+                reviewed.append({"for": f.label_en, "rupees": f.inr, "source": source["title"]})
         fields = ("name", "department", "days", "application_fee", "service_charge", "documents")
         return {
             "source": "official e-Sevai service list",
@@ -457,6 +470,7 @@ class Runner:
             "official_page_updated": listing["page_updated"],
             "currency": "rupees",
             "matches": [{k: r[k] for k in fields} for r in rows],
+            "fees_on_other_official_pages": reviewed,
         }
 
     def clear_workspace(self, a: ClearWorkspace) -> dict[str, Any]:

@@ -1,7 +1,9 @@
 import { FileText } from "lucide-react";
 import { FIELD, ROLE } from "../../lib/words";
 import { useWorkspace } from "../../lib/workspace";
+import { Applicant } from "../Applicant";
 import { Info } from "../Info";
+import { RuleNote } from "../RuleNote";
 
 const FIELDS = Object.keys(FIELD) as (keyof typeof FIELD)[];
 
@@ -42,6 +44,9 @@ export function Review() {
     patchDoc,
     resolve,
     chooseReading,
+    chooseValue,
+    ignored,
+    unsetDetail,
     readAgain,
     thinking,
   } = useWorkspace();
@@ -127,25 +132,34 @@ export function Review() {
                           )}{" "}
                   </p>
                 )}
-                {c.reason === "two_readings" && !ok && (
-                  <div className="row">
-                    {c.items.map((i, n) => (
-                      <button
-                        key={n}
-                        className="btn"
-                        onClick={() => chooseReading(c, n)}
-                      >
-                        {i.value}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {(c.reason !== "two_readings" || ok) && (
+                {c.role === "applicant" && <RuleNote conflict={c} />}
+                {(c.reason === "two_readings" || c.role === "applicant") &&
+                  !ok && (
+                    <div className="row">
+                      {c.items.map((i, n) => (
+                        <button
+                          key={n}
+                          className="btn"
+                          onClick={() =>
+                            c.reason === "two_readings"
+                              ? chooseReading(c, n)
+                              : chooseValue(c, n)
+                          }
+                        >
+                          {i.value}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                {(c.role !== "applicant" || ok) && (
                   <label className="check">
                     <input
                       type="checkbox"
                       checked={ok}
-                      onChange={(e) => resolve(c.id, e.target.checked)}
+                      onChange={(e) => {
+                        resolve(c.id, e.target.checked);
+                        if (!e.target.checked) unsetDetail(c.field);
+                      }}
                     />
                     {L(
                       "Checked with the originals, this is fine",
@@ -214,12 +228,14 @@ export function Review() {
                       value={d.fields[key] ?? ""}
                       maxLength={120}
                       autoComplete="off"
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        // A corrected reading replaces what was chosen before.
+                        if (d.role === "applicant") unsetDetail(key);
                         patchDoc(d.id, {
                           fields: { ...d.fields, [key]: e.target.value },
                           fieldSource: "typed",
-                        })
-                      }
+                        });
+                      }}
                     />
                   </label>
                 ))}
@@ -228,6 +244,21 @@ export function Review() {
           </li>
         ))}
       </ul>
+      {ignored.length > 0 && (
+        <div className="notice stack">
+          {ignored.map((c) => (
+            <div key={c.id}>
+              <strong>{FIELD[c.field][lang]}:</strong>{" "}
+              {c.items.map((i) => i.value).join(" / ")}
+              <RuleNote conflict={c} />
+            </div>
+          ))}
+        </div>
+      )}
+      <section>
+        <h3>{L("Details for the form", "படிவத்திற்கான விவரங்கள்")}</h3>
+        <Applicant service={job.service!} />
+      </section>
     </>
   );
 }

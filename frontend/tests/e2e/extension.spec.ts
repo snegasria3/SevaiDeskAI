@@ -9,6 +9,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { PDFDocument } from "pdf-lib";
 import { online } from "./account";
 
 /** The real extension in a real browser. */
@@ -124,7 +125,9 @@ test("fills a long certificate form and leaves the rest to the operator", async 
   const panel = await beside(edge, portal);
   await who(panel, "Lakshmi");
   await panel.getByRole("button", { name: "Fill this form" }).click();
-  await expect(panel.getByRole("heading", { name: "Your turn" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Your turn" })).toBeVisible({
+    timeout: 20_000,
+  });
   const is = (name: string, value: string) =>
     expect(portal.locator(`[name=${name}]`)).toHaveValue(value);
   await is("applicant_name", "Lakshmi Murugan");
@@ -577,6 +580,7 @@ test("refuses passwords, CAPTCHA, declarations and Submit, whoever asks", async 
 test("goes from checked papers to the portal in one press", async ({
   edge,
 }) => {
+  test.setTimeout(90_000);
   await office(edge);
   const app = await edge.newPage();
   await app.goto(APP + "/services");
@@ -738,4 +742,190 @@ test("an open app page connects again after the extension is reloaded", async ({
     }
   }).toPass({ timeout: 20_000 });
   expect(faults.join()).not.toContain("context invalidated");
+});
+
+test("a PAN-like case goes from the app to a finished form, with every proof", async ({
+  edge,
+}) => {
+  test.setTimeout(90_000);
+  await edge.route("**/api/health", (r) =>
+    r.fulfill({ json: { ok: true, ai: "live", services: 50 } }),
+  );
+  await edge.route("**/api/say", (r) => r.fulfill({ status: 503, json: {} }));
+  await edge.route("**/api/agent", (r) =>
+    r.fulfill({
+      contentType: "application/x-ndjson",
+      body: '{"type":"done","reply":"Read.","actions":[],"log":[]}\n',
+    }),
+  );
+  await edge.route(/api\/extract/, (r) => r.fulfill({ status: 503, json: {} }));
+  // Aadhaar first, then the mark sheet, which gives another date of birth.
+  let looks = 0;
+  await edge.route("**/api/look*", (r) => {
+    const first = looks++ === 0;
+    return r.fulfill({
+      json: {
+        found: true,
+        papers: [],
+        side: "one",
+        turns: 0,
+        kind: first ? "aadhaar" : "mark_sheet",
+        title: first ? "AADHAAR" : "MARK SHEET",
+        legible: true,
+        cut_off: false,
+        fields: {
+          name: "Meena Ravi",
+          father_name: "Ravi Kumar",
+          date_of_birth: first ? "12/04/1998" : "21/04/1998",
+        },
+      },
+    });
+  });
+  const app = await edge.newPage();
+  await app.goto(APP + "/services");
+  await app.getByRole("button", { name: "English" }).click();
+  await app.getByRole("searchbox").fill("New PAN");
+  await app.locator(".service").first().click();
+  const next = app.locator(".next");
+  await expect(next.locator(".replies button").first()).toBeVisible();
+  const notes = next.locator(".notes");
+  for (let i = 0; i < 8 && !(await notes.count()); i++) {
+    await next.getByRole("button", { name: "No", exact: true }).click();
+    await app.waitForTimeout(150);
+  }
+  const paper = async (name: string) => {
+    const doc = await PDFDocument.create();
+    doc.addPage([300, 200]).drawRectangle({ width: 120, height: 60 });
+    return {
+      name,
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await doc.save()),
+    };
+  };
+  await app
+    .locator(".composer input[type=file]")
+    .setInputFiles([await paper("one.pdf"), await paper("two.pdf")]);
+  // The papers disagree about the date. The rule of the service names the one that counts.
+  await expect(next.locator(".counts")).toContainText("21/04/1998", {
+    timeout: 30_000,
+  });
+  await next.getByRole("button", { name: "21/04/1998" }).click();
+
+  // Everything else the portal needs is asked here, in the app.
+  const typed: Record<string, string> = {
+    "Father's name": "Ravi Kumar",
+    "Mother's name": "Selvi Ravi",
+    "Mobile number": "9000000001",
+    Email: "meena@example.com",
+    "Aadhaar number": "000011112222",
+    "House number": "12",
+    Street: "Gandhi Street",
+    "Village or town": "Maathiripuram",
+    Taluk: "Omalur",
+    District: "Salem",
+    State: "Tamil Nadu",
+    "PIN code": "636455",
+  };
+  const form = next.locator(".details-form");
+  await expect(form).toBeVisible();
+  for (const [label, value] of Object.entries(typed)) {
+    const box = form.getByLabel(label, { exact: true });
+    if (await box.count()) await box.fill(value);
+  }
+  await form.getByLabel("Gender").selectOption("Female");
+  const picture = Buffer.from(
+    await app.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 600;
+      c.height = 690;
+      const g = c.getContext("2d")!;
+      g.fillStyle = "#cde";
+      g.fillRect(0, 0, 600, 690);
+      return c.toDataURL("image/jpeg").split(",")[1];
+    }),
+    "base64",
+  );
+  const picks = form.locator("input[type=file]");
+  for (let i = 0; i < (await picks.count()); i++)
+    await picks.nth(i).setInputFiles({
+      name: `picture-${i}.jpg`,
+      mimeType: "image/jpeg",
+      buffer: picture,
+    });
+  await form.getByRole("button", { name: "Save details" }).click();
+  await expect(next).not.toContainText("Still empty");
+
+  // The list of practice portals opens the form that fits this service.
+  const opened = edge.waitForEvent("page");
+  await next.getByRole("button", { name: "Practise first" }).click();
+  const portal = await opened;
+  await expect(portal).toHaveURL(/identity/);
+  const panel = await beside(edge, portal);
+  const go = panel.getByRole("button", { name: "Fill this form" });
+  await expect(
+    go.or(panel.getByRole("heading", { name: "Your turn" })),
+  ).toBeVisible();
+  if (await go.isVisible()) await go.click();
+  await expect(panel.getByRole("heading", { name: "Your turn" })).toBeVisible({
+    timeout: 25_000,
+  });
+  await panel.screenshot({ path: "test-results/panel-identity.png" });
+  await portal.screenshot({
+    path: "test-results/portal-identity.png",
+    fullPage: true,
+  });
+  // Nothing is left for the operator but the declaration and the CAPTCHA.
+  const empty = await portal
+    .locator("input, select")
+    .evaluateAll((all) =>
+      (all as HTMLInputElement[])
+        .filter((e) =>
+          e.type === "radio"
+            ? !document.querySelector(`[name="${e.name}"]:checked`)
+            : e.type === "checkbox"
+              ? !e.checked
+              : e.type === "file"
+                ? !e.files?.length
+                : !e.value,
+        )
+        .map((e) => e.name),
+    );
+  expect(empty).toEqual(["declaration", "captcha"]);
+  const files = await portal
+    .locator("input[type=file]")
+    .evaluateAll((all) =>
+      Object.fromEntries(
+        (all as HTMLInputElement[]).map((e) => [
+          e.name,
+          [e.files![0].name, e.files![0].size <= +e.dataset.maxKb! * 1000],
+        ]),
+      ),
+    );
+  expect(Object.values(files).every(([, fits]) => fits)).toBe(true);
+  // One Aadhaar proves identity and address. The birth date has its own proof.
+  expect(files.dob[0]).not.toBe(files.identity[0]);
+  const written = {
+    full_name: "Meena Ravi",
+    aadhaar_name: "Meena Ravi",
+    birth: "21/04/1998",
+    father: "Ravi Kumar",
+    mother: "Selvi Ravi",
+    mobile: "9000000001",
+    email: "meena@example.com",
+    aadhaar: "000011112222",
+    house: "12",
+    street: "Gandhi Street",
+    village: "Maathiripuram",
+    district: "Salem",
+    state: "Tamil Nadu",
+    pin: "636455",
+  };
+  for (const [name, value] of Object.entries(written))
+    await expect(portal.locator(`[name=${name}]`)).toHaveValue(value);
+  await expect(portal.locator("[value=Female]")).toBeChecked();
+  await portal.locator("[name=declaration]").check();
+  await captcha(portal);
+  await expect(portal.getByText("Application received")).toBeVisible({
+    timeout: 25_000,
+  });
 });

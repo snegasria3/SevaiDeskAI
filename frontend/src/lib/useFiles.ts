@@ -7,6 +7,7 @@ import {
   suggest,
   type PrepareOptions,
 } from "./prepare";
+import { fits, neededFor, papersFor } from "./rules";
 import type { Doc, Output, PageShape } from "./types";
 import type { CaseStore } from "./useCaseStore";
 
@@ -18,15 +19,12 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
   const rebuild = useCallback(
     async (requirementId: string): Promise<Output | null> => {
       const current = run.current;
-      const { service, docs, options } = latest.current;
+      const { service, options } = latest.current;
       const requirement = service?.requirements.find(
         (r) => r.id === requirementId,
       );
       // The back of a card goes under its front, whichever was photographed first.
-      const back = (d: Doc) => Number(d.side === "back");
-      const mine = docs
-        .filter((d) => d.requirementId === requirementId)
-        .sort((a, b) => back(a) - back(b));
+      const mine = papersFor(latest.current, requirementId);
       const settings = options[requirementId];
       const old = latest.current.outputs[requirementId];
       const store = (output: Output | null, error: string | null) =>
@@ -51,9 +49,7 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
         const same =
           current === run.current &&
           now.options[requirementId] === settings &&
-          now.docs
-            .filter((d) => d.requirementId === requirementId)
-            .sort((a, b) => back(a) - back(b))
+          papersFor(now, requirementId)
             .map((d) => d.id)
             .join() === mine.map((d) => d.id).join();
         if (!same) return null;
@@ -78,6 +74,16 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
     },
     [setJob],
   );
+
+  /** Uses one paper for every line of the checklist that accepts it and has none of its own. */
+  const share = useCallback(async () => {
+    for (const { id } of latest.current.service?.requirements ?? []) {
+      const { docs, outputs } = latest.current;
+      if (docs.some((d) => d.requirementId === id)) continue;
+      const ids = papersFor(latest.current, id).map((d) => d.id);
+      if (ids.join() !== (outputs[id]?.docIds ?? []).join()) await rebuild(id);
+    }
+  }, [rebuild]);
 
   /** Adds originals one at a time. Returns the error code of each file that failed. */
   const addFiles = useCallback(
@@ -114,13 +120,14 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
             ],
           }));
           if (doc.requirementId) await rebuild(doc.requirementId);
+          await share();
         } catch (error) {
           failed.push({ name: file.name, code: errorCode(error) });
         }
       }
       return failed;
     },
-    [rebuild, setJob],
+    [rebuild, setJob, share],
   );
 
   const patchDoc = useCallback(
@@ -146,9 +153,11 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
         ...(role ? { role } : {}),
       });
       if (before && before !== requirementId) await rebuild(before);
-      return requirementId ? rebuild(requirementId) : null;
+      const out = requirementId ? await rebuild(requirementId) : null;
+      await share();
+      return out;
     },
-    [patchDoc, rebuild],
+    [patchDoc, rebuild, share],
   );
 
   const removeDoc = useCallback(
@@ -158,8 +167,9 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
       )?.requirementId;
       setJob((j) => ({ ...j, docs: j.docs.filter((d) => d.id !== id) }));
       if (requirement) await rebuild(requirement);
+      await share();
     },
-    [rebuild, setJob],
+    [rebuild, setJob, share],
   );
 
   const adjust = useCallback(
@@ -191,16 +201,12 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
   /** Puts papers with a known kind into the matching requirement, if it is still free. */
   const place = useCallback(
     async (docId: string) => {
-      const { service, docs } = latest.current;
+      const { service, docs, answers } = latest.current;
       const doc = docs.find((d) => d.id === docId);
       if (!service || !doc) return;
       if (doc.requirementId && !doc.suggested) return;
-      const wanted = service.requirements;
-      const id =
-        (doc.kind && suggest(doc.kind.replaceAll("_", " "), wanted)) ||
-        suggest(doc.name, wanted);
-      if (!id) return;
-      if (id !== doc.requirementId) {
+      const wanted = neededFor(service, answers);
+      const free = (id: string) => {
         const there = docs.filter(
           (d) => d.id !== docId && d.requirementId === id,
         );
@@ -210,7 +216,18 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
           there.length === 1 &&
           there[0].kind === doc.kind &&
           halves === "back,front";
-        if (there.length && !pair) return;
+        return !there.length || pair;
+      };
+      const guess =
+        (doc.kind && suggest(doc.kind.replaceAll("_", " "), wanted)) ||
+        suggest(doc.name, wanted);
+      // The kinds a line accepts come first. A paper few lines accept goes to its own line.
+      const id = [
+        ...wanted.filter((r) => fits(doc.kind, r)).map((r) => r.id),
+        ...(guess ? [guess] : []),
+      ].find(free);
+      if (!id) return;
+      if (id !== doc.requirementId) {
         const before = doc.requirementId;
         patchDoc(docId, {
           requirementId: id,
@@ -220,12 +237,25 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
         if (before) await rebuild(before);
       }
       await rebuild(id);
+      await share();
     },
-    [patchDoc, rebuild],
+    [patchDoc, rebuild, share],
   );
+
+  /** After an answer: papers without a place get one, and guesses that no longer fit move. */
+  const arrange = useCallback(async () => {
+    const { service, docs, answers } = latest.current;
+    if (!service) return;
+    const needed = new Set(neededFor(service, answers).map((r) => r.id));
+    for (const d of docs)
+      if (!d.requirementId || (d.suggested && !needed.has(d.requirementId)))
+        await place(d.id);
+    await share();
+  }, [place, share]);
 
   return {
     preparing,
+    arrange,
     rebuild,
     addFiles,
     patchDoc,

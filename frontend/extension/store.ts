@@ -26,6 +26,9 @@ export interface FileNote {
   id: string;
   name: string;
   kind: string;
+  /** The line of the checklist it was prepared for, by id and in English. */
+  need?: string;
+  title?: string;
 }
 /** A customer without the files themselves. `dirty` means the web app has not saved it yet. */
 export interface Person {

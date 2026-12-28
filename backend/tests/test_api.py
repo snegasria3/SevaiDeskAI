@@ -6,6 +6,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from backend import catalogue
 from backend.config import Settings
 from backend.ledger import Ledger
 from backend.main import create_app
@@ -408,6 +409,32 @@ def test_agent_is_told_what_differs_by_kind_and_not_by_id(make):
     [difference] = json.loads(workspace.removeprefix("Workspace: "))["differences"]
     assert difference["papers"] == ["address_proof"]
     assert "file_ids" not in difference
+
+
+@pytest.mark.parametrize(
+    "service,field,said",
+    [
+        ("pan-new", "name", "Aadhaar"),
+        ("income", "name", "CAN"),
+        ("mark-sheet", "name", "do not say"),
+        (None, "name", "do not say"),
+    ],
+)
+def test_agent_is_told_the_official_rule_for_a_difference(make, service, field, said):
+    if service == "mark-sheet":
+        service = next(s.id for s in catalogue.services().values() if not s.matching)
+    client, fake = make(chat("ok"))
+    differs = {"field": field, "role": "applicant", "reason": "spelling", "file_ids": ["f1"]}
+    body = {
+        "text": "is this ok?",
+        "service_id": service,
+        "uploads": [{**UPLOAD, "read": True}],
+        "mismatches": [differs],
+    }
+    assert client.post("/api/agent", json=body).status_code == 200
+    workspace = json.loads(fake.sent[0].content)["messages"][1]["content"]
+    [difference] = json.loads(workspace.removeprefix("Workspace: "))["differences"]
+    assert said in difference["official_rule"]
 
 
 def test_a_failure_in_the_middle_is_reported_in_the_stream(make):

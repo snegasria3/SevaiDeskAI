@@ -71,6 +71,8 @@ export function fromCase(
   known: Customer | null,
   /** Clean copies of papers that belong to no requirement. */
   copies: { doc: Doc; blob: Blob }[] = [],
+  /** What the operator typed or chose. It wins over what was read. */
+  details: Record<string, string> = {},
 ): Customer {
   const own = docs.filter((d) => d.role === "applicant");
   const first = (key: keyof Fields) =>
@@ -102,6 +104,8 @@ export function fromCase(
       id: `${o.requirementId}-${o.blob.size}`,
       name: `${o.requirementId}.${o.mime === "application/pdf" ? "pdf" : o.mime.split("/")[1].replace("jpeg", "jpg")}`,
       kind: kind === "other" ? o.requirementId : kind,
+      need: o.requirementId,
+      title: need?.label_en,
       blob: o.blob,
     };
   });
@@ -118,6 +122,7 @@ export function fromCase(
   }
   const fields = { ...known?.fields };
   for (const [k, v] of Object.entries(read)) if (v) fields[k] = v;
+  Object.assign(fields, details);
   return {
     id: known?.id ?? crypto.randomUUID(),
     at: Date.now(),

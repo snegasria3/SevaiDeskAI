@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from backend.catalogue import services
+from backend.catalogue import Fee, services
 from backend.official import (
     LIST_URL,
     RETRY,
@@ -112,3 +112,20 @@ def test_every_mapped_name_is_in_the_official_list():
     names = {r["name"] for r in saved()["rows"]}
     assert set(ROWS) <= set(services())
     assert all(n in names for wanted in ROWS.values() for n in wanted)
+
+
+@pytest.mark.parametrize(
+    "page,want",
+    [
+        ("The fee is Rs.107/- for each form. " * 20, "same"),
+        ("The fee is Rs.120/- for each form. " * 20, "changed"),
+        ("Loading", "unknown"),
+        (None, "unreachable"),
+    ],
+)
+def test_a_reviewed_fee_is_checked_on_its_page(page, want):
+    fee = Fee(label_en="Fee", label_ta="கட்டணம்", inr=107, quote="Rs.107/-", source_ids=["x"])
+    official, _ = site(lambda r: html(page) if page else httpx.Response(503))
+    assert official.fee_state(fee, "https://www.example.gov.in/fee") == want
+    unread = fee.model_copy(update={"quote": None})
+    assert official.fee_state(unread, "https://www.example.gov.in/fee") == "unknown"

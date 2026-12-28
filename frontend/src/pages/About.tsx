@@ -64,8 +64,8 @@ export function About() {
             </p>
             <p>
               {L(
-                "Only if the customer agrees, the first page of each paper goes to Sarvam AI to be read. Sarvam keeps it for the period set in the Sarvam account (indus.sarvam.ai: Settings, Workspace, Data policy). Clearing this tab does not delete that copy.",
-                "வாடிக்கையாளர் சம்மதித்தால் மட்டும், ஒவ்வொரு ஆவணத்தின் முதல் பக்கம் படிக்க Sarvam AI-க்குச் செல்லும். Sarvam கணக்கில் அமைத்த காலம் வரை அங்கு இருக்கும் (indus.sarvam.ai: Settings, Workspace, Data policy). இங்கே நீக்கினாலும் அந்த நகல் நீங்காது.",
+                "While AI reading is on, the first page of each paper you add goes to Sarvam AI to be read. You can turn it off in Settings. Sarvam keeps it for the period set in the Sarvam account (indus.sarvam.ai: Settings, Workspace, Data policy). Clearing this tab does not delete that copy.",
+                "AI படிப்பது இயக்கத்தில் இருந்தால், நீங்கள் சேர்க்கும் ஒவ்வொரு ஆவணத்தின் முதல் பக்கம் Sarvam AI-க்குச் செல்லும். அமைப்புகளில் இதை அணைக்கலாம். Sarvam கணக்கில் அமைத்த காலம் வரை அங்கு இருக்கும் (indus.sarvam.ai: Settings, Workspace, Data policy). இங்கே நீக்கினாலும் அந்த நகல் நீங்காது.",
               )}
             </p>
           </Topic>

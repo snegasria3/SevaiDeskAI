@@ -10,10 +10,12 @@ README.md describes the code. The `sevaidesk-readiness` skill defines document p
 - The agent page is a conversation only. Open questions and differences come from `frontend/src/lib/nextStep.ts`. The form is at `/prepare`.
 - Keep screen text short. Put explanations behind `Info`, the (i) button.
 - Every page uses `components/Page.tsx`: a top bar, then content on the same two edges. Rows go in a `.panel`, filters in one `.toolbar`.
-- The server stores nothing about customers and never logs request text or keys. A page goes to Sarvam only after consent.
+- The server stores nothing about customers and never logs request text or keys. Added papers are read by Sarvam without a question each time (owner, 28 December 2026). The switch "Read papers with AI" in Settings turns that off, and it must be obeyed.
 - Sign-in is compulsory. `backend/accounts.py` is the only code that talks to Supabase, with the publishable key. Tokens stay in HttpOnly cookies. Supabase holds operators, never customers.
 - On the device, store data only through `frontend/src/lib/vault.ts`, encrypted, for an operator who chose it.
 - The planning model gets document kinds and mismatch reasons, never names, dates or file names from papers.
+- `matching` and `fees` in a service file hold only what an official page says. Where it is silent, say so. A difference stops nothing only when the rule is `free`.
+- `frontend/src/lib/formDetails.ts` lists what forms usually ask. These are not requirements. The app asks for them with a form; the model never asks for numbers.
 - AI may point out a difference between papers. Only the operator can clear it. A third reading may settle how one page was read.
 - On the hosted app AI runs only on the key an operator adds in Settings (owner, 28 December 2026). A key in `.env` serves this computer only, for development.
 - Every paid call goes through `backend/sarvam.py` and the ledger. Tests must not reach the network.

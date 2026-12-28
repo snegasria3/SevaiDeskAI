@@ -224,6 +224,8 @@ export interface OfficialService {
     id: string;
     state: "same" | "changed" | "unreachable" | "unknown";
   }[];
+  /** One for each reviewed fee: whether the page still prints that amount. */
+  fees: ("same" | "changed" | "unreachable" | "unknown")[];
   notices: { text: string; url: string }[];
   site: "ok" | "unreachable" | "unknown";
 }

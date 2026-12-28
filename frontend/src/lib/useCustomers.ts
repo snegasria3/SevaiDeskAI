@@ -12,6 +12,7 @@ import {
   syncExtension,
   type LinkFacts,
 } from "./extension";
+import { personOf } from "./nextStep";
 import { copyOf } from "./prepare";
 import type { Settings } from "./settings";
 import type { AiMode, Doc } from "./types";
@@ -143,6 +144,11 @@ export function useCustomers(
     was.current = Boolean(session);
   }, [session]);
 
+  /** The saved customer whom the open case is about, if there is one. */
+  const knownCustomer = useCallback(
+    () => sameCustomer(latest.current, personOf(store.latest.current, null)),
+    [store],
+  );
   /**
    * Turns the open case into a customer, chooses it in the extension and, given an address, opens
    * the portal with the assistant beside it. Returns the name, or null when none was read.
@@ -151,7 +157,7 @@ export function useCustomers(
     async (url: string | null): Promise<string | null> => {
       // Browsers open a side panel only at once after a press, so this cannot wait.
       if (url && extension) openPanel();
-      const { docs, outputs, service, consent } = store.latest.current;
+      const { docs, outputs, service, details } = store.latest.current;
       const used = new Set(Object.values(outputs).flatMap((o) => o.docIds));
       const copies: { doc: Doc; blob: Blob }[] = [];
       for (const doc of docs.filter(
@@ -161,13 +167,13 @@ export function useCustomers(
         if (blob) copies.push({ doc, blob });
       }
       const build = (known: Customer | null) =>
-        fromCase(docs, outputs, service, known, copies);
+        fromCase(docs, outputs, service, known, copies, details);
       const known = sameCustomer(latest.current, build(null));
       const customer = build(known);
       const { name, name_ta } = customer.fields;
       if (!name) return null;
       if (/[\u0b80-\u0bff]/.test(name)) customer.fields.name_ta ||= name;
-      else if (!name_ta && ai === "live" && (consent || settings.autoRead)) {
+      else if (!name_ta && ai === "live" && settings.readPapers) {
         // A form may want the name in Tamil too. The operator sees it before it is used.
         const tamil = await api.tamilName(name).catch(() => null);
         if (tamil?.name) {
@@ -184,7 +190,7 @@ export function useCustomers(
       );
       return name;
     },
-    [ai, extension, saveCustomers, settings.autoRead, share, store],
+    [ai, extension, saveCustomers, settings.readPapers, share, store],
   );
 
   return {
@@ -193,6 +199,7 @@ export function useCustomers(
     saveCustomers,
     removeCustomer,
     fillOnPortal,
+    knownCustomer,
     chooseCustomer: chooseInExtension,
   };
 }

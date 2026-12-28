@@ -386,5 +386,37 @@
    "retrieved_date": "2026-12-26",
    "note": "Upload screen in the manual: mandatory/optional marks, 200 KB per document, 50 KB per photo. Older portal version."
   }
+ ],
+ "matching": [
+  {
+   "field": "name",
+   "rule": "record",
+   "requirement_ids": [],
+   "note_en": "The form copies this from the customer's CAN record, and it cannot be typed there. The manual does not say that papers must match. If the CAN record is wrong, correct it first with Edit CAN Detail.",
+   "note_ta": "வாடிக்கையாளரின் CAN பதிவிலிருந்து படிவம் இதை எடுக்கும்; அங்கே மாற்ற முடியாது. ஆவணங்கள் பொருந்த வேண்டும் என்று கையேடு சொல்லவில்லை. CAN பதிவு தவறாக இருந்தால் முதலில் Edit CAN Detail மூலம் திருத்தவும்.",
+   "source_ids": [
+    "man-104"
+   ]
+  },
+  {
+   "field": "date_of_birth",
+   "rule": "record",
+   "requirement_ids": [],
+   "note_en": "The form copies this from the customer's CAN record, and it cannot be typed there. The manual does not say that papers must match. If the CAN record is wrong, correct it first with Edit CAN Detail.",
+   "note_ta": "வாடிக்கையாளரின் CAN பதிவிலிருந்து படிவம் இதை எடுக்கும்; அங்கே மாற்ற முடியாது. ஆவணங்கள் பொருந்த வேண்டும் என்று கையேடு சொல்லவில்லை. CAN பதிவு தவறாக இருந்தால் முதலில் Edit CAN Detail மூலம் திருத்தவும்.",
+   "source_ids": [
+    "man-104"
+   ]
+  },
+  {
+   "field": "father_name",
+   "rule": "record",
+   "requirement_ids": [],
+   "note_en": "The form copies this from the customer's CAN record, and it cannot be typed there. The manual does not say that papers must match. If the CAN record is wrong, correct it first with Edit CAN Detail.",
+   "note_ta": "வாடிக்கையாளரின் CAN பதிவிலிருந்து படிவம் இதை எடுக்கும்; அங்கே மாற்ற முடியாது. ஆவணங்கள் பொருந்த வேண்டும் என்று கையேடு சொல்லவில்லை. CAN பதிவு தவறாக இருந்தால் முதலில் Edit CAN Detail மூலம் திருத்தவும்.",
+   "source_ids": [
+    "man-104"
+   ]
+  }
  ]
 }

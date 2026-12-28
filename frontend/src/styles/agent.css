@@ -222,30 +222,6 @@
   border-radius: 10px;
   text-align: center;
 }
-.consent > * {
-  padding: 12px 16px;
-}
-.next.consent {
-  gap: 0;
-}
-.consent header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.consent header > svg {
-  flex: none;
-  color: var(--teal);
-}
-.consent footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.consent footer span {
-  margin-right: auto;
-}
 .versus {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -625,6 +601,108 @@ dialog.paper-dialog {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.applicant > :nth-child(4) {
+.applicant > .wide {
   grid-column: 1 / -1;
+}
+.notes {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px;
+}
+.panel.notes > * + * {
+  padding-top: 16px;
+}
+.notes h2 {
+  font-size: 1.15rem;
+}
+.notes h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 6px;
+  color: var(--teal-dark);
+  font-size: 0.98rem;
+}
+.notes ol {
+  display: grid;
+  gap: 10px;
+  padding-left: 22px;
+  list-style: decimal;
+}
+.notes li .tag,
+.cost .tag {
+  margin-left: 8px;
+}
+.notes p + p {
+  margin-top: 6px;
+}
+.notes .tip {
+  margin-top: 10px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  background: var(--teal-pale);
+}
+.notes .soft,
+.notes footer {
+  color: var(--soft);
+}
+.notes footer {
+  font-size: 0.9rem;
+}
+.cost {
+  display: grid;
+  gap: 8px;
+}
+.cost > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 20px;
+}
+.cost dd {
+  font-weight: 600;
+}
+.cost dd.soft {
+  font-weight: 400;
+}
+.rule {
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+.ignored {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.details-form {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+}
+.panel.details-form > * + * {
+  border: 0;
+}
+.details-form .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px 16px;
+}
+.details-form label:not(.btn) {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.details-form [aria-invalid] {
+  border-color: var(--red);
+}
+.customer {
+  display: grid;
+  gap: 10px;
+}
+.versus .counts {
+  background: var(--teal-pale);
+}
+.versus dd.tag {
+  justify-self: start;
+  margin: 4px 0 0;
 }

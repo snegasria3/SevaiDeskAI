@@ -16,8 +16,9 @@ import {
   type Step,
 } from "./case";
 import { compareNames, findConflicts, settle } from "./compare";
+import type { Customer } from "./details";
 import { kb } from "./export";
-import { nextStep, nextText, openItems } from "./nextStep";
+import { nextStep, nextText, openDifferences, openItems } from "./nextStep";
 import { pageForLooking, pageForReading, shapeOf, showClean } from "./prepare";
 import type { AiMode, Answer, Fields } from "./types";
 import type { useAccount } from "./useAccount";
@@ -46,6 +47,7 @@ interface Needs {
   openTool: (tool: string, targetKb: number | null) => void;
   askToClear: () => void;
   fillOnPortal: (url: string | null) => Promise<string | null>;
+  knownCustomer: () => Customer | null;
   say: (text: string) => Promise<void>;
   hush: () => void;
 }
@@ -63,6 +65,7 @@ export function useAgent({
   openTool,
   askToClear,
   fillOnPortal,
+  knownCustomer,
   say,
   hush,
 }: Needs) {
@@ -70,9 +73,6 @@ export function useAgent({
   const [messages, setMessages] = useState<Message[]>([]);
   const [runs, setRuns] = useState<Run[]>([]);
   const [thinking, setThinking] = useState(false);
-  /** How many papers wait for the customer's consent. */
-  const [asking, setAsking] = useState(0);
-  const answerConsent = useRef<((yes: boolean) => void) | null>(null);
   const stopper = useRef<AbortController | null>(null);
   const spent = useRef(0);
   const working = useRef<string | null>(null);
@@ -203,22 +203,6 @@ export function useAgent({
     }
   }, [setJob]);
 
-  const allowed = useCallback(
-    async (count: number): Promise<boolean> => {
-      if (account.latest.current.autoRead) return true;
-      if (latest.current.consent !== null) return latest.current.consent;
-      setAsking(count);
-      const yes = await new Promise<boolean>((done) => {
-        answerConsent.current = done;
-      });
-      answerConsent.current = null;
-      setAsking(0);
-      setJob((j) => ({ ...j, consent: yes }));
-      return yes;
-    },
-    [account.latest, setJob],
-  );
-
   const readDocs = useCallback(
     async (
       ids: string[],
@@ -232,11 +216,7 @@ export function useAgent({
           ok: false,
           problem,
         }));
-      editRun(runId, (r) => ({ ...r, state: "waiting" }));
-      const yes = await allowed(ids.length);
-      editRun(runId, (r) => ({ ...r, state: "working" }));
-      if (signal.aborted) return refused("stopped");
-      if (!yes) return refused("no_consent");
+      if (!account.latest.current.readPapers) return refused("reading_is_off");
       const out: Observation[] = [];
       const queue = [...ids];
       const worker = async () => {
@@ -263,7 +243,7 @@ export function useAgent({
       if (!signal.aborted) await judge();
       return out;
     },
-    [allowed, editRun, judge, readOne, step],
+    [account.latest, judge, readOne, step],
   );
 
   /** Carries out what the agent asked for and reports the measured result. */
@@ -350,6 +330,15 @@ export function useAgent({
           line(key, L("Opened the tool", "கருவி திறக்கப்பட்டது"));
           return [];
         case "hand_to_portal": {
+          // The portal is opened only once there is nothing left to ask.
+          if (nextStep(latest.current, knownCustomer())?.type === "details") {
+            line(
+              key,
+              L("Some details are still needed", "சில விவரங்கள் இன்னும் தேவை"),
+              false,
+            );
+            return [];
+          }
           const url = latest.current.service?.official_url ?? null;
           const name = await fillOnPortal(url);
           line(
@@ -408,7 +397,7 @@ export function useAgent({
       // The question on the screen gives a bare "no" its meaning.
       const previous = [
         messages.findLast((m) => m.who === "ai")?.text ?? "",
-        nextText(nextStep(latest.current), lang),
+        nextText(nextStep(latest.current, knownCustomer()), lang),
       ]
         .join(" ")
         .trim()
@@ -457,9 +446,7 @@ export function useAgent({
           if (spent.current >= account.latest.current.caseLimit)
             throw new ApiError("case_limit");
           const j = latest.current;
-          const open = findConflicts(j.docs).filter(
-            (c) => !j.resolved.includes(c.id),
-          );
+          const open = openDifferences(j);
           const result = await api.agent(
             {
               text,
@@ -541,7 +528,10 @@ export function useAgent({
             ...m,
             { who: "ai", text: reply, sources: [...sources.values()] },
           ]);
-        const spoken = [reply, nextText(nextStep(latest.current), lang)]
+        const spoken = [
+          reply,
+          nextText(nextStep(latest.current, knownCustomer()), lang),
+        ]
           .filter(Boolean)
           .join(" ")
           .slice(0, 900);
@@ -631,7 +621,6 @@ export function useAgent({
       const id = crypto.randomUUID();
       const stop = new AbortController();
       stopper.current = stop;
-      setJob((j) => (j.consent === false ? { ...j, consent: null } : j));
       setRuns((r) => [
         ...r,
         { id, at: Date.now(), steps: [], calls: [], state: "working", ms: 0 },
@@ -652,7 +641,7 @@ export function useAgent({
         ms: Math.round(performance.now() - started),
       }));
     },
-    [editRun, readDocs, setJob],
+    [editRun, readDocs],
   );
 
   /** Adds lines the app itself knows, such as a tapped reply. */
@@ -662,7 +651,6 @@ export function useAgent({
   );
   const stop = useCallback(() => {
     stopper.current?.abort();
-    answerConsent.current?.(false);
   }, []);
   /** Ends any work and forgets the talk, or puts back a saved one. */
   const reset = useCallback(
@@ -676,7 +664,6 @@ export function useAgent({
       setMessages(kept.messages);
       setRuns(kept.runs);
       setThinking(false);
-      setAsking(0);
     },
     [stop],
   );
@@ -685,8 +672,6 @@ export function useAgent({
     messages,
     runs,
     thinking,
-    asking,
-    giveConsent: (yes: boolean) => answerConsent.current?.(yes),
     ask,
     take,
     readAgain,
