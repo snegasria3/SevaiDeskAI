@@ -14,6 +14,7 @@ import {
   WandSparkles,
   type LucideIcon,
 } from "lucide-react";
+import { dayOf, waitsForYou } from "../lib/applications";
 import { useWorkspace } from "../lib/workspace";
 import { Kolam } from "./Kolam";
 import { LanguageButton } from "./LanguageButton";
@@ -31,8 +32,15 @@ export function Rail({ path }: { path: string }) {
     lock,
     newCase,
     setAskClear,
+    isSent,
     openConflicts,
+    applications,
   } = useWorkspace();
+  const today = dayOf(Date.now());
+  // Dates that have come. Open work is not counted, because it is on the first page.
+  const due = applications.filter(
+    (a) => a.status !== "open" && !a.trial && waitsForYou(a, today),
+  ).length;
   const busy = Boolean(job.service || job.docs.length);
   const at = (to: string) =>
     to === "/"
@@ -40,9 +48,9 @@ export function Rail({ path }: { path: string }) {
       : path.startsWith(to);
   const pages: [string, LucideIcon, string, string?][] = [
     ["/", Bot, L("Agent", "முகவர்")],
+    ["/applications", FolderOpen, L("Applications", "விண்ணப்பங்கள்")],
     ["/customers", Users, L("Customers", "வாடிக்கையாளர்"), "later"],
     ["/fill", SquarePen, L("Fill forms", "படிவம் நிரப்பு"), "later"],
-    ["/cases", FolderOpen, L("Cases", "பணிகள்")],
     ["/services", LayoutList, L("Services", "சேவைகள்")],
     ["/tools", WandSparkles, L("Photo & PDF", "போட்டோ & PDF")],
     ["/activity", Activity, L("Activity", "செயல்பாடு"), "later"],
@@ -57,7 +65,7 @@ export function Rail({ path }: { path: string }) {
       </Link>
       <button className="btn new-case" onClick={() => void newCase()}>
         <Plus aria-hidden size={17} />
-        {L("New case", "புதிய பணி")}
+        {L("New application", "புதிய விண்ணப்பம்")}
       </button>
       <nav aria-label={L("Main", "முதன்மை")}>
         {pages.map(([to, Icon, text, extra]) => (
@@ -66,6 +74,9 @@ export function Rail({ path }: { path: string }) {
             <span>{text}</span>
             {to === "/" && openConflicts.length > 0 && (
               <span className="count">{openConflicts.length}</span>
+            )}
+            {to === "/applications" && due > 0 && (
+              <span className="count">{due}</span>
             )}
           </Link>
         ))}
@@ -92,7 +103,7 @@ export function Rail({ path }: { path: string }) {
               onClick={() => setAskClear(true)}
             >
               <Trash2 aria-hidden size={15} />
-              {L("Clear", "நீக்கு")}
+              {isSent ? L("Close", "மூடு") : L("Delete", "நீக்கு")}
             </button>
           </div>
         )}

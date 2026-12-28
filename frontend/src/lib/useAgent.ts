@@ -6,6 +6,7 @@ import {
   type AgentAction,
   type AgentEvent,
   type Source,
+  type ToolName,
 } from "./api";
 import {
   errorCode,
@@ -52,7 +53,8 @@ interface Needs {
   refreshAi: () => Promise<AiMode>;
   openService: (id: string) => Promise<boolean>;
   setAnswer: (id: string, value: Answer | undefined) => void;
-  openTool: (tool: string, targetKb: number | null) => void;
+  /** Starts a photo or PDF job and gives the line that shows it in the talk. */
+  openTool: (tool: ToolName, targetKb: number | null) => Message;
   askToClear: () => void;
   fillOnPortal: (url: string | null) => Promise<string | null>;
   knownCustomer: () => Customer | null;
@@ -333,9 +335,13 @@ export function useAgent({
           ]);
           return [];
         }
-        case "open_tool":
-          openTool(action.tool, action.target_kb);
-          line(key, L("Opened the tool", "கருவி திறக்கப்பட்டது"));
+        case "open_tool": {
+          const started = openTool(action.tool, action.target_kb);
+          setMessages((m) => [...m, started]);
+          return [];
+        }
+        case "show_applications":
+          setMessages((m) => [...m, { who: "register", shelf: action.shelf }]);
           return [];
         case "hand_to_portal": {
           // The portal is opened only once there is nothing left to ask.
@@ -371,6 +377,7 @@ export function useAgent({
       lang,
       latest,
       openService,
+      knownCustomer,
       openTool,
       readDocs,
       setAnswer,

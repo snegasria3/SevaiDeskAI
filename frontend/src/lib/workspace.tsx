@@ -4,15 +4,23 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { api, listenSignedOut } from "./api";
-import { EMPTY, errorCode, jobFacts, type CaseStep } from "./case";
+import { api, listenSignedOut, type ToolName } from "./api";
+import {
+  EMPTY,
+  errorCode,
+  jobFacts,
+  type CaseStep,
+  type Message,
+} from "./case";
 import { findConflicts, type Conflict } from "./compare";
-import { isoDate, sameCustomer } from "./customers";
+import { isoDate } from "./customers";
+import type { SentForm } from "./extension";
 import { ADDRESS } from "./formDetails";
-import { personOf } from "./nextStep";
+import { customerOf, personOf } from "./nextStep";
 import { forgetPictures } from "./prepare";
 import { go } from "./router";
 import { isFree } from "./rules";
@@ -21,13 +29,15 @@ import { useAccount, useIdle } from "./useAccount";
 import { useAgent } from "./useAgent";
 import { useCaseStore } from "./useCaseStore";
 import { useAttachments } from "./useAttachments";
+import { useApplications } from "./useApplications";
+import { useCustomerCase } from "./useCustomerCase";
 import { useCustomers } from "./useCustomers";
 import { useFiles } from "./useFiles";
-import { useSavedCases } from "./useSavedCases";
+import { useToolJobs } from "./useToolJobs";
 import { useVoice } from "./useVoice";
 import * as vault from "./vault";
 
-/** Joins the parts of the app: account, open case, files, agent, voice and saved cases. */
+/** Joins the parts of the app: account, open case, files, agent, voice, customers and register. */
 function useWorkspaceValue() {
   const account = useAccount();
   const { session, settings, change, leave } = account;
@@ -71,19 +81,20 @@ function useWorkspaceValue() {
 
   // The open case.
   const { job, ...parts } = useCaseStore();
-  const { latest, setJob, run, nextId } = parts;
+  const { latest, setJob, run, nextId, caseId } = parts;
   const store = useMemo(
-    () => ({ latest, setJob, run, nextId }),
-    [latest, setJob, run, nextId],
+    () => ({ latest, setJob, run, nextId, caseId }),
+    [latest, setJob, run, nextId, caseId],
   );
   const files = useFiles(store);
   const { rebuild, place, arrange, addFiles } = files;
-  const clients = useCustomers(session, settings, ai, store);
+  const onSent = useRef<(form: SentForm) => Promise<void>>(async () => {});
+  const clients = useCustomers(session, settings, ai, store, onSent);
   const { customers, fillOnPortal, knownCustomer } = clients;
   const { voice, voiceError, say, hush } = useVoice(lang);
   const [askClear, setAskClear] = useState(false);
   const [caseStep, setCaseStep] = useState<CaseStep>("list");
-  const [toolTarget, setToolTarget] = useState<number | null>(null);
+  const { startJob, forgetJobs, endJob, ...toolJobs } = useToolJobs();
 
   /** Opens a checklist. False means the operator must clear another customer's papers first. */
   const openService = useCallback(
@@ -97,12 +108,21 @@ function useWorkspaceValue() {
       const service = await api.service(id);
       if (current !== run.current) return false;
       // Papers added before a service was chosen stay, and find their place now.
-      setJob((j) => ({ ...EMPTY, service, docs: j.docs, details: j.details }));
+      setJob(({ docs, details, customer, unlisted, trial }) => ({
+        ...EMPTY,
+        service,
+        docs,
+        details,
+        customer,
+        unlisted,
+        trial,
+      }));
       setCaseStep("list");
+      endJob();
       for (const d of latest.current.docs) await place(d.id);
       return true;
     },
-    [latest, place, run, setJob],
+    [endJob, latest, place, run, setJob],
   );
   const setAnswer = useCallback(
     (id: string, value: Answer | undefined) => {
@@ -118,10 +138,20 @@ function useWorkspaceValue() {
     },
     [arrange, setJob],
   );
-  const openTool = useCallback((tool: string, targetKb: number | null) => {
-    setToolTarget(targetKb);
-    go("/tools/" + tool);
-  }, []);
+  /** Starts a job that AI asked for, with the files the operator just sent. */
+  const openTool = useCallback(
+    (tool: ToolName, target: number | null): Message => {
+      const { service, docs } = latest.current;
+      const files = docs
+        .filter((d) => !service || d.kind === "photo")
+        .map((d) => new File([d.file], d.name, { type: d.mime }));
+      // Without a service these files belong to the job, not to an application.
+      if (!service && docs.length)
+        setJob((j) => ({ ...j, docs: [], outputs: {}, options: {} }));
+      return startJob(tool, { files, target });
+    },
+    [latest, setJob, startJob],
+  );
   const askToClear = useCallback(() => setAskClear(true), []);
   /** Leaves a question or difference for the form. */
   const postpone = useCallback(
@@ -249,27 +279,41 @@ function useWorkspaceValue() {
     [addFiles, latest, setJob],
   );
 
-  /** Puts an invented customer with every paper into a new PAN case. It works without AI. */
-  const startTrial = useCallback(async (): Promise<boolean> => {
-    if (!(await openService("pan-new"))) return false;
-    const { panTrial } = await import("./samples");
-    const { files: papers, details } = await panTrial();
-    setJob((j) => ({ ...j, trial: true, details, answers: { minor: false } }));
-    for (const p of papers) {
-      const failed = await addFiles([p.file], p.for);
-      if (failed.length) return false;
-    }
-    // These pictures need no reading.
-    setJob((j) => ({
-      ...j,
-      docs: j.docs.map((d) =>
-        d.requirementId === "photo" || d.requirementId === "signature"
-          ? { ...d, kind: d.requirementId, stage: "read" }
-          : d,
-      ),
-    }));
-    return true;
-  }, [addFiles, openService, setJob]);
+  /** Puts an invented customer with every paper into a new case. It works without AI. */
+  const fillTrial = useCallback(
+    async (id: string): Promise<boolean> => {
+      if (!(await openService(id))) return false;
+      const [{ trialFiles }, { TRIALS }] = await Promise.all([
+        import("./samples"),
+        import("./trials"),
+      ]);
+      const trial = TRIALS[id];
+      const papers = await trialFiles(latest.current.service!, trial);
+      const { details, answers } = trial;
+      // What an operator would confirm by asking the customer is taken as asked here.
+      const done = latest.current
+        .service!.requirements.filter((r) =>
+          ["manual_action", "unknown"].includes(r.kind),
+        )
+        .map((r) => r.id);
+      setJob((j) => ({ ...j, trial: true, details, answers, done }));
+      for (const p of papers) {
+        const failed = await addFiles([p.file], p.for);
+        if (failed.length) return false;
+      }
+      // These pictures need no reading.
+      setJob((j) => ({
+        ...j,
+        docs: j.docs.map((d) =>
+          d.requirementId === "photo" || d.requirementId === "signature"
+            ? { ...d, kind: d.requirementId, stage: "read" }
+            : d,
+        ),
+      }));
+      return true;
+    },
+    [addFiles, latest, openService, setJob],
+  );
 
   // Differences and readiness follow from the case.
   const [conflicts, ignored] = useMemo(() => {
@@ -279,7 +323,7 @@ function useWorkspaceValue() {
   }, [job.docs, job.service]);
   const openConflicts = conflicts.filter((c) => !job.resolved.includes(c.id));
   const person = useMemo(
-    () => personOf(job, sameCustomer(customers, personOf(job, null))),
+    () => personOf(job, customerOf(job, customers)),
     [customers, job],
   );
   const openCount = openConflicts.length;
@@ -342,15 +386,17 @@ function useWorkspaceValue() {
     setEvaluation(null);
     setAskClear(false);
     setCaseStep("list");
-    setToolTarget(null);
+    forgetJobs();
     forgetPictures();
     detachAll();
     hush();
-  }, [detachAll, hush, latest, reset, run, setJob]);
+  }, [detachAll, forgetJobs, hush, latest, reset, run, setJob]);
 
-  const { keeps, saveNow, ...saved } = useSavedCases({
+  const { keeps, saveNow, ...register } = useApplications({
     store,
     job,
+    person: person.fields.name ?? "",
+    onSent,
     session,
     settings,
     evaluation,
@@ -362,18 +408,56 @@ function useWorkspaceValue() {
     rebuild,
   });
 
-  /** Saves the case if it may be kept. Otherwise asks before papers are lost. */
-  const newCase = useCallback(async () => {
-    const { service, docs } = latest.current;
-    if (docs.length && !keeps) return setAskClear(true);
-    if (service || docs.length) await saveNow();
+  const { applications, deleteApplication } = register;
+  /** True once the portal has taken this application. Then its line in the register stays. */
+  const isSent = applications.some(
+    (a) => a.id === caseId.current && a.status !== "open",
+  );
+  /** Ends this application. One that was never submitted is also deleted from this computer. */
+  const discard = useCallback(() => {
+    if (!isSent) void deleteApplication(caseId.current);
     clear();
     go("/");
+  }, [caseId, clear, deleteApplication, isSent]);
+
+  /** Saves the case if it may be kept. Otherwise asks before papers are lost, and says false. */
+  const newCase = useCallback(async (): Promise<boolean> => {
+    const { service, docs } = latest.current;
+    if (docs.length && !keeps) {
+      setAskClear(true);
+      return false;
+    }
+    // Cleared before the copy is written, so a message typed meanwhile belongs to the new one.
+    const saving = service || docs.length ? saveNow(true) : null;
+    clear();
+    go("/");
+    await saving;
+    return true;
   }, [clear, keeps, latest, saveNow]);
+  const linked = useCustomerCase({
+    store,
+    job,
+    person,
+    openConflicts,
+    files,
+    clients,
+    keeps,
+    busy: thinking || files.preparing.length > 0,
+    messages,
+    post,
+    openService,
+    newCase,
+  });
+  /** A practice case for one of the ten applications, with an invented customer. */
+  const startTrial = useCallback(
+    async (id: string): Promise<boolean> =>
+      (await newCase()) && (await fillTrial(id)),
+    [fillTrial, newCase],
+  );
   const { door } = account;
   /** Saves, then closes everything. Online, the session also ends on the server. */
   const lock = useCallback(() => {
-    void saveNow().finally(() => {
+    void saveNow(true).finally(() => {
       if (door === "cloud") void api.signOut().catch(() => undefined);
       clear();
       leave();
@@ -411,8 +495,10 @@ function useWorkspaceValue() {
     person,
     ...files,
     ...agent,
-    ...saved,
+    ...register,
     ...clients,
+    ...linked,
+    keeps,
     ...attachments,
     voice,
     voiceError,
@@ -439,6 +525,8 @@ function useWorkspaceValue() {
     setCaseStep,
     askClear,
     setAskClear,
+    isSent,
+    discard,
     clear,
     newCase,
     openService,
@@ -452,8 +540,9 @@ function useWorkspaceValue() {
     saveDetails,
     addPicture,
     startTrial,
-    toolTarget,
-    openTool,
+    startJob,
+    endJob,
+    ...toolJobs,
   };
 }
 

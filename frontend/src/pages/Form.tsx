@@ -26,7 +26,7 @@ export function Form() {
       title={
         service
           ? L(service.label_en, service.label_ta)
-          : L("No case is open", "பணி எதுவும் திறக்கப்படவில்லை")
+          : L("No application is open", "விண்ணப்பம் எதுவும் திறக்கப்படவில்லை")
       }
       info={
         service?.summary_en

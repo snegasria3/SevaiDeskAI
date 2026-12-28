@@ -5,15 +5,16 @@ About four minutes. Use only invented customers and the practice portals. Never 
 **Before you record**
 
 - Sign in and keep the app open in a tab. Load the extension and pin its button.
-- Import `customers.csv` from **Fill forms**. Open Lakshmi and add a photo (under 50 KB) and a signature (under 20 KB).
-- Add your Sarvam API key in Settings before you record, so that it is never on screen. It should then show that AI is on. Without AI, say or type only the customer's name; the certificate and licence parts still work.
-- For a short version, press "பான் மாதிரி, தொடக்கம் முதல் முடிவு வரை" on the home page and then "பயிற்சி போர்டலை நிரப்பு". It needs no key and no customer list. Say or type "கைபேசி எண் 9000000009" in the panel to show a correction.
+- For parts 5 and 6, import `customers.csv` from **Fill forms**, **More to try**. Open Lakshmi and add a photo (under 50 KB) and a signature (under 20 KB).
+- Add your Sarvam API key in Settings before you record, so that it is never on screen. It should then show that AI is on. Parts 2, 4 and 6 work without AI.
+- For a short version, record parts 1, 2, 4 and 7. They need no key and no customer list.
 - Zoom the browser to 110%. Close other tabs.
 
-1. **The problem (20 s).** An operator types the same name, date and address into portal after portal, all day. One wrong date sends the customer home.
-2. **Papers to details (50 s).** On the home page press "மாதிரிப் பணியை முயல்க". The agent finds each page, reads it, and shows two dates of birth that differ. Press the right date, fill in the details it asks for, open the form, and press "முதலில் பயிற்சி" on the last step. The papers are now a customer, the practice portal opens in a new tab, and the assistant opens beside it.
-3. **One sentence, one form (50 s).** Type "இவருக்கு நிரப்பு" (fill for the current person). Later show it by name: "Lakshmi-க்கு வருமானச் சான்றிதழ் நிரப்பு". Let the camera watch: names, date, late district list, photo, signature. The panel says how many boxes were filled and checked.
-4. **It knows its place (20 s).** Point at "உங்கள் முறை". Tick the declaration and type a wrong CAPTCHA first: the panel shows what the portal said. Type the right one. It checks the form, counts down and submits. The panel says "முடிந்தது".
+1. **The problem (20 s).** An operator types the same name, date and address into portal after portal, all day, and opens ten websites for photos and PDFs in between. One wrong date sends the customer home.
+2. **A small job by chat (30 s).** On the home page type "ஐடி கார்டு செய்". Add an invented photo, then type "Meena Ravi, teacher, Example School". The card appears; press print. Then type "8 passport photos".
+3. **Papers to details (50 s, needs AI).** Open **Fill forms**, **More to try**, and press the sample case. The agent finds each page, reads it, and shows two dates of birth that differ. Press the right date. Point at the line that says the customer was saved.
+   For the voice part, press **Talk** on a new application and say "பான் கார்டு புதுசா எடுக்க என்ன ஆவணம் வேணும்". It answers aloud and listens again.
+4. **One of the ten applications (60 s).** Open **Fill forms** and press **New PAN**. Press the button to fill the practice portal. Let the camera watch the boxes and uploads fill. Point at "உங்கள் முறை": type the CAPTCHA, wrong once, then right, and tick the declaration. It checks the form, counts down and submits. Open **Applications**: the number is there.
 5. **A form it has never seen (30 s, needs AI).** Open the scholarship portal. "Native place" and "Yearly earnings" are matched by AI, and it walks through three pages alone. Open "எல்லாக் கட்டங்களும்" to show the AI tag.
 6. **Record once, run for everyone (60 s).** Open the shop licence portal, then the **பணிகள்** icon, and record the job for Lakshmi. Any password works there; never type a real one. Save it, then run it for Kavin. It fills, waits at the password and CAPTCHA, goes on by itself, waits at the declaration, and submits.
 7. **Trust (20 s).** Customers are encrypted on this computer. AI sees the words on the form, not the customer. Passwords, OTP, CAPTCHA, declarations and payment are refused in code.

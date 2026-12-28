@@ -122,6 +122,13 @@ export type ToolName =
   | "photo"
   | "sheet"
   | "idcard"
+  | "newcard"
+  | "print"
+  | "white"
+  | "cover"
+  | "rename"
+  | "letter"
+  | "biodata"
   | "scan"
   | "merge"
   | "split"
@@ -135,6 +142,7 @@ export type AgentAction =
   | { type: "set_answer"; question_id: string; value: Answer }
   | { type: "prepare_file"; file_id: string; requirement_id: string }
   | { type: "open_tool"; tool: ToolName; target_kb: number | null }
+  | { type: "show_applications"; shelf: "todo" | "sent" | "all" }
   | { type: "read_documents"; file_ids: string[] }
   | { type: "build_package" }
   | { type: "customer_note"; language: string }
@@ -257,7 +265,10 @@ export const api = {
     (await request("/official")).json(),
   officialService: async (id: string): Promise<OfficialService> =>
     (await request("/official/" + encodeURIComponent(id))).json(),
-  say: async (text: string, lang: Lang) =>
+  /** A draft with marks such as {name}. The browser puts the values in. */
+  letter: (about: string, lang: Lang) =>
+    post<{ text: string }>("/letter", { about, lang }),
+  say: async (text: string, lang: string) =>
     (
       await request("/say", {
         method: "POST",

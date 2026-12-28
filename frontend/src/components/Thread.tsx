@@ -15,9 +15,12 @@ import type { Message, Run } from "../lib/case";
 import { ERROR, LANGUAGE, TOOL } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Brief } from "./Brief";
+import { CustomerLine } from "./CustomerLine";
+import { JobCard } from "./JobCard";
 import { Kolam } from "./Kolam";
 import { NextCard } from "./NextCard";
 import { PaperCard } from "./Papers";
+import { RegisterCard } from "./RegisterCard";
 
 /** What the agent did for one message. Open while it works, one line when it is done. */
 function RunCard({ run }: { run: Run }) {
@@ -200,9 +203,12 @@ function Reply({
 function Sent({
   docs = [],
   names = [],
+  given = [],
 }: {
   docs?: string[];
   names?: string[];
+  /** Files that went to a photo or PDF job. */
+  given?: string[];
 }) {
   const { L, job, kindName } = useWorkspace();
   return (
@@ -220,7 +226,9 @@ function Sent({
               <strong>{d?.name ?? names[i] ?? L("Paper", "ஆவணம்")}</strong>
               <span>
                 {!d
-                  ? L("Replaced or removed", "மாற்றப்பட்டது / நீக்கப்பட்டது")
+                  ? job.service
+                    ? L("Replaced or removed", "மாற்றப்பட்டது / நீக்கப்பட்டது")
+                    : L("Given to the job", "வேலைக்குத் தரப்பட்டது")
                   : d.kind
                     ? kindName(d.kind)
                     : d.mime === "application/pdf"
@@ -231,13 +239,22 @@ function Sent({
           </span>
         );
       })}
+      {given.map((name, i) => (
+        <span key={"g" + i} className="file">
+          <FileText aria-hidden size={20} />
+          <span>
+            <strong>{name}</strong>
+          </span>
+        </span>
+      ))}
     </span>
   );
 }
 
 /** The conversation, ending with whatever the agent needs now. */
 export function Thread({ children }: { children?: ReactNode }) {
-  const { L, lang, messages, runs, job, voiceError, thinking } = useWorkspace();
+  const { L, lang, messages, runs, job, openJob, voiceError, thinking } =
+    useWorkspace();
   const end = useRef<HTMLDivElement>(null);
   const last = messages.findLastIndex((m) => m.who === "ai");
   const run = runs.at(-1);
@@ -250,7 +267,9 @@ export function Thread({ children }: { children?: ReactNode }) {
     const start =
       newest === "brief"
         ? [...box.querySelectorAll(".brief")].at(-1)
-        : box.querySelector(".next");
+        : newest === "job"
+          ? [...box.querySelectorAll(".job")].at(-1)
+          : box.querySelector(".next");
     if (!start) return;
     // A checklist is read together with the reply that opened it.
     const reply = start.previousElementSibling;
@@ -271,7 +290,9 @@ export function Thread({ children }: { children?: ReactNode }) {
       case "you":
         return (
           <div key={i} className="you">
-            {m.docs && <Sent docs={m.docs} names={m.names} />}
+            {(m.docs || m.given?.length) && (
+              <Sent docs={m.docs} names={m.names} given={m.given} />
+            )}
             {m.text && <p className="say you">{m.text}</p>}
           </div>
         );
@@ -286,6 +307,12 @@ export function Thread({ children }: { children?: ReactNode }) {
             <span>{m.text}</span>
           </p>
         );
+      case "customer":
+        return <CustomerLine key={i} message={m} />;
+      case "job":
+        return <JobCard key={m.id} message={m} />;
+      case "register":
+        return <RegisterCard key={i} shelf={m.shelf} />;
       case "note":
         return <CustomerNote key={i} message={m} />;
       case "brief":
@@ -317,7 +344,12 @@ export function Thread({ children }: { children?: ReactNode }) {
         if (who === "you") return items;
         return (
           <section key={"t" + from} className="agent-turn">
-            <span className="avatar" aria-hidden>
+            <span
+              className={
+                "avatar" + (thinking && n === turns.length - 1 ? " busy" : "")
+              }
+              aria-hidden
+            >
               <Kolam n={2} />
             </span>
             <div>
@@ -326,7 +358,8 @@ export function Thread({ children }: { children?: ReactNode }) {
               {n === turns.length - 1 && (
                 <>
                   {children}
-                  <NextCard />
+                  {/* One thing at a time: a photo or PDF job comes before the application. */}
+                  {!openJob && <NextCard />}
                 </>
               )}
             </div>

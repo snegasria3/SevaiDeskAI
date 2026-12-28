@@ -113,8 +113,12 @@ export const TOOL: Record<string, Text> = {
     "Looked up the official fee list",
     "அதிகாரப்பூர்வ கட்டணப் பட்டியலைப் பார்த்தது",
   ),
-  open_tool: t("Opened a tool", "கருவியைத் திறந்தது"),
-  clear_workspace: t("Offered to clear the case", "பணியை நீக்கக் கேட்டது"),
+  open_tool: t("Started a job", "வேலையைத் தொடங்கியது"),
+  show_applications: t("Opened your register", "உங்கள் பதிவேட்டைத் திறந்தது"),
+  clear_workspace: t(
+    "Offered to end this application",
+    "விண்ணப்பத்தை முடிக்கக் கேட்டது",
+  ),
   unknown: t("Tried an unknown step", "தெரியாத படியை முயன்றது"),
 };
 
@@ -154,6 +158,14 @@ export const NOTE: Record<string, Text> = {
   tight: t(
     "This limit is very small for a full page. Check that the text is readable.",
     "முழுப் பக்கத்திற்கு இந்த வரம்பு மிகக் குறைவு. எழுத்து தெளிவாக உள்ளதா எனப் பார்க்கவும்.",
+  ),
+  check_edges: t(
+    "Look at the hair and shoulders before you use it.",
+    "பயன்படுத்தும் முன் முடி, தோள் ஓரங்களைப் பார்க்கவும்.",
+  ),
+  not_plain: t(
+    "The wall is not plain, so parts of it may stay. Take the photo again before a plain wall.",
+    "சுவர் ஒரே நிறமாக இல்லை; சில பகுதிகள் மீதமிருக்கலாம். ஒரே நிறச் சுவரின் முன் மீண்டும் எடுக்கவும்.",
   ),
   unchanged: t("Original PDF, unchanged.", "மூல PDF, மாற்றமில்லை."),
   joined: t("Pages joined into one PDF.", "பக்கங்கள் ஒரே PDF ஆக இணைக்கப்பட்டன."),

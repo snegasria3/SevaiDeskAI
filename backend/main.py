@@ -22,6 +22,7 @@ from .catalogue import categories, services
 from .config import ROOT, Settings
 from .desk import DeskTurn, MatchBody, desk_turn, match_boxes
 from .ledger import BudgetReached, Ledger
+from .letters import LetterBody, write_letter
 from .official import Official
 from .rules import PreparedFile, evaluate, missing_message
 from .sarvam import ProviderError, Sarvam, wav_seconds
@@ -95,7 +96,8 @@ class SpeakBody(Body):
 
 class SayBody(Body):
     text: str = Field(min_length=1, max_length=900)
-    lang: Literal["ta", "en"] = "ta"
+    # The languages of the voice model. A customer's note may be in any of them.
+    lang: Literal["ta", "en", "hi", "te", "kn", "ml", "bn", "mr", "gu"] = "ta"
 
 
 class Pair(Body):
@@ -367,6 +369,13 @@ def create_app(
             text = "\n".join(lines)
         return {"text": text, "papers": len(papers)}
 
+    @app.post("/api/letter")
+    async def letter(body: LetterBody, request: Request):
+        """A draft with marks instead of the customer's details, which never come here."""
+        provider = live(request)
+        no_identity_numbers(body.about)
+        return {"text": await call(write_letter, body, provider)}
+
     @app.post("/api/transcribe")
     async def transcribe(
         request: Request,
@@ -396,7 +405,7 @@ def create_app(
 
     @app.post("/api/say")
     async def say(body: SayBody, request: Request):
-        """Reads an assistant reply aloud in the language of the screen."""
+        """Reads a reply or a customer's note aloud."""
         provider = live(request)
         no_identity_numbers(body.text)
         audio = await call(provider.speak, spoken(body.text), f"{body.lang}-IN")

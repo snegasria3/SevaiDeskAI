@@ -6,6 +6,7 @@ import {
   remember,
   type FromApp,
   type Person,
+  type Sent,
 } from "./store";
 
 void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
@@ -28,6 +29,9 @@ async function fromApp(
       const link = await recall("link");
       const sameOperator = link?.operator.id === m.link.operator.id;
       const old = sameOperator ? ((await recall("people")) ?? {}) : {};
+      const sent = (sameOperator ? ((await recall("sent")) ?? []) : []).filter(
+        (s) => !m.saved.includes("sent@" + s.id),
+      );
       const people: Record<string, Person> = Object.fromEntries(
         m.people.map((p) => [p.id, p]),
       );
@@ -35,11 +39,12 @@ async function fromApp(
       for (const p of Object.values(old))
         if (p.dirty && !m.saved.includes(`${p.id}@${p.at}`)) people[p.id] = p;
       if (!sameOperator) await chrome.storage.session.clear();
-      await remember({ link: { ...m.link, origin }, people });
+      await remember({ link: { ...m.link, origin }, people, sent });
       await dropFiles((id) => id in people);
       const held = Object.keys(await chrome.storage.session.get(null));
       return {
         changed: Object.values(people).filter((p) => p.dirty),
+        sent,
         files: held.filter((k) => k.startsWith("file/")).map((k) => k.slice(5)),
       };
     }
@@ -58,6 +63,7 @@ async function fromApp(
         if (made.id)
           await remember({
             auto: { person: m.person, tab: made.id, at: Date.now() },
+            applying: { person: m.person, tab: made.id, app: m.app },
           });
       }
       return {};
@@ -96,16 +102,23 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
     return true;
   }
   // Pages of the extension have its own address. Scripts inside portals do not.
-  if (
-    m.type === "change" &&
-    sender.url?.startsWith(chrome.runtime.getURL(""))
-  ) {
+  if (!sender.url?.startsWith(chrome.runtime.getURL(""))) return;
+  if (m.type === "change" || m.type === "sent") {
     line = line
       .then(async () => {
-        const people = (await recall("people")) ?? {};
-        const p = m.person as Person;
-        people[p.id] = { ...p, at: Date.now(), dirty: true };
-        await remember({ people });
+        if (m.type === "sent") {
+          const one = m.sent as Omit<Sent, "id" | "at">;
+          const sent = [
+            { ...one, id: crypto.randomUUID(), at: Date.now() },
+            ...((await recall("sent")) ?? []),
+          ];
+          await remember({ sent: sent.slice(0, 100) });
+        } else {
+          const people = (await recall("people")) ?? {};
+          const p = m.person as Person;
+          people[p.id] = { ...p, at: Date.now(), dirty: true };
+          await remember({ people });
+        }
         await tellApp();
       })
       .then(

@@ -7,7 +7,7 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Compare } from "../../components/Compare";
 import { FilePick } from "../../components/FilePick";
 import { errorCode } from "../../lib/case";
@@ -22,6 +22,7 @@ import { bytesOf, FileProblem, MAX_FILE, sniff } from "../../lib/image";
 import { compressPdf, pdfInfo, scansToPdf } from "../../lib/pdf";
 import { pagesText } from "../../lib/limits";
 import { ERROR, NOTE, QUALITY } from "../../lib/words";
+import { useFeed, useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 interface Item {
@@ -42,9 +43,11 @@ const LIMITS = [50, 100, 200, 500];
 
 /** Drop anything: every file is opened, cleaned and brought under one size limit. */
 export function FixTool() {
-  const { L, lang, toolTarget } = useWorkspace();
+  const { L, lang } = useWorkspace();
+  const { target } = useFeed();
   const [items, setItems] = useState<Item[]>([]);
-  const [max, setMax] = useState<number | null>(toolTarget ?? 200);
+  const [max, setMax] = useState<number | null>(target ?? 200);
+  const group = useId();
   const [custom, setCustom] = useState("");
   const [failed, setFailed] = useState<{ name: string; code: string }[]>([]);
   const [joining, setJoining] = useState(false);
@@ -164,6 +167,8 @@ export function FixTool() {
     [change, work],
   );
 
+  useGiven((files) => void add(files, max));
+
   async function limitTo(value: number | null) {
     setMax(value);
     setJoinError(null);
@@ -221,7 +226,7 @@ export function FixTool() {
             <label key={String(v)}>
               <input
                 type="radio"
-                name="limit"
+                name={group}
                 checked={!custom && max === v}
                 onChange={() => {
                   setCustom("");

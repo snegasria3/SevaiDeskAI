@@ -1,22 +1,11 @@
-import { CircleCheck, Download, ExternalLink } from "lucide-react";
-import { Info } from "../components/Info";
-import { Link } from "../components/Link";
+import { CircleCheck, Download } from "lucide-react";
 import { Page } from "../components/Page";
-import { PRACTICE } from "../lib/portals";
+import { Practice } from "../components/Practice";
 import { useWorkspace } from "../lib/workspace";
 
-const PORTALS = [
-  ...PRACTICE,
-  {
-    to: "/practice/customers.csv",
-    en: "Three invented customers, to import",
-    ta: "மூன்று கற்பனை வாடிக்கையாளர்கள், சேர்க்க",
-  },
-];
-
-/** Where the extension comes from, and forms to practise on. */
+/** Where the extension comes from, and ten applications to practise. */
 export function Fill() {
-  const { L, lang, extension, customers } = useWorkspace();
+  const { L, extension } = useWorkspace();
   const steps = [
     L("Download and unzip it.", "பதிவிறக்கி, ZIP-ஐப் பிரிக்கவும்."),
     L(
@@ -63,37 +52,7 @@ export function Fill() {
           </a>
         </section>
       )}
-      {!customers.length && (
-        <div className="notice">
-          <p>
-            {L("You need a customer first.", "முதலில் ஒரு வாடிக்கையாளர் தேவை.")}
-          </p>
-          <Link className="btn" to="/customers">
-            {L("Add a customer", "வாடிக்கையாளரைச் சேர்")}
-          </Link>
-        </div>
-      )}
-      <section className="area">
-        <h2>
-          {L("Practice portals", "பயிற்சிப் போர்டல்கள்")}{" "}
-          <Info>
-            {L(
-              "Invented forms. Nothing you enter there is sent anywhere.",
-              "கற்பனைப் படிவங்கள். அங்கு எழுதுவது எங்கும் அனுப்பப்படாது.",
-            )}
-          </Info>
-        </h2>
-        <ul className="panel portals">
-          {PORTALS.map((p) => (
-            <li key={p.to}>
-              <a href={p.to} target="_blank" rel="noopener">
-                {p[lang]}
-                <ExternalLink aria-hidden size={16} />
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Practice />
     </Page>
   );
 }

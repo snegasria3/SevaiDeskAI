@@ -1,6 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { api } from "./api";
-import { fromCase, sameCustomer } from "./customers";
+import { fromCase } from "./customers";
 import type { Customer } from "./details";
 import {
   chooseInExtension,
@@ -11,8 +17,9 @@ import {
   openPanel,
   syncExtension,
   type LinkFacts,
+  type SentForm,
 } from "./extension";
-import { personOf } from "./nextStep";
+import { customerOf } from "./nextStep";
 import { copyOf } from "./prepare";
 import type { Settings } from "./settings";
 import type { AiMode, Doc } from "./types";
@@ -25,6 +32,8 @@ export function useCustomers(
   settings: Settings,
   ai: AiMode,
   store: CaseStore,
+  /** Writes an application that a portal accepted into the register. */
+  onSent: RefObject<(form: SentForm) => Promise<void>>,
 ) {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [ready, setReady] = useState(false);
@@ -97,31 +106,33 @@ export function useCustomers(
     try {
       while (again.current && link.current) {
         again.current = false;
-        const changed = await syncExtension(
-          link.current,
-          latest.current,
-          saved,
-        );
-        setExtension(changed !== null);
+        const back = await syncExtension(link.current, latest.current, saved);
+        setExtension(back !== null);
         saved = [];
-        if (!changed?.length) continue;
+        if (!back?.changed.length && !back?.sent.length) continue;
+        const { changed, sent } = back;
         await saveCustomers(
           changed.map(({ id, at, fields, guessed }) => ({
+            files: [],
+            ...latest.current.find((c) => c.id === id),
             id,
             at,
             fields,
             guessed,
-            files: latest.current.find((c) => c.id === id)?.files ?? [],
           })),
         );
+        for (const form of sent) await onSent.current(form);
         // With the time, so a change made while this one was saved is not lost.
-        saved = changed.flatMap((c) => [c.id, `${c.id}@${c.at}`]);
+        saved = [
+          ...changed.flatMap((c) => [c.id, `${c.id}@${c.at}`]),
+          ...sent.map((s) => "sent@" + s.id),
+        ];
         again.current = true;
       }
     } finally {
       busy.current = false;
     }
-  }, [saveCustomers]);
+  }, [onSent, saveCustomers]);
 
   useEffect(() => {
     if (!session || !ready) return;
@@ -146,32 +157,52 @@ export function useCustomers(
 
   /** The saved customer whom the open case is about, if there is one. */
   const knownCustomer = useCallback(
-    () => sameCustomer(latest.current, personOf(store.latest.current, null)),
+    () => customerOf(store.latest.current, latest.current),
     [store],
   );
+  /** The open case as a customer, with clean copies of the papers. null when no name was read. */
+  const fromOpenCase = useCallback(async (): Promise<Customer | null> => {
+    const { docs, outputs, service, details, trial } = store.latest.current;
+    const used = new Set(Object.values(outputs).flatMap((o) => o.docIds));
+    const copies: { doc: Doc; blob: Blob }[] = [];
+    for (const doc of docs) {
+      const picture = doc.kind === "photo" || doc.kind === "signature";
+      if (doc.role !== "applicant" || (used.has(doc.id) && !picture)) continue;
+      const blob = await copyOf(doc).catch(() => null);
+      if (blob) copies.push({ doc, blob });
+    }
+    const known = knownCustomer();
+    const made = fromCase(docs, outputs, service, known, copies, details);
+    if (trial) made.trial = true;
+    return made.fields.name ? made : null;
+  }, [knownCustomer, store]);
+  /** Joins a case to its customer, so the next papers go to the same record. */
+  const join = useCallback(
+    (id: string) =>
+      store.setJob((j) => (j.customer === id ? j : { ...j, customer: id })),
+    [store],
+  );
+  /** Saves the open case as a customer. `known` says whether they were on the list before. */
+  const keepCustomer = useCallback(async () => {
+    const current = store.run.current;
+    const known = knownCustomer() !== null;
+    const customer = await fromOpenCase();
+    if (!customer || current !== store.run.current) return null;
+    await saveCustomers([customer]);
+    join(customer.id);
+    return { id: customer.id, known };
+  }, [fromOpenCase, join, knownCustomer, saveCustomers, store]);
   /**
-   * Turns the open case into a customer, chooses it in the extension and, given an address, opens
-   * the portal with the assistant beside it. Returns the name, or null when none was read.
+   * Saves the customer of the open case, chooses them in the extension and, given an address,
+   * opens the portal with the assistant beside it. Returns the name, or null when none was read.
    */
   const fillOnPortal = useCallback(
     async (url: string | null): Promise<string | null> => {
       // Browsers open a side panel only at once after a press, so this cannot wait.
       if (url && extension) openPanel();
-      const { docs, outputs, service, details } = store.latest.current;
-      const used = new Set(Object.values(outputs).flatMap((o) => o.docIds));
-      const copies: { doc: Doc; blob: Blob }[] = [];
-      for (const doc of docs.filter(
-        (d) => d.role === "applicant" && !used.has(d.id),
-      )) {
-        const blob = await copyOf(doc).catch(() => null);
-        if (blob) copies.push({ doc, blob });
-      }
-      const build = (known: Customer | null) =>
-        fromCase(docs, outputs, service, known, copies, details);
-      const known = sameCustomer(latest.current, build(null));
-      const customer = build(known);
+      const customer = await fromOpenCase();
+      if (!customer) return null;
       const { name, name_ta } = customer.fields;
-      if (!name) return null;
       if (/[\u0b80-\u0bff]/.test(name)) customer.fields.name_ta ||= name;
       else if (!name_ta && ai === "live" && settings.readPapers) {
         // A form may want the name in Tamil too. The operator sees it before it is used.
@@ -182,15 +213,26 @@ export function useCustomers(
         }
       }
       await saveCustomers([customer]);
+      join(customer.id);
+      const app = store.caseId.current;
       // The operator does not wait for this. Without the extension it only times out.
       void share().then(() =>
         url
-          ? openInExtension(customer.id, url)
+          ? openInExtension(customer.id, url, app)
           : chooseInExtension(customer.id),
       );
       return name;
     },
-    [ai, extension, saveCustomers, settings.readPapers, share, store],
+    [
+      ai,
+      extension,
+      fromOpenCase,
+      join,
+      saveCustomers,
+      settings.readPapers,
+      share,
+      store,
+    ],
   );
 
   return {
@@ -198,8 +240,10 @@ export function useCustomers(
     extension,
     saveCustomers,
     removeCustomer,
+    keepCustomer,
     fillOnPortal,
     knownCustomer,
+    customersReady: ready,
     chooseCustomer: chooseInExtension,
   };
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FilePick, PICTURES } from "../../components/FilePick";
 import { cardSheet } from "../../lib/pdf";
+import { useAuto, useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { useMaker } from "./shared";
@@ -10,6 +11,25 @@ export function CardTool() {
   const { busy, make, reset, view } = useMaker();
   const [sides, setSides] = useState<(File | null)[]>([null, null]);
   const names = [L("Front side", "முன் பக்கம்"), L("Back side", "பின் பக்கம்")];
+  const run = () =>
+    make(async () => [
+      {
+        blob: await cardSheet([sides[0]!, sides[1]!]),
+        look: sides[0]!,
+        name: "card-a4.pdf",
+        detail: "A4",
+        print: true,
+      },
+    ]);
+  useGiven((files) => {
+    reset();
+    setSides((now) => {
+      const next = [...now];
+      for (const f of files) next[next[0] ? 1 : 0] = f;
+      return next;
+    });
+  });
+  useAuto(Boolean(sides[0] && sides[1]), () => void run());
   return (
     <>
       <p className="hint">
@@ -34,15 +54,7 @@ export function CardTool() {
       <button
         className="btn main"
         disabled={!sides[0] || !sides[1] || busy}
-        onClick={() =>
-          void make(async () => [
-            {
-              blob: await cardSheet(sides[0]!, sides[1]!),
-              name: "card-a4.pdf",
-              detail: "A4",
-            },
-          ])
-        }
+        onClick={() => void run()}
       >
         {L("Make the A4 page", "A4 பக்கத்தைத் தயாரி")}
       </button>

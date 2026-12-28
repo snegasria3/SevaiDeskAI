@@ -7,7 +7,9 @@ import {
   fitScan,
   makeCanvas,
   render,
+  sniff,
   toBlob,
+  type Drawable,
 } from "./image";
 
 /** A4 in PDF points. */
@@ -274,15 +276,20 @@ export async function photoSheet(jpeg: Blob, o: SheetOptions): Promise<Blob> {
   return save(out);
 }
 
-/** Front and back of a card the customer supplied, at real card size on one A4 page. */
-export async function cardSheet(front: Blob, back: Blob): Promise<Blob> {
+/** Cards at their real size on one A4 page. Upright cards stand next to each other. */
+export async function cardSheet(sides: Blob[]): Promise<Blob> {
   const { PDFDocument } = await lib();
   const out = await PDFDocument.create();
   const page = out.addPage(A4);
-  const [w, h] = [85.6, 54];
-  for (const [i, blob] of [front, back].entries()) {
+  for (const [i, blob] of sides.entries()) {
     const bitmap = await decode(blob);
-    const scale = Math.min(1012 / bitmap.width, 638 / bitmap.height);
+    const upright = bitmap.height > bitmap.width;
+    const [w, h] = upright ? [54, 85.6] : [85.6, 54];
+    const dots = 300 / 25.4;
+    const scale = Math.min(
+      (w * dots) / bitmap.width,
+      (h * dots) / bitmap.height,
+    );
     const canvas = render(bitmap, {
       width: bitmap.width * scale,
       height: bitmap.height * scale,
@@ -291,12 +298,86 @@ export async function cardSheet(front: Blob, back: Blob): Promise<Blob> {
     const jpeg = await encodeWithin(canvas, {});
     const image = await out.embedJpg(await bytesOf(jpeg!.blob));
     const fit = Math.min(mm(w) / canvas.width, mm(h) / canvas.height);
+    const [width, height] = [canvas.width * fit, canvas.height * fit];
+    // Two upright cards share the middle of the page. Wide ones go below each other.
+    const across = upright ? sides.length : 1;
+    const place = upright ? i : 0;
+    const row = upright ? 0 : i;
+    const middle = A4[0] / 2 + mm((place - (across - 1) / 2) * (w + 12));
     page.drawImage(image, {
-      x: (A4[0] - canvas.width * fit) / 2,
-      y: A4[1] - mm(30 + i * (h + 12)) - canvas.height * fit,
-      width: canvas.width * fit,
-      height: canvas.height * fit,
+      x: middle - width / 2,
+      y: A4[1] - mm(30 + row * (h + 12)) - height,
+      width,
+      height,
     });
   }
   return save(out);
+}
+
+/** Drawn pages, each filling one A4 sheet. */
+export async function canvasPdf(pages: HTMLCanvasElement[]): Promise<Blob> {
+  const { PDFDocument } = await lib();
+  const out = await PDFDocument.create();
+  for (const canvas of pages) {
+    const jpeg = await encodeWithin(canvas, {});
+    const image = await out.embedJpg(await bytesOf(jpeg!.blob));
+    const page = out.addPage(A4);
+    page.drawImage(image, { x: 0, y: 0, width: A4[0], height: A4[1] });
+  }
+  return save(out);
+}
+
+/** Pictures and PDF pages on A4: one, two or four on a side, each turned to use the room. */
+export async function printPdf(
+  files: Blob[],
+  each: 1 | 2 | 4,
+  grey: boolean,
+): Promise<{ blob: Blob; pages: number }> {
+  const { PDFDocument } = await lib();
+  const out = await PDFDocument.create();
+  const edge = mm(7);
+  const [cols, rows] = each === 4 ? [2, 2] : [1, each];
+  const w = (A4[0] - edge * (cols + 1)) / cols;
+  const h = (A4[1] - edge * (rows + 1)) / rows;
+  let n = 0;
+  let page = null as ReturnType<Pdf["addPage"]> | null;
+  const put = async (source: Drawable) => {
+    if (n >= 60) throw new FileProblem("pages");
+    if (n % each === 0) page = out.addPage(A4);
+    const turned = source.width > source.height !== w > h;
+    const [sw, sh] = turned
+      ? [source.height, source.width]
+      : [source.width, source.height];
+    const fit = Math.min(w / sw, h / sh);
+    // 200 dots per inch are enough for paper, and small pictures are not blown up.
+    const dots = Math.min(1, (fit * 200) / 72);
+    const canvas = render(source, {
+      width: sw * dots,
+      height: sh * dots,
+      rotate: turned ? 1 : 0,
+      grey,
+    });
+    const jpeg = await encodeWithin(canvas, {});
+    const image = await out.embedJpg(await bytesOf(jpeg!.blob));
+    const col = (n % each) % cols;
+    const row = Math.floor((n % each) / cols);
+    const [width, height] = [sw * fit, sh * fit];
+    page!.drawImage(image, {
+      x: edge + col * (w + edge) + (w - width) / 2,
+      y: A4[1] - edge - row * (h + edge) - h + (h - height) / 2,
+      width,
+      height,
+    });
+    n++;
+  };
+  for (const file of files) {
+    if (sniff(await bytesOf(file)) === "application/pdf")
+      await renderPages(file, 2339, put);
+    else {
+      const bitmap = await decode(file);
+      await put(bitmap);
+      bitmap.close();
+    }
+  }
+  return { blob: await save(out), pages: Math.ceil(n / each) };
 }

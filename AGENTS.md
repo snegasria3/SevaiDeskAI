@@ -7,7 +7,7 @@ README.md describes the code. The `sevaidesk-readiness` skill defines document p
 - Questions about rules are answered through `search_rules` with a source. After changing it, run `python -m scripts.evaluate`.
 - A question that only matters after another answer needs `ask_if`. A question that a date of birth answers needs `known_by`: `frontend/src/lib/facts.ts` then answers it from the papers, and the operator can change it.
 - The model may choose tools. Rules, sizes and readiness stay in code.
-- The agent page is a conversation only. Open questions and differences come from `frontend/src/lib/nextStep.ts`. The form is at `/prepare`.
+- The agent page is a conversation only. A photo, PDF or print job opens as a card inside it (`components/JobCard.tsx`, owner, 28 December 2026). Open questions and differences come from `frontend/src/lib/nextStep.ts`. The form is at `/prepare`.
 - Keep screen text short. Put explanations behind `Info`, the (i) button.
 - Every page uses `components/Page.tsx`: a top bar, then content on the same two edges. Rows go in a `.panel`, filters in one `.toolbar`.
 - The server stores nothing about customers and never logs request text or keys. Added papers are read by Sarvam without a question each time (owner, 28 December 2026). The switch "Read papers with AI" in Settings turns that off, and it must be obeyed.
@@ -32,6 +32,10 @@ README.md describes the code. The `sevaidesk-readiness` skill defines document p
 - To match boxes, AI gets the words on the form and the names of the details, never their values.
 - **Fill on the portal** is the operator's go-ahead, so the extension fills the first real form in that tab by itself (`auto` in `store.ts`).
 - What the operator says beside a form is read by `frontend/src/lib/spoken.ts` first. Only sentences it does not understand go to AI, with long numbers replaced by marks (`hideNumbers`). A sentence about a password, OTP or CAPTCHA goes nowhere.
-- The PAN trial (`panTrial` in `samples.ts`, `job.trial`) must work without AI and never offer a real portal.
+- The ten practice applications (`TRIALS` in `trials.ts`, `job.trial`) must work without AI and never offer a real portal. A practice customer is never saved.
+- A customer is saved by itself once the papers give a name with a mobile, date of birth or Aadhaar and no open difference about it (owner, 28 December 2026), when the operator keeps data on this computer. The number that the portal shows goes into the register.
+- Shop jobs are found by `find_tool` in `backend/search.py` without AI and run in the browser. A new job needs a line in `JOBS`, a view in `pages/tools/views.tsx` and a test. Match Tamil words by their stem.
+- Never make a card, certificate or seal that looks like the government's. `looksOfficial` in `cards.ts` refuses it.
+- Letters and closing words use `writer_model`. The planning model can use up its whole length on thinking in Tamil and return nothing.
 - Test form filling only on the practice portals in `frontend/public/practice`. They must look invented and say so.
 - Text shown to users needs both languages. Tamil is the default.

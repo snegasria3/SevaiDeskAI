@@ -1,11 +1,25 @@
 import type { Service } from "./types";
 
-/** Invented portals to practise on. */
+/** Applications that can be practised from the papers to the application number. */
+export const TEN = [
+  "income",
+  "community",
+  "nativity",
+  "first-graduate",
+  "old-age",
+  "pan-new",
+  "pan-correction",
+  "voter-registration",
+  "pmkisan",
+  "udyam",
+];
+
+/** More invented portals, for jobs with a sign-in and for forms over several pages. */
 export const PRACTICE = [
   {
     to: "/practice/certificate.html",
-    en: "Income certificate, one long page",
-    ta: "வருமானச் சான்றிதழ், ஒரே பக்கம்",
+    en: "One long certificate form",
+    ta: "நீளமான சான்றிதழ் படிவம்",
   },
   {
     to: "/practice/scholarship.html",
@@ -17,16 +31,17 @@ export const PRACTICE = [
     en: "Shop licence, with sign-in and CAPTCHA",
     ta: "கடை உரிமம், உள்நுழைவு மற்றும் CAPTCHA",
   },
-  {
-    to: "/practice/identity.html",
-    en: "Identity number, with three proofs",
-    ta: "அடையாள எண், மூன்று சான்றுகளுடன்",
-  },
 ];
 
-/** The practice portal closest to a service. */
-export const practiceFor = (s: Service) =>
-  new URL(
-    PRACTICE[{ business: 2, education: 1, identity: 3 }[s.category] ?? 0].to,
-    location.origin,
-  ).href;
+/** The practice portal of a service, or the one closest to it. */
+const CLOSEST: Record<string, string> = {
+  welfare: "old-age",
+  education: "first-graduate",
+  identity: "pan-new",
+  business: "udyam",
+  agriculture: "pmkisan",
+};
+export const practiceFor = (s: Service) => {
+  const form = TEN.includes(s.id) ? s.id : (CLOSEST[s.category] ?? "income");
+  return new URL("/practice/apply.html?f=" + form, location.origin).href;
+};

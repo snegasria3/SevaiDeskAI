@@ -36,7 +36,7 @@ export function ToPortal({
         <SquarePen aria-hidden size={16} />
         {extension
           ? L("Fill the practice portal", "பயிற்சி போர்டலை நிரப்பு")
-          : L("Add the assistant first", "முதலில் உதவியாளரைச் சேர்")}
+          : L("Add the extension first", "முதலில் நீட்டிப்பைச் சேர்")}
       </button>
     );
   return (

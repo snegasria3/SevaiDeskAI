@@ -206,6 +206,21 @@ input[type="radio"] {
   background: var(--teal-pale);
   color: var(--teal-dark);
 }
+.tag.info {
+  background: #e6eef9;
+  color: #1d4a80;
+}
+.tag.warn {
+  background: var(--amber-pale);
+  color: var(--amber);
+}
+input {
+  accent-color: var(--teal);
+}
+textarea {
+  font: inherit;
+  color: inherit;
+}
 .notice {
   border: 1px solid var(--line);
   border-radius: var(--radius);

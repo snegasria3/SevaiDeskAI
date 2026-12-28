@@ -266,7 +266,7 @@ function DeviceForm() {
       if (creating) {
         await enter(await createAccount(name, centre, password), {
           ...settings,
-          saveCases: keep,
+          keepWork: keep,
         });
       } else {
         const session = await signIn(chosen!, password);
@@ -300,8 +300,8 @@ function DeviceForm() {
         {creating && (
           <Info>
             {L(
-              "The account and its cases stay on this computer, encrypted. A forgotten password cannot be recovered.",
-              "கணக்கும் பணிகளும் இந்தக் கணினியில் மட்டும், குறியாக்கப்பட்டு இருக்கும். மறந்த கடவுச்சொல்லை மீட்க முடியாது.",
+              "The account and its customers stay on this computer, encrypted. A forgotten password cannot be recovered.",
+              "கணக்கும் வாடிக்கையாளர்களும் இந்தக் கணினியில் மட்டும், மறையாக்கம் செய்யப்பட்டு இருக்கும். மறந்த கடவுச்சொல்லை மீட்க முடியாது.",
             )}
           </Info>
         )}
@@ -345,7 +345,10 @@ function DeviceForm() {
                   checked={keep}
                   onChange={(e) => setKeep(e.target.checked)}
                 />
-                {L("Keep my cases for 7 days", "என் பணிகளை 7 நாட்கள் வைக்கவும்")}
+                {L(
+                  "Save my customers and applications",
+                  "என் வாடிக்கையாளர், விண்ணப்பங்களைச் சேமி",
+                )}
               </label>
             </>
           )}

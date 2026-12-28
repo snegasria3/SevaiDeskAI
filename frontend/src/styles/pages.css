@@ -123,15 +123,153 @@
 .service-list .error {
   padding: 0 16px 10px;
 }
+/* The button at the end of a row has a fixed place, so the columns stand under their names. */
 .case-list li,
 .case-list .columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 118px;
   align-items: center;
-  padding-right: 8px;
+  padding-right: 12px;
 }
 .case-list .columns {
-  grid-template-columns: var(--columns) 38px;
+  grid-template-columns: var(--columns) 118px;
+}
+.case-list li + li {
+  border-top: 1px solid var(--line);
+}
+.case-list li > .btn {
+  justify-self: end;
+}
+.case-list .tag,
+.client-list .tag {
+  margin-left: 8px;
+}
+.case-open > span > .tag {
+  margin-left: 0;
+}
+.late {
+  color: var(--amber);
+  font-weight: 600;
+}
+.shelves {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--fill);
+}
+.shelves button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 0.93rem;
+  color: var(--soft);
+  cursor: pointer;
+}
+.shelves button:hover {
+  color: var(--ink);
+}
+.shelves button span {
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.shelves [aria-pressed="true"] {
+  background: var(--card);
+  color: var(--teal-dark);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(20 33 30 / 0.16);
+}
+/* Where an application stands, as steps on one line */
+.choices.steps label {
+  flex: 1 1 auto;
+  justify-content: center;
+  text-align: center;
+}
+.choices.steps input {
+  position: absolute;
+  opacity: 0;
+}
+.choices.steps label:has(:focus-visible) {
+  outline: 3px solid #d9861b;
+  outline-offset: 2px;
+}
+.choices.steps label:has(:checked) {
+  background: var(--teal);
+  color: #fff;
+  font-weight: 600;
+}
+.tell {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.tell p {
+  white-space: pre-line;
+}
+.mine {
+  display: grid;
+}
+.mine li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Ten applications to practise */
+.practice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.practice button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  min-height: 66px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.practice button:hover:not(:disabled) {
+  border-color: var(--teal);
+}
+.practice button:disabled {
+  cursor: wait;
+}
+.practice .mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--teal-pale);
+  color: var(--teal);
+}
+.practice .done .mark {
+  background: var(--teal);
+  color: #fff;
+}
+.more-practice > summary {
+  padding: 12px 16px;
 }
 .meter {
   display: grid;
@@ -341,6 +479,14 @@
   color: var(--teal);
   font-weight: 640;
 }
+.say-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 4px 24px;
+}
+.say-list span {
+  color: var(--soft);
+}
 .answer summary {
   font-weight: 500;
   cursor: pointer;
@@ -455,6 +601,21 @@
   }
   .panel.case-list > ul {
     border: 0;
+  }
+  .case-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .shelves {
+    flex: 1 1 100%;
+    overflow-x: auto;
+  }
+  .shelves button {
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+  .practice,
+  .say-list li {
+    grid-template-columns: minmax(0, 1fr);
   }
   .case-open {
     gap: 8px 12px;
@@ -574,7 +735,13 @@ dialog.sheet {
   padding: 0;
   border: 0;
 }
-.portals a {
+.portals :is(a, button) {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -584,7 +751,7 @@ dialog.sheet {
   color: inherit;
   text-decoration: none;
 }
-.portals a:hover {
+.portals :is(a, button):hover {
   background: var(--paper);
   color: var(--teal);
 }

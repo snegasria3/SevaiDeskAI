@@ -1,10 +1,13 @@
-import { Download } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Download, Printer } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { errorCode } from "../../lib/case";
+import type { Customer } from "../../lib/details";
 import { toPortalType } from "../../lib/enhance";
 import { download, kb } from "../../lib/export";
-import { bytesOf, decode, FileProblem, sniff } from "../../lib/image";
-import { pdfInfo } from "../../lib/pdf";
+import { bytesOf, decode, encode, FileProblem, sniff } from "../../lib/image";
+import { pdfInfo, renderPages } from "../../lib/pdf";
+import { printFile } from "../../lib/print";
+import { useFeed, useInChat } from "../../lib/toolFeed";
 import { ERROR, NOTE } from "../../lib/words";
 import { useWorkspace } from "../../lib/workspace";
 
@@ -13,18 +16,32 @@ export interface Made {
   name: string;
   detail?: string;
   notes?: string[];
+  /** Made to be printed, so that button comes first. */
+  print?: boolean;
+  /** A picture of it, when the file itself is a PDF. */
+  look?: Blob;
 }
 
 /** Runs one job at a time, shows its measured result and forgets it when inputs change. */
 export function useMaker() {
   const { L, lang } = useWorkspace();
   const [busy, setBusy] = useState(false);
+  const inChat = useInChat();
   const [made, setMade] = useState<(Made & { url: string })[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const place = useRef<HTMLDivElement>(null);
   useEffect(
     () => () => made.forEach((m) => URL.revokeObjectURL(m.url)),
     [made],
   );
+  // In the talk the result may land below the edge of the screen.
+  const reveal = () => {
+    if (inChat)
+      place.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+  useEffect(() => {
+    if (made.length) reveal();
+  }, [made]); // eslint-disable-line react-hooks/exhaustive-deps
   const reset = () => {
     setMade([]);
     setError(null);
@@ -34,7 +51,10 @@ export function useMaker() {
     reset();
     try {
       setMade(
-        (await work()).map((m) => ({ ...m, url: URL.createObjectURL(m.blob) })),
+        (await work()).map((m) => ({
+          ...m,
+          url: URL.createObjectURL(m.look ?? m.blob),
+        })),
       );
     } catch (e) {
       setError(errorCode(e));
@@ -43,7 +63,7 @@ export function useMaker() {
     }
   }
   const view = (
-    <div className="tool-result" aria-live="polite">
+    <div className="tool-result" aria-live="polite" ref={place}>
       {busy && <p>{L("Working…", "செய்து கொண்டிருக்கிறது…")}</p>}
       {error && (
         <p className="error" role="alert">
@@ -52,8 +72,8 @@ export function useMaker() {
       )}
       {made.map((m) => (
         <div key={m.name} className="made">
-          {m.blob.type.startsWith("image/") && (
-            <img src={m.url} alt={L("Result", "முடிவு")} />
+          {(m.look ?? m.blob).type.startsWith("image/") && (
+            <img src={m.url} alt={L("Result", "முடிவு")} onLoad={reveal} />
           )}
           <p className="result">
             <strong>{kb(m.blob.size)}</strong>
@@ -64,10 +84,28 @@ export function useMaker() {
               {NOTE[n][lang]}
             </p>
           ))}
-          <button className="btn main" onClick={() => download(m.blob, m.name)}>
-            <Download aria-hidden size={17} />
-            {L("Download", "பதிவிறக்கு")}
-          </button>
+          <div className="row">
+            {m.print && (
+              <button
+                className="btn main"
+                onClick={() =>
+                  void printFile(m.blob, m.name).catch((e: unknown) =>
+                    setError(errorCode(e)),
+                  )
+                }
+              >
+                <Printer aria-hidden size={17} />
+                {L("Print", "அச்சிடு")}
+              </button>
+            )}
+            <button
+              className={"btn" + (m.print ? "" : " main")}
+              onClick={() => download(m.blob, m.name)}
+            >
+              <Download aria-hidden size={17} />
+              {L("Download", "பதிவிறக்கு")}
+            </button>
+          </div>
         </div>
       ))}
     </div>
@@ -91,7 +129,10 @@ export function usePicture(onError: (code: string | null) => void) {
   async function open(original: File): Promise<Picture | null> {
     onError(null);
     try {
-      const file = await toPortalType(original);
+      const pdf = sniff(await bytesOf(original)) === "application/pdf";
+      const file = pdf
+        ? await firstPage(original)
+        : await toPortalType(original);
       const bitmap = await decode(file);
       const p = {
         file,
@@ -108,6 +149,64 @@ export function usePicture(onError: (code: string | null) => void) {
     }
   }
   return { picture, open };
+}
+
+/** The first page of a PDF as a picture, so an e-Aadhaar can be used like a photo of the card. */
+async function firstPage(pdf: File): Promise<File> {
+  const pages: Blob[] = [];
+  await renderPages(
+    pdf,
+    2200,
+    async (canvas) => void pages.push(await encode(canvas, "image/png")),
+    1,
+  );
+  if (!pages.length) throw new FileProblem("damaged");
+  return new File([pages[0]], pdf.name.replace(/\.pdf$/i, ".png"), {
+    type: "image/png",
+  });
+}
+
+/** Fills a tool from a saved customer. In the chat the named customer is taken at once. */
+export function CustomerPick({ onPick }: { onPick: (c: Customer) => void }) {
+  const { L, customers } = useWorkspace();
+  const { customer } = useFeed();
+  const [chosen, setChosen] = useState("");
+  const taken = useRef(false);
+  useEffect(() => {
+    const c = customers.find((x) => x.id === customer);
+    if (!c || taken.current) return;
+    taken.current = true;
+    setChosen(c.id);
+    onPick(c);
+  }, [customer, customers, onPick]);
+  if (!customers.length) return null;
+  return (
+    <label className="inline">
+      {L("From Customers", "வாடிக்கையாளர் பட்டியலிலிருந்து")}
+      <select
+        value={chosen}
+        onChange={(e) => {
+          setChosen(e.target.value);
+          const c = customers.find((x) => x.id === e.target.value);
+          if (c) onPick(c);
+        }}
+      >
+        <option value="">{L("Choose…", "தேர்வு செய்…")}</option>
+        {customers.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.fields.name || c.fields.mobile || L("No name", "பெயர் இல்லை")}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** The newest photo of a customer, as a file for a tool. */
+export function photoOf(c: Customer): File | null {
+  const f = c.files.find((x) => x.kind === "photo");
+  const blob = f?.master ?? f?.blob;
+  return blob ? new File([blob], "photo.jpg", { type: blob.type }) : null;
 }
 
 export async function asPdf(

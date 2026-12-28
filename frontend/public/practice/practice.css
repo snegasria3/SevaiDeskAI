@@ -141,6 +141,20 @@ button {
 .captcha canvas {
   border: 1px solid #9aa3b2;
 }
+.pages {
+  margin: 0;
+  color: #5b6575;
+}
+.otp {
+  margin: 20px 0 10px;
+  padding: 9px 12px;
+  background: #fff6d6;
+  border-radius: 4px;
+}
+.narrow {
+  display: block;
+  max-width: 260px;
+}
 .tick {
   display: flex;
   gap: 9px;

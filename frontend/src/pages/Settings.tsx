@@ -248,7 +248,7 @@ export function SettingsPage() {
           </select>
         </Field>
         <Field
-          title={L("Limit for each case", "ஒவ்வொரு பணிக்கும் வரம்பு")}
+          title={L("Limit for each application", "ஒவ்வொரு விண்ணப்பத்திற்கும் வரம்பு")}
           note={L(
             "The agent stops at this estimate.",
             "இந்த மதிப்பீட்டில் முகவர் நின்றுவிடும்.",
@@ -295,15 +295,23 @@ export function SettingsPage() {
             </button>
           </div>
           <Toggle
-            on={s.saveCases}
-            set={(saveCases) => change({ saveCases })}
-            title={L("Keep cases on this computer", "பணிகளை இந்தக் கணினியில் வை")}
+            on={s.keepWork}
+            set={(keepWork) => change({ keepWork })}
+            title={L(
+              "Save customers and applications",
+              "வாடிக்கையாளர், விண்ணப்பங்களைச் சேமி",
+            )}
             note={L(
-              "Encrypted. Opens only when you sign in. Never sent anywhere.",
-              "குறியாக்கப்படும். நீங்கள் உள்நுழைந்தால் மட்டுமே திறக்கும். எங்கும் அனுப்பப்படாது.",
+              "Encrypted, on this computer only. A customer is added once the papers show who it is.",
+              "மறையாக்கத்துடன் இந்தக் கணினியில் மட்டும். ஆவணங்கள் யாருடையவை எனத் தெரிந்ததும் வாடிக்கையாளர் சேர்க்கப்படுவார்.",
             )}
           />
-          <Field title={L("Delete cases after", "பணிகளை நீக்கும் காலம்")}>
+          <Field
+            title={L(
+              "Delete papers of applications after",
+              "விண்ணப்ப ஆவணங்களை நீக்கும் காலம்",
+            )}
+          >
             <select
               value={s.keepDays}
               onChange={(e) => change({ keepDays: +e.target.value })}
@@ -344,8 +352,8 @@ export function SettingsPage() {
                 }
               >
                 {L(
-                  "Yes, delete account, key and all cases",
-                  "ஆம், கணக்கு, விசை, எல்லாப் பணிகளையும் நீக்கு",
+                  "Yes, delete account, key and all customers",
+                  "ஆம், கணக்கு, விசை, எல்லா வாடிக்கையாளர்களையும் நீக்கு",
                 )}
               </button>
             ) : (

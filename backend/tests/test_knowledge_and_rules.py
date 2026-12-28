@@ -128,4 +128,64 @@ def test_tool_search():
     assert find_tool("இந்த PDF-ஐ 200 KB ஆக்கு") == {"tool": "compress", "target_kb": 200}
     assert find_tool("photo 50kb") == {"tool": "photo", "target_kb": 50}
     assert find_tool("A4 sheet passport photo") == {"tool": "sheet"}
+    assert find_tool("8 passport size photos") == {"tool": "sheet"}
+    assert find_tool("என் கடையில வேலை செய்றவருக்கு ஐடி மாதிரி ஒண்ணு வேணும்") == {"tool": "newcard"}
+    assert find_tool("ID proof for a student") is None
+    assert find_tool("photo under 50 KB") == {"tool": "photo", "target_kb": 50}
     assert find_tool("income certificate") is None
+
+
+@pytest.mark.parametrize(
+    "text,tool",
+    [
+        ("make an id card", "newcard"),
+        ("if i tell make a id card", "newcard"),
+        ("student id card for school", "newcard"),
+        ("ஒரு அடையாள அட்டை உருவாக்கு", "newcard"),
+        ("print this id card", "idcard"),
+        ("print aadhaar front and back", "idcard"),
+        ("mask the aadhaar number", "cover"),
+        ("ஆதார் எண்ணை மறை", "cover"),
+        ("white background photo", "white"),
+        ("print these whatsapp pictures", "print"),
+        ("write a letter to the bank", "letter"),
+        ("வங்கிக்கு கடிதம் எழுது", "letter"),
+        ("make a resume", "biodata"),
+        ("rename these files", "rename"),
+        ("join these pdf files", "merge"),
+        ("qr code for my upi", "qr"),
+        ("ஐடி கார்டு செய்", "newcard"),
+        ("ஒரு ஐடி கார்டை உருவாக்கு", "newcard"),
+        ("i need an id card", "newcard"),
+        ("ஆதார் கார்டை பிரிண்ட் எடு", "idcard"),
+        ("வாட்ஸ்அப் படத்தை பிரிண்டு எடுக்கணும்", "print"),
+        ("பயோடேட்டா செய்யணும்", "biodata"),
+        ("pdf சின்னதா ஆக்கணும்", "compress"),
+    ],
+)
+def test_tool_search_knows_the_jobs_of_a_counter(text, tool):
+    found = find_tool(text)
+    assert found and found["tool"] == tool
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "voter id card",
+        "pan card",
+        "community certificate",
+        "my name is wrong",
+        "consent letter",
+        "make a voter id card",
+        "வாக்காளர் அடையாள அட்டை வேணும்",
+        "சாதி சான்றிதழ் செய்யணும்",
+    ],
+)
+def test_a_service_is_not_taken_for_a_tool(text):
+    assert find_tool(text) is None
+
+
+def test_no_service_name_starts_a_job():
+    for s in services().values():
+        for text in (s.label_en, s.label_ta, "I need " + s.label_en, s.label_ta + " வேணும்"):
+            assert find_tool(text) is None, text

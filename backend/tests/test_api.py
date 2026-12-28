@@ -184,9 +184,22 @@ def test_agent_always_ends_with_an_answer(make):
 
 
 def test_empty_model_answer_falls_back_to_the_rules(make):
-    client, _ = make(chat("\n"))
+    client, fake = make(chat("\n"), chat(""))
     body = {"text": "what is left", "service_id": "income", "lang": "en"}
-    assert "Documents still needed" in final(client.post("/api/agent", json=body))["reply"]
+    differs = {"field": "date_of_birth", "role": "applicant", "reason": "value", "file_ids": []}
+    body["mismatches"] = [differs]
+    reply = final(client.post("/api/agent", json=body))["reply"]
+    assert "Documents still needed" in reply
+    assert "do not agree on: date of birth" in reply
+    # The second try goes to the model that does not think first.
+    assert json.loads(fake.sent[1].content)["model"] == "sarvam-105b-conversations"
+
+
+def test_empty_model_answer_gets_words_from_the_writing_model(make):
+    client, _ = make(chat(""), chat("Send the salary certificate next."))
+    body = {"text": "what is left", "service_id": "income", "lang": "en"}
+    reply = final(client.post("/api/agent", json=body))["reply"]
+    assert reply == "Send the salary certificate next."
 
 
 def test_identity_numbers_never_leave(make):
@@ -582,3 +595,61 @@ def test_a_reply_that_is_only_an_extra_question_becomes_a_statement(make):
     }
     r = final(client.post("/api/agent", json=turn))
     assert r["reply"] == "I have read the papers."
+
+
+def test_a_letter_has_marks_and_blanks_but_no_invented_figures(make):
+    drafted = (
+        "From: {name}\n{ Street }\n**Subject**: Passbook\nMy account 45871236 is lost. {today}"
+    )
+    client, fake = make(chat(drafted))
+    r = client.post("/api/letter", json={"about": "lost bank passbook", "lang": "en"})
+    assert r.json()["text"] == (
+        "From: {name}\n__________\nSubject: Passbook\nMy account __________ is lost. {today}"
+    )
+    assert "tools" not in json.loads(fake.sent[0].content)
+
+
+def test_a_letter_request_with_an_id_number_is_refused(make):
+    client, fake = make()
+    r = client.post("/api/letter", json={"about": "my aadhaar 1234 5678 9012", "lang": "en"})
+    assert r.status_code == 422 and not fake.sent
+
+
+def test_the_agent_starts_jobs_and_shows_the_register_without_seeing_it(make):
+    client, fake = make(
+        chat(None, ("open_tool", {"tool": "idcard"}), ("show_applications", {"shelf": "todo"})),
+        chat("Send me the photo and the name."),
+    )
+    out = final(client.post("/api/agent", json={"text": "make an id card", "lang": "en"}))
+    assert [a["type"] for a in out["actions"]] == ["open_tool", "show_applications"]
+    assert "right under your reply" in fake.sent[1].content.decode()
+
+
+def test_a_promise_without_a_tool_call_gets_one_more_try(make):
+    client, fake = make(
+        chat("I am starting the card now. Send the photo."),
+        chat(None, ("open_tool", {"tool": "newcard"})),
+        chat("Send one photo and the name."),
+    )
+    out = final(client.post("/api/agent", json={"text": "a card for my worker", "lang": "en"}))
+    assert [a["type"] for a in out["actions"]] == ["open_tool"]
+    assert "No tool was called" in fake.sent[1].content.decode()
+    # A plain answer promises nothing and is left alone.
+    client, fake = make(chat("You are welcome."))
+    assert final(client.post("/api/agent", json={"text": "thanks", "lang": "en"}))["reply"]
+    assert len(fake.sent) == 1
+
+
+def test_a_tamil_letter_with_marks_counts_as_tamil(make):
+    text = "அனுப்புநர்\n{name}\n{address}\n{mobile}\nபொருள்: விடுப்பு\nதேதி: {today}\n{name}"
+    client, _ = make(chat(text))
+    done = client.post("/api/letter", json={"about": "பள்ளி விடுப்பு", "lang": "ta"})
+    assert done.status_code == 200 and "{address}" in done.json()["text"]
+
+
+def test_the_model_gets_the_accepted_papers_with_a_service(make):
+    client, fake = make(
+        chat(None, ("open_service", {"service_id": "pan-new"})), chat("The list is open.")
+    )
+    final(client.post("/api/agent", json={"text": "new pan", "lang": "en"}))
+    assert "any_one_of" in fake.sent[1].content.decode()

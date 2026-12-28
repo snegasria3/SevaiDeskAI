@@ -91,6 +91,7 @@ export function QrTool() {
               {
                 blob: await encode(canvas, "image/png"),
                 name: `qr-${kind}.png`,
+                print: true,
                 detail: L(
                   "Scan it once to check",
                   "ஒருமுறை ஸ்கேன் செய்து பார்க்கவும்",

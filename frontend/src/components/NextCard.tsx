@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { detailName } from "../lib/details";
 import { nextStep, nextText, type Next } from "../lib/nextStep";
 import { missingDetails } from "../lib/formDetails";
-import { decidingItem } from "../lib/rules";
+import { asksPapers, decidingItem } from "../lib/rules";
 import type { Evaluation, Service } from "../lib/types";
 import { FIELD, ISSUE, QUALITY, ROLE } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
@@ -400,7 +400,7 @@ function Finish({ service }: { service: Service }) {
   } = useWorkspace();
   if (!evaluation) return null;
   const missing = missingPapers(service, evaluation);
-  const started = job.docs.length > 0;
+  const started = job.docs.length > 0 || !asksPapers(service);
   const ready = started && !missing.length && !openConflicts.length;
   const form = (
     <Link

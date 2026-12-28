@@ -6,6 +6,7 @@
  */
 import { PRIVATE_BOX } from "../src/lib/details";
 import { partOf, pickOption, pickPart, writeDate } from "../src/lib/options";
+import { numberIn } from "./receipt";
 import type {
   Box,
   BoxType,
@@ -631,6 +632,7 @@ function start(): PageCommands {
       picking = on;
       document.documentElement.style.cursor = on ? "crosshair" : "";
     },
+    received: () => numberIn(document.body.innerText),
   };
 }
 

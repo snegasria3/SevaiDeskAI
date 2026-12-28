@@ -103,9 +103,16 @@ export function fileFrom(
 
 /** Which file a box asks for, or null when its words do not say. */
 export function fileFor(label: string, person: Person | null): string | null {
+  const files = person?.files ?? [];
+  // A paper prepared under the very words of the box, the longest first. "Signed Aadhaar consent
+  // form" is not the Aadhaar card.
+  const said = plain(label);
+  const [exact] = files
+    .filter((f) => f.need && f.title && said.includes(plain(f.title)))
+    .sort((a, b) => b.title!.length - a.title!.length);
+  if (exact) return "file:" + exact.need;
   const proof = Object.keys(PROOFS).find((k) => PROOFS[k].box.test(label));
   if (proof) return "file:" + proof;
-  const files = person?.files ?? [];
   const own = files.find((f) => plain(label).includes(plain(f.kind)));
   if (own) return "file:" + own.kind;
   const kind = PAPERS.find(([, words]) => words.test(label))?.[0];

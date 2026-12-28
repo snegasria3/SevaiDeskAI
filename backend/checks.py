@@ -33,6 +33,18 @@ def unsupported_figures(reply: str, seen: str) -> list[str]:
     return [f for f in found if f not in known and not set(re.findall(r"\d+", f)) <= known]
 
 
+PROMISE = re.compile(
+    r"\b(?:start(?:ed|ing)?|open(?:ed|ing)?|job|prepar(?:e|ing)|i(?:'ll| will) make)\b"
+    r"|தொடங்க|திறக்க|திறந்த|தயாரிக்க",
+    re.I,
+)
+
+
+def promises_work(reply: str) -> bool:
+    """The reply says that something was opened or started."""
+    return bool(PROMISE.search(reply))
+
+
 def without_questions(reply: str) -> str:
     """The reply without the sentences that ask something."""
     parts = re.split(r"(?<=[.!?。])\s+", reply.strip())

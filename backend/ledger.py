@@ -18,6 +18,7 @@ class BudgetReached(Exception):
 # Rupees per million tokens, input then output.
 MODEL_PRICES = {
     "sarvam-105b": (10, 25),
+    "sarvam-105b-conversations": (10, 25),
     "glm5.3-flash": (13.5, 45),
     "gemma4": (35, 90),
     "deepseekv4.1-flash-1214": (14, 55),

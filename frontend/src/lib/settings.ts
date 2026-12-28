@@ -14,7 +14,8 @@ export interface Settings {
   speak: boolean;
   /** Estimated rupees one case may use before the agent stops. */
   caseLimit: number;
-  saveCases: boolean;
+  /** Customers and applications are kept on this computer, encrypted. */
+  keepWork: boolean;
   keepDays: number;
   lockMinutes: number;
 }
@@ -27,7 +28,7 @@ export const DEFAULTS: Settings = {
   readPapers: true,
   speak: true,
   caseLimit: 25,
-  saveCases: false,
+  keepWork: true,
   keepDays: 7,
   lockMinutes: 15,
 };

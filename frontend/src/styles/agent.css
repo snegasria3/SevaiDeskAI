@@ -9,22 +9,72 @@
 }
 .start {
   flex: 1;
-  max-width: 760px;
+  max-width: 800px;
   padding: 24px 24px 0;
-  gap: 16px;
+  gap: 22px;
+}
+.hello {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-top: auto;
+}
+.hello .kolam {
+  width: 84px;
+  height: 84px;
 }
 .start h1 {
-  margin: auto 0 8px;
   text-align: center;
-  font-size: 1.7rem;
+  font-size: 1.75rem;
   letter-spacing: -0.015em;
 }
-.start-more {
+.usual {
+  display: grid;
+  gap: 10px;
+}
+.usual h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 0.95rem;
+}
+.usual h2 a {
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.usual h2 a:hover {
+  text-decoration: underline;
+}
+/* What the day still holds, as one line that opens the register */
+.today {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 8px;
+  align-items: center;
+  gap: 6px 24px;
   margin-bottom: auto;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--teal-pale);
+  color: var(--teal-dark);
+  text-decoration: none;
+}
+.today strong {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.today .first {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+.today > svg {
+  margin-left: auto;
+}
+.today:hover {
+  background: #d3ebe6;
 }
 .start .foot {
   margin: 0;
@@ -138,6 +188,70 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--card);
+}
+
+/* A photo or PDF job, and lines of the register, inside the talk */
+.job > header,
+.register > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 8px 6px 16px;
+}
+.job > header h3,
+.register > header h3 {
+  flex: 1;
+}
+.job > header > svg,
+.register > header > svg {
+  flex: none;
+  color: var(--teal);
+}
+.job-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-top: 1px solid var(--line);
+}
+.job-body[hidden] {
+  display: none;
+}
+.job-body > .btn.main {
+  align-self: flex-start;
+}
+.register > header a {
+  padding-right: 8px;
+  font-size: 0.93rem;
+}
+.register li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px 9px 16px;
+  border-top: 1px solid var(--line);
+}
+.register > p {
+  padding: 0 16px 14px;
+  color: var(--soft);
+}
+.who-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+.who-line > svg {
+  flex: none;
+  color: var(--teal);
+}
+.who-line strong {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 /* A file in the message box or in a sent message */
@@ -405,17 +519,18 @@
 .replies .btn:not(.main, .quiet) {
   border-color: var(--line);
 }
-.replies.grid .btn {
-  line-height: 1.35;
-}
 .replies.grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
 }
 .replies.grid .btn {
-  min-height: 48px;
+  justify-content: flex-start;
+  min-height: 50px;
+  line-height: 1.35;
   border-radius: 10px;
-  text-align: center;
+}
+.replies.jobs svg {
+  color: var(--teal);
 }
 .versus {
   display: grid;
@@ -525,6 +640,20 @@
   border-radius: 11px;
   margin-left: 4px;
 }
+.talk-state {
+  font-size: 0.93rem;
+  color: var(--soft);
+}
+.voice-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.voice-note audio {
+  height: 38px;
+  max-width: 100%;
+}
 .wave {
   display: flex;
   align-items: center;
@@ -587,6 +716,18 @@
   }
   .wave i:nth-child(even) {
     animation-delay: 0.2s;
+  }
+  .job,
+  .register,
+  .who-line {
+    animation: rise 0.25s ease-out;
+  }
+  /* The kolam is drawn once when the day starts, and again while the agent works. */
+  .hello .kolam-line {
+    animation: draw 2.2s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  }
+  .avatar.busy .kolam-line {
+    animation: draw 1.4s ease-in-out infinite alternate;
   }
 }
 

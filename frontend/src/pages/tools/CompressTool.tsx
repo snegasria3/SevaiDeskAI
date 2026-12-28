@@ -3,20 +3,36 @@ import { FilePick } from "../../components/FilePick";
 import { errorCode } from "../../lib/case";
 import { kb } from "../../lib/export";
 import { compressPdf } from "../../lib/pdf";
+import { useAuto, useFeed, useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { asPdf, Num, number, useMaker } from "./shared";
 
 export function CompressTool() {
-  const { L, toolTarget } = useWorkspace();
+  const { L } = useWorkspace();
+  const { target } = useFeed();
   const { busy, make, reset, view, setError } = useMaker();
   const [pdf, setPdf] = useState<{ file: File; pages: number } | null>(null);
-  const [max, setMax] = useState(toolTarget ? String(toolTarget) : "200");
+  const [max, setMax] = useState(target ? String(target) : "200");
   const pick = (f: File) => {
     reset();
     setPdf(null);
     asPdf(f).then(setPdf, (e) => setError(errorCode(e)));
   };
+  const run = () =>
+    make(async () => {
+      const out = await compressPdf(pdf!.file, number(max)! * 1000);
+      const notes = [
+        out.flattened
+          ? "flattened"
+          : out.blob === pdf!.file
+            ? "unchanged"
+            : "compressed",
+      ];
+      return [{ blob: out.blob, name: "smaller.pdf", notes }];
+    });
+  useGiven(([f]) => pick(f));
+  useAuto(Boolean(pdf && target), () => void run());
   return (
     <>
       <FilePick
@@ -45,19 +61,7 @@ export function CompressTool() {
       <button
         className="btn main"
         disabled={!pdf || !number(max) || busy}
-        onClick={() =>
-          void make(async () => {
-            const out = await compressPdf(pdf!.file, number(max)! * 1000);
-            const notes = [
-              out.flattened
-                ? "flattened"
-                : out.blob === pdf!.file
-                  ? "unchanged"
-                  : "compressed",
-            ];
-            return [{ blob: out.blob, name: "smaller.pdf", notes }];
-          })
-        }
+        onClick={() => void run()}
       >
         {L("Make it smaller", "அளவைக் குறை")}
       </button>

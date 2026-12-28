@@ -59,6 +59,10 @@ const NAMES: Record<string, RegExp> = {
   bill: /\bbill\b/i,
   address_proof: /proof of address|address proof/i,
 };
+/** Some services are filled from details alone, such as a business registration. */
+export const asksPapers = (s: Service) =>
+  s.requirements.some((r) => !["manual_action", "unknown"].includes(r.kind));
+
 export const isOwn = (r: Requirement) =>
   ["applicant", "applicant_or_family"].includes(r.subject_role);
 

@@ -108,4 +108,6 @@ export interface PageCommands {
   record(a: { on: boolean }): void;
   watch(a: { on: boolean }): void;
   pick(a: { on: boolean }): void;
+  /** The number of an accepted application, or "". */
+  received(a: null): string;
 }

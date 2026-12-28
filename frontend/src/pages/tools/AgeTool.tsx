@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ageOn } from "../../lib/age";
+import { useGivenValues } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -8,6 +9,7 @@ export function AgeTool() {
   const { L } = useWorkspace();
   const [birth, setBirth] = useState("");
   const [on, setOn] = useState(today);
+  useGivenValues((v) => v.date_of_birth && setBirth(v.date_of_birth));
   const age = birth && on ? ageOn(birth, on) : null;
   return (
     <>

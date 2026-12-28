@@ -147,8 +147,8 @@ class Sarvam:
             self.sdk.chat.completions_v2,
             model=model,
             messages=messages,
-            tools=tools,
-            tool_choice=choice,
+            # A question without tools leaves both out.
+            **({"tools": tools, "tool_choice": choice} if tools else {}),
             stream=False,
             reasoning_effort=None if model == "gemma4" else "low",
             temperature=0.2,
@@ -323,7 +323,7 @@ class Sarvam:
             return self.dictate(clip, terms, "ta-IN")
         return text
 
-    def speak(self, text: str, language: Literal["ta-IN", "en-IN"]) -> bytes:
+    def speak(self, text: str, language: str) -> bytes:
         started = time.monotonic()
         inr = voice_cost(len(text))
         self.ledger.reserve("text_to_speech", inr)

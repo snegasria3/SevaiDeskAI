@@ -4,6 +4,7 @@ import { FilePick } from "../../components/FilePick";
 import { errorCode } from "../../lib/case";
 import { bytesOf, FileProblem, sniff } from "../../lib/image";
 import { buildPdf, pdfInfo, type PageItem } from "../../lib/pdf";
+import { useAuto, useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { useMaker } from "./shared";
@@ -14,11 +15,13 @@ export function MergeTool() {
   const [pages, setPages] = useState<
     (PageItem & { key: number; name: string })[]
   >([]);
+  const [adding, setAdding] = useState(false);
   const change = (next: typeof pages) => {
     reset();
     setPages(next);
   };
   async function add(files: File[]) {
+    setAdding(true);
     const next = [...pages];
     let key = Math.max(0, ...next.map((p) => p.key));
     try {
@@ -42,8 +45,20 @@ export function MergeTool() {
     } catch (e) {
       change(next);
       setError(errorCode(e));
+    } finally {
+      setAdding(false);
     }
   }
+  const run = () =>
+    make(async () => [
+      {
+        blob: await buildPdf(pages),
+        name: "joined.pdf",
+        detail: L(`${pages.length} pages`, `${pages.length} பக்கங்கள்`),
+      },
+    ]);
+  useGiven((files) => void add(files));
+  useAuto(pages.length > 1 && !adding, () => void run());
   const swap = (a: number, b: number) => {
     const next = [...pages];
     [next[a], next[b]] = [next[b], next[a]];
@@ -104,15 +119,7 @@ export function MergeTool() {
       <button
         className="btn main"
         disabled={!pages.length || busy}
-        onClick={() =>
-          void make(async () => [
-            {
-              blob: await buildPdf(pages),
-              name: "joined.pdf",
-              detail: L(`${pages.length} pages`, `${pages.length} பக்கங்கள்`),
-            },
-          ])
-        }
+        onClick={() => void run()}
       >
         {L("Join into one PDF", "ஒரே PDF ஆக இணை")}
       </button>

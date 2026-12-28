@@ -14,7 +14,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from .catalogue import Service, services
-from .checks import unsupported_figures, without_questions, wrong_language
+from .checks import promises_work, unsupported_figures, without_questions, wrong_language
 from .official import Official
 from .passages import as_result, find_passages, source_of, whole_checklist
 from .rules import PreparedFile, evaluate, holds, missing_message, valid_answers
@@ -66,15 +66,19 @@ class PrepareFile(Args):
 
 
 class OpenTool(Args):
-    """Open a photo or PDF tool for work that is not tied to a service.
-    fix cleans, straightens and shrinks any file in one step. qr makes a QR code for a link,
-    WhatsApp or UPI. age works out an age on a date."""
+    """Start a photo, PDF or print job. It opens in the chat and asks for its files itself.
+    fix cleans, straightens and shrinks any file. photo sets a size. sheet prints passport photos.
+    newcard makes an ID card for a shop, school or company. idcard prints the front and back of a
+    card the customer brought. print puts pictures on A4. white gives a photo a white background.
+    cover hides a number. rename names many files. letter drafts a letter. biodata makes a bio-data
+    page. qr is for a link, WhatsApp or UPI. age works out an age on a date."""
 
     tool: Literal[
         "fix",
         "photo",
         "sheet",
         "idcard",
+        "newcard",
         "scan",
         "merge",
         "split",
@@ -82,8 +86,32 @@ class OpenTool(Args):
         "images",
         "qr",
         "age",
+        "print",
+        "white",
+        "cover",
+        "rename",
+        "letter",
+        "biodata",
     ]
     target_kb: Annotated[int, Field(ge=1, le=5000)] | None = None
+
+
+JOB_NEEDS = {
+    "newcard": "one photo of the face, the name, and the name of the shop, school or company",
+    "biodata": "the name, the details for the page and a photo",
+    "letter": "nothing if the topic is known. The operator can change the text in the job",
+    "rename": "the files and the customer's name",
+    "idcard": "the front and the back of the card",
+    "qr": "the link, number or UPI ID",
+    "age": "the date of birth",
+}
+
+
+class ShowApplications(Args):
+    """Show the operator's own register: what is still to do, or what was submitted. The list
+    stays on the operator's computer, so you do not get it."""
+
+    shelf: Literal["todo", "sent", "all"] = "todo"
 
 
 class OfficialInfo(Args):
@@ -144,6 +172,7 @@ TOOLS: dict[str, type[Args]] = {
     "customer_note": CustomerNote,
     "hand_to_portal": HandToPortal,
     "open_tool": OpenTool,
+    "show_applications": ShowApplications,
     "official_info": OfficialInfo,
     "clear_workspace": ClearWorkspace,
 }
@@ -239,11 +268,15 @@ How you talk:
   asked why or what a word means, explain it in everyday words.
 - Use the conversation so far. Never repeat a sentence you already said, and never use a fixed
   phrase twice.
-- When a service opens, say so, name the papers it needs, and add the one rule people most often
-  miss, from the tool result. A card under your reply shows the full list with its sources.
+- When a service opens, say so, name the papers it needs, and add one rule that people often miss.
+  Take it from "rule" or "any_one_of" in the tool result, never from memory. If several papers are
+  accepted, never say that only one is. A card under your reply shows the full list with its sources.
 - After work on papers, say what you found, what is still needed, and what to do next. Name every
   missing paper and give its short note, such as which papers count or how the photo must look.
 - Greetings and thanks get a short, warm answer without tools.
+- Asked for a photo, PDF, print, ID card, QR code, letter or bio-data, call open_tool at once and
+  say in one sentence what to send. Cards and certificates of the government are never made here.
+- Asked what is pending or submitted, call show_applications once. You do not see the list.
 Rules:
 - Read uploaded papers with read_documents before judging them. Never call it for a file that is
   already read.
@@ -324,7 +357,15 @@ class Runner:
                 if holds(q.ask_if, self.answers)
             ],
             "requirements": [
-                {"id": r.id, "name": r.label_en, "whose": r.subject_role, **state[r.id]}
+                {
+                    "id": r.id,
+                    "name": r.label_en,
+                    "whose": r.subject_role,
+                    # Without these the model would name accepted papers from memory.
+                    **({"any_one_of": [a.en for a in r.alternatives]} if r.alternatives else {}),
+                    **({"rule": r.notes_en} if r.notes_en else {}),
+                    **state[r.id],
+                }
                 for r in s.requirements
             ],
         }
@@ -470,7 +511,17 @@ class Runner:
 
     def open_tool(self, a: OpenTool) -> dict[str, Any]:
         self.actions.append({"type": "open_tool", "tool": a.tool, "target_kb": a.target_kb})
-        return {"opened": a.tool}
+        asks = JOB_NEEDS.get(a.tool, "the file")
+        return {"opened": a.tool, "note": f"The job is in the chat now. Ask for {asks}."}
+
+    def show_applications(self, a: ShowApplications) -> dict[str, Any]:
+        action = {"type": "show_applications", "shelf": a.shelf}
+        if not any(x["type"] == action["type"] for x in self.actions):
+            self.actions.append(action)
+        return {
+            "shown": True,
+            "note": "The list appears right under your reply. Say that in one short sentence.",
+        }
 
     def search_rules(self, a: SearchRules) -> dict[str, Any]:
         open_id = self.service.id if self.service else None
@@ -518,6 +569,15 @@ class Runner:
         return {"asked": "The operator now sees a confirmation button."}
 
 
+FIELD_NAMES = {
+    "name": {"en": "name", "ta": "பெயர்"},
+    "date_of_birth": {"en": "date of birth", "ta": "பிறந்த தேதி"},
+    "father_name": {"en": "father's name", "ta": "தந்தை பெயர்"},
+}
+DIFFERS = {
+    "en": "The papers do not agree on: {fields}. Please check it before you go on.",
+    "ta": "ஆவணங்களில் இது ஒத்துப்போகவில்லை: {fields}. தொடரும் முன் சரிபார்க்கவும்.",
+}
 UNSURE = {
     "en": "I could not confirm that figure from the official rules. Please check the official site.",
     "ta": "அந்த எண்ணை அதிகாரப்பூர்வ விதிகளில் உறுதி செய்ய இயலவில்லை. அதிகாரப்பூர்வ தளத்தில் சரிபார்க்கவும்.",
@@ -567,6 +627,11 @@ def problem_with(reply: str, lang: str, seen: str, language: str) -> str:
     return ""
 
 
+NUDGE = """No tool was called, so nothing has opened. If this needs a job, a service or the
+register, call that tool now. If it does not, answer in one or two sentences and do not say that
+something was started."""
+
+
 def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[str, Any]]:
     """Yields each step as it happens and ends with one "done" event."""
     runner = Runner(turn, official)
@@ -599,6 +664,7 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
         )
     reply = ""
     runs = 0
+    nudged = False
     for turn_number in range(1, MAX_MODEL_CALLS + 1):
         last = turn_number == MAX_MODEL_CALLS
         choice = "none" if last else "auto"
@@ -607,6 +673,14 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
         calls = [] if last else message.tool_calls or []
         if not calls:
             reply = (message.content or "").strip()[:900]
+            idle = not (last or nudged or runner.service or runner.actions or runs)
+            if idle and (not reply or promises_work(reply)):
+                # It said that work began, or nothing at all, but called no tool.
+                nudged = True
+                if reply:
+                    messages.append({"role": "assistant", "content": reply})
+                messages.append({"role": "user", "content": NUDGE})
+                continue
             break
         messages.append(
             {
@@ -644,6 +718,14 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
             # Nothing useful can be said until the browser has the readings.
             break
     waiting = any(a["type"] == "read_documents" for a in runner.actions)
+    if not reply and not waiting:
+        try:
+            writer = sarvam.settings.writer_model
+            reply = sarvam.chat(messages, tool_schemas(), "none", model=writer).message.content
+            reply = (reply or "").strip()[:900]
+            yield {"type": "model", **sarvam.trace[-1]}
+        except ProviderError:
+            pass
     if reply and not waiting:
         seen = " ".join(str(m["content"]) for m in messages[1:])
         fault = problem_with(reply, turn.lang, seen, language)
@@ -669,9 +751,12 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
             yield {**check, "status": "failed" if wrong else "done", "ms": ms}
         reply = one_question(reply, runner)
     if not reply and not waiting and runner.service:
-        # The model sometimes ends without text. The rules can still say what is left.
+        # No model gave words. The rules can still say what is left.
         states = runner.readiness()["requirements"]
         reply = missing_message(runner.service, states, turn.lang)
+        fields = list(dict.fromkeys(FIELD_NAMES[m.field][turn.lang] for m in turn.mismatches))
+        if fields:
+            reply += " " + DIFFERS[turn.lang].format(fields=", ".join(fields))
     yield {
         "type": "done",
         "reply": reply,

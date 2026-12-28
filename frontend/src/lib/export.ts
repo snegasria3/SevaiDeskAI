@@ -15,7 +15,7 @@ export function outputName(o: Output, service: Service): string {
   return `${String(index).padStart(2, "0")}-${o.requirementId}.${ext}`;
 }
 
-const escape = (s: string) =>
+export const escapeHtml = (s: string) =>
   s.replace(
     /[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!,
@@ -45,9 +45,9 @@ export function reportHtml(p: Package): string {
         ? `${outputName(out, s)}<br>${kb(out.blob.size)}${out.width ? `, ${out.width}×${out.height} px` : `, ${out.pages} ${L("page(s)", "பக்கம்")}`}`
         : "–";
       const notes = (out?.notes ?? [])
-        .map((n) => escape(NOTE[n]?.[lang] ?? n))
+        .map((n) => escapeHtml(NOTE[n]?.[lang] ?? n))
         .join(" ");
-      return `<tr><td>${escape(label(r))}</td><td>${STATUS_TEXT[state.status][lang]}</td><td>${size}</td><td>${notes}</td></tr>`;
+      return `<tr><td>${escapeHtml(label(r))}</td><td>${STATUS_TEXT[state.status][lang]}</td><td>${size}</td><td>${notes}</td></tr>`;
     })
     .join("");
   const open = p.conflicts.filter((c) => !p.resolved.has(c.id)).length;
@@ -66,15 +66,15 @@ export function reportHtml(p: Package): string {
             "Partly prepared. Some items are still open",
             "பகுதி தயார். சில விவரங்கள் மீதம் உள்ளன",
           );
-  return `<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>${escape(label(s))}</title>
+  return `<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>${escapeHtml(label(s))}</title>
 <style>body{font:15px/1.6 "Noto Sans Tamil","Nirmala UI",system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 20px;color:#1d2524}h1{font-size:24px;margin-bottom:0}table{border-collapse:collapse;width:100%;margin:18px 0}th,td{border-bottom:1px solid #d9d5ca;padding:8px 10px 8px 0;text-align:left;vertical-align:top}.state{font-weight:700}small,li{color:#56605e}@media print{body{margin:0}}</style>
-<h1>${escape(label(s))}</h1><p>${escape(s.authority)}${s.official_code ? " · " + escape(s.official_code) : ""}</p>
+<h1>${escapeHtml(label(s))}</h1><p>${escapeHtml(s.authority)}${s.official_code ? " · " + escapeHtml(s.official_code) : ""}</p>
 <p class="state">${head} (${e.done}/${e.total})</p>
 ${open ? `<p>${L("Unresolved differences between documents", "ஆவணங்களுக்கிடையே தீர்க்கப்படாத வேறுபாடுகள்")}: ${open}</p>` : ""}
 <table><thead><tr><th>${L("Item", "ஆவணம்")}</th><th>${L("Status", "நிலை")}</th><th>${L("File", "கோப்பு")}</th><th>${L("What was done", "செய்த மாற்றம்")}</th></tr></thead><tbody>${rows}</tbody></table>
-<h2>${L("Check before applying", "விண்ணப்பிக்கும் முன் சரிபார்க்கவும்")}</h2><ul>${(lang === "ta" ? s.open_issues_ta : s.open_issues).map((i) => `<li>${escape(i)}</li>`).join("")}</ul>
-<p>${L("Apply here", "விண்ணப்பிக்க")}: <a href="${escape(s.official_url)}">${escape(s.official_url)}</a></p>
-<h2>${L("Sources", "ஆதாரங்கள்")}</h2><ul>${s.sources.map((x) => `<li>${escape(x.issuer)}, ${escape(x.anchor)}. <a href="${escape(x.url)}">${escape(x.url)}</a> (${x.retrieved_date})</li>`).join("")}</ul>
+<h2>${L("Check before applying", "விண்ணப்பிக்கும் முன் சரிபார்க்கவும்")}</h2><ul>${(lang === "ta" ? s.open_issues_ta : s.open_issues).map((i) => `<li>${escapeHtml(i)}</li>`).join("")}</ul>
+<p>${L("Apply here", "விண்ணப்பிக்க")}: <a href="${escapeHtml(s.official_url)}">${escapeHtml(s.official_url)}</a></p>
+<h2>${L("Sources", "ஆதாரங்கள்")}</h2><ul>${s.sources.map((x) => `<li>${escapeHtml(x.issuer)}, ${escapeHtml(x.anchor)}. <a href="${escapeHtml(x.url)}">${escapeHtml(x.url)}</a> (${x.retrieved_date})</li>`).join("")}</ul>
 <small>${L("SevaiDesk AI is an independent preparation tool, not a government service. This is not an application, an eligibility decision or a guarantee of acceptance.", "SevaiDesk AI அரசுச் சேவை அல்ல; சுயாதீனத் தயாரிப்புக் கருவி. இது விண்ணப்பம், தகுதி முடிவு அல்லது ஏற்பு உத்தரவாதம் அல்ல.")}</small></html>`;
 }
 

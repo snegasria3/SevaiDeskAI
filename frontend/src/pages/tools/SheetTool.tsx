@@ -4,8 +4,8 @@ import { FilePick, PICTURES } from "../../components/FilePick";
 import { centreCrop, decode, encodeWithin, render } from "../../lib/image";
 import { photoSheet, sheetLayout } from "../../lib/pdf";
 import type { Crop } from "../../lib/types";
+import { useAuto, useFeed, useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
-
 import { Num, number, useMaker, usePicture } from "./shared";
 
 export function SheetTool() {
@@ -15,7 +15,9 @@ export function SheetTool() {
   const [paper, setPaper] = useState<"a4" | "4x6">("a4");
   const [w, setW] = useState("35");
   const [h, setH] = useState("45");
-  const [copies, setCopies] = useState("8");
+  /** "12 passport photos" says how many. */
+  const asked = useFeed().about.match(/\b[1-9]\d?\b(?!\s*(?:mm|cm|kb|x|×))/i);
+  const [copies, setCopies] = useState(asked?.[0] ?? "8");
   const [marks, setMarks] = useState(true);
   const [crop, setCrop] = useState<Crop>({ x: 0, y: 0, w: 1, h: 1 });
   const size: [number, number] = [number(w) ?? 35, number(h) ?? 45];
@@ -32,6 +34,28 @@ export function SheetTool() {
     if (picture) setCrop(centreCrop(picture.width, picture.height, ratio));
   }, [picture, ratio]);
   useEffect(reset, [paper, w, h, copies, marks, crop, picture]); // eslint-disable-line react-hooks/exhaustive-deps
+  const run = () =>
+    make(async () => {
+      const bitmap = await decode(picture!.file);
+      const canvas = render(bitmap, {
+        width: (size[0] / 25.4) * 300,
+        height: (size[1] / 25.4) * 300,
+        crop,
+      });
+      bitmap.close();
+      const jpeg = (await encodeWithin(canvas, {}))!.blob;
+      return [
+        {
+          blob: await photoSheet(jpeg, options),
+          look: jpeg,
+          name: "photo-sheet.pdf",
+          detail: `${spots.length} × ${size[0]}×${size[1]} mm`,
+          print: true,
+        },
+      ];
+    });
+  useGiven(([f]) => void open(f));
+  useAuto(Boolean(picture && spots.length), () => void run());
   return (
     <>
       <FilePick
@@ -91,28 +115,7 @@ export function SheetTool() {
       <button
         className="btn main"
         disabled={!picture || busy || !spots.length}
-        onClick={() =>
-          void make(async () => {
-            const bitmap = await decode(picture!.file);
-            const canvas = render(bitmap, {
-              width: (size[0] / 25.4) * 300,
-              height: (size[1] / 25.4) * 300,
-              crop,
-            });
-            bitmap.close();
-            const blob = await photoSheet(
-              (await encodeWithin(canvas, {}))!.blob,
-              options,
-            );
-            return [
-              {
-                blob,
-                name: "photo-sheet.pdf",
-                detail: `${spots.length} × ${size[0]}×${size[1]} mm`,
-              },
-            ];
-          })
-        }
+        onClick={() => void run()}
       >
         {L("Make the sheet", "தாளைத் தயாரி")}
       </button>

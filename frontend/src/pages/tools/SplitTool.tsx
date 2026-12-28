@@ -3,6 +3,7 @@ import { FilePick } from "../../components/FilePick";
 import { errorCode } from "../../lib/case";
 import { parsePages } from "../../lib/pages";
 import { buildPdf } from "../../lib/pdf";
+import { useAuto, useFeed, useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { asPdf, useMaker } from "./shared";
@@ -11,13 +12,33 @@ export function SplitTool() {
   const { L } = useWorkspace();
   const { busy, make, reset, view, setError } = useMaker();
   const [pdf, setPdf] = useState<{ file: File; pages: number } | null>(null);
-  const [text, setText] = useState("");
+  const { about } = useFeed();
+  const [text, setText] = useState(
+    about.match(/(?:pages?|பக்க\S*)\s*(\d[\d,\s-]*)/i)?.[1].trim() ?? "",
+  );
   const chosen = pdf && parsePages(text, pdf.pages);
   const pick = (f: File) => {
     reset();
     setPdf(null);
     asPdf(f).then(setPdf, (e) => setError(errorCode(e)));
   };
+  const run = () =>
+    make(async () => [
+      {
+        blob: await buildPdf(
+          chosen!.map((page) => ({
+            blob: pdf!.file,
+            mime: "application/pdf",
+            page,
+            turns: 0,
+          })),
+        ),
+        name: "pages.pdf",
+        detail: L(`${chosen!.length} pages`, `${chosen!.length} பக்கங்கள்`),
+      },
+    ]);
+  useGiven(([f]) => pick(f));
+  useAuto(Boolean(chosen), () => void run());
   return (
     <>
       <FilePick
@@ -55,22 +76,7 @@ export function SplitTool() {
       <button
         className="btn main"
         disabled={!chosen || busy}
-        onClick={() =>
-          void make(async () => [
-            {
-              blob: await buildPdf(
-                chosen!.map((page) => ({
-                  blob: pdf!.file,
-                  mime: "application/pdf",
-                  page,
-                  turns: 0,
-                })),
-              ),
-              name: "pages.pdf",
-              detail: L(`${chosen!.length} pages`, `${chosen!.length} பக்கங்கள்`),
-            },
-          ])
-        }
+        onClick={() => void run()}
       >
         {L("Make a PDF of these pages", "இந்தப் பக்கங்களை PDF ஆக்கு")}
       </button>

@@ -1,5 +1,6 @@
 import { Upload } from "lucide-react";
 import { useId, useState } from "react";
+import { useInChat } from "../lib/toolFeed";
 import { useWorkspace } from "../lib/workspace";
 
 export const PICTURES =
@@ -27,6 +28,8 @@ export function FilePick({
   const id = useId();
   const { L } = useWorkspace();
   const [over, setOver] = useState(false);
+  // In the talk the message box is right below, so a button is enough here.
+  const inChat = useInChat();
   const input = (
     <input
       id={id}
@@ -42,7 +45,7 @@ export function FilePick({
       }}
     />
   );
-  if (small)
+  if (small || inChat)
     return (
       <span className="pick-small">
         {input}

@@ -9,7 +9,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Empty } from "../components/Empty";
 import { Info } from "../components/Info";
 import { Page } from "../components/Page";
@@ -30,8 +30,10 @@ import {
   masked,
   type Customer,
 } from "../lib/details";
+import { APP_STATUS, tone } from "../lib/applications";
 import { download } from "../lib/export";
 import { go } from "../lib/router";
+import { useDialog } from "../lib/useDialog";
 import { useWorkspace } from "../lib/workspace";
 
 const FIRST = ["name", "father_name", "mobile", "date_of_birth", "gender"];
@@ -122,8 +124,8 @@ export function Customers() {
               <div className="columns" aria-hidden>
                 <span>{L("Name", "பெயர்")}</span>
                 <span>{L("Mobile", "கைபேசி")}</span>
-                <span>{L("Details", "விவரங்கள்")}</span>
-                <span>{L("Files", "கோப்புகள்")}</span>
+                <span>{L("Applications", "விண்ணப்பங்கள்")}</span>
+                <span>{L("Papers", "ஆவணங்கள்")}</span>
               </div>
               <ul>
                 {shown.slice(0, 200).map((c) => (
@@ -148,32 +150,29 @@ export function Customers() {
 }
 
 function Row({ c, onEdit }: { c: Customer; onEdit: () => void }) {
-  const { L, removeCustomer, chooseCustomer } = useWorkspace();
+  const { L, removeCustomer, startFor, applications } = useWorkspace();
+  const mine = applications.filter((a) => a.customer === c.id).length;
   const [sure, setSure] = useState(false);
-  const count = Object.values(c.fields).filter(Boolean).length;
   return (
     <li>
       <button className="case-open" onClick={onEdit}>
         <span className="two-line">
-          <strong>{c.fields.name}</strong>
+          <strong>
+            {c.fields.name}
+            {c.trial && <span className="tag">{L("Practice", "பயிற்சி")}</span>}
+          </strong>
           <span>
             {c.fields.village || c.fields.district || c.fields.father_name}
           </span>
         </span>
         <span className="num">{c.fields.mobile}</span>
-        <span className="quiet-text">{count}</span>
-        <span className="quiet-text">{c.files.length || ""}</span>
+        <span className="quiet-text">{mine || "–"}</span>
+        <span className="quiet-text">{c.files.length || "–"}</span>
       </button>
       <span className="row tight">
-        <button
-          className="btn small"
-          onClick={() => {
-            void chooseCustomer(c.id);
-            go("/fill");
-          }}
-        >
-          <SquarePen aria-hidden size={15} />
-          {L("Fill a form", "படிவம் நிரப்பு")}
+        <button className="btn small" onClick={() => void startFor(c)}>
+          <Plus aria-hidden size={15} />
+          {L("New application", "புதிய விண்ணப்பம்")}
         </button>
         {sure ? (
           <button
@@ -198,15 +197,10 @@ function Row({ c, onEdit }: { c: Customer; onEdit: () => void }) {
   );
 }
 
-/** A dialog that opens with its page part and closes with Escape. */
-function useDialog(onClose: () => void) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialog.current?.showModal(), []);
-  return { ref: dialog, onClose };
-}
-
 function Editor({ c, onClose }: { c: Customer; onClose: () => void }) {
-  const { L, lang, customers, saveCustomers } = useWorkspace();
+  const { L, lang, customers, saveCustomers, chooseCustomer, applications } =
+    useWorkspace();
+  const mine = applications.filter((a) => a.customer === c.id);
   const [fields, setFields] = useState(c.fields);
   const [files, setFiles] = useState(c.files);
   const [title, setTitle] = useState("");
@@ -279,6 +273,19 @@ function Editor({ c, onClose }: { c: Customer; onClose: () => void }) {
             )}
           </p>
         )}
+        {mine.length > 0 && (
+          <ul className="mine">
+            {mine.slice(0, 6).map((a) => (
+              <li key={a.id}>
+                <span>{L(a.label_en, a.label_ta)}</span>
+                <span className="num">{a.number}</span>
+                <span className={"tag" + tone(a.status)}>
+                  {APP_STATUS[a.status][lang]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="fields">{FIRST.map(input)}</div>
         <details open={known}>
           <summary>{L("Address and more", "முகவரி மற்றும் பிற")}</summary>
@@ -333,6 +340,19 @@ function Editor({ c, onClose }: { c: Customer; onClose: () => void }) {
           }
         />
         <div className="row end">
+          {known && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                void chooseCustomer(c.id);
+                go("/fill");
+              }}
+            >
+              <SquarePen aria-hidden size={15} />
+              {L("Fill a form", "படிவம் நிரப்பு")}
+            </button>
+          )}
           <button type="button" className="btn" onClick={onClose}>
             {L("Cancel", "ரத்து")}
           </button>

@@ -8,6 +8,7 @@ import {
   type CustomerFile,
 } from "./details";
 import type { Doc, Fields, Output, Service } from "./types";
+import { KIND } from "./words";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** A printed date as 1998-04-12. Text that is no date stays as it is. */
@@ -92,13 +93,74 @@ const PARTS = [
   "aadhaar",
 ] as const satisfies (keyof Fields)[];
 
+/** What was read on the pages of one paper. */
+const readOn = (docs: Doc[]): Fields =>
+  Object.fromEntries(
+    docs.flatMap((d) => Object.entries(d.fields).filter(([, v]) => v)),
+  );
+
+/**
+ * Saved papers that this service can use again: the customer's own, one of each kind, and
+ * papers of the family only when they were prepared for the same line of the same service.
+ */
+export function papersToReuse(c: Customer, service: Service | null) {
+  const seen = new Set<string>();
+  return c.files.filter((f) => {
+    const same =
+      service !== null && f.service === service.id && f.need !== undefined;
+    const own =
+      (f.role ?? "applicant") === "applicant" &&
+      f.kind in KIND &&
+      f.kind !== "other";
+    const key = same ? f.need! : f.kind;
+    if (!(same || own) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** Saved customers whom a typed line names: by mobile number, by full name, or by first name. */
+export function customersIn(text: string, all: Customer[]) {
+  const line = ` ${plain(text)} `;
+  const digits = text.replace(/[\s-]/g, "");
+  const named = (part: string) => part.length > 3 && line.includes(` ${part} `);
+  const names = (c: Customer) =>
+    [c.fields.name, c.fields.name_ta].flatMap((n) => (n ? [plain(n)] : []));
+  const sure = all.filter(
+    (c) =>
+      (c.fields.mobile?.length === 10 && digits.includes(c.fields.mobile)) ||
+      names(c).some((n) => n.includes(" ") && named(n)),
+  );
+  const maybe = sure.length
+    ? []
+    : all.filter((c) => names(c).some((n) => named(n.split(" ")[0])));
+  return { sure, maybe };
+}
+
+/** The same line without names and numbers of these customers. AI gets only this. */
+export function withoutCustomers(text: string, all: Customer[]): string {
+  const words = new Set(
+    all.flatMap((c) =>
+      [c.fields.name, c.fields.name_ta].flatMap((n) =>
+        n ? plain(n).split(" ") : [],
+      ),
+    ),
+  );
+  return text
+    .replace(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/g, " ")
+    .split(/\s+/)
+    .filter((w) => !words.has(plain(w)))
+    .join(" ")
+    .trim();
+}
+
 /** Makes a customer from papers the agent read and the operator checked. */
 export function fromCase(
   docs: Doc[],
   outputs: Record<string, Output>,
   service: Service | null,
   known: Customer | null,
-  /** Clean copies of papers that belong to no requirement. */
+  /** Clean copies of papers that belong to no requirement, and of every photo and signature. */
   copies: { doc: Doc; blob: Blob }[] = [],
   /** What the operator typed or chose. It wins over what was read. */
   details: Record<string, string> = {},
@@ -135,10 +197,16 @@ export function fromCase(
       kind: kind === "other" ? o.requirementId : kind,
       need: o.requirementId,
       title: need?.label_en,
+      service: service?.id,
+      role: doc?.role ?? "applicant",
+      read: readOn(docs.filter((d) => o.docIds.includes(d.id))),
+      master: copies.find((c) => o.docIds.includes(c.doc.id))?.blob,
       blob: o.blob,
     };
   });
+  const used = new Set(Object.values(outputs).flatMap((o) => o.docIds));
   for (const { doc, blob } of copies) {
+    if (used.has(doc.id)) continue;
     const kind = doc.kind && doc.kind !== "other" ? doc.kind : "paper";
     const twins = files.filter((f) => f.kind === kind).length;
     const name = kind + (twins ? `_${twins + 1}` : "");
@@ -146,6 +214,8 @@ export function fromCase(
       id: `${name}-${blob.size}`,
       name: `${name}.${blob.type === "application/pdf" ? "pdf" : "jpg"}`,
       kind,
+      role: doc.role,
+      read: readOn([doc]),
       blob,
     });
   }
@@ -153,6 +223,7 @@ export function fromCase(
   for (const [k, v] of Object.entries(read)) if (v) fields[k] = v;
   Object.assign(fields, details);
   return {
+    ...known,
     id: known?.id ?? crypto.randomUUID(),
     at: Date.now(),
     fields,

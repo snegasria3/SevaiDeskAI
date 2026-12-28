@@ -1,4 +1,4 @@
-import type { FileFacts, Source, Used } from "./api";
+import type { FileFacts, Source, ToolName, Used } from "./api";
 import { ApiError } from "./api";
 import { FileProblem } from "./image";
 import type { PrepareOptions } from "./prepare";
@@ -38,6 +38,8 @@ export type Message =
       docs?: string[];
       /** Names of the files that were sent, for when one is replaced later. */
       names?: string[];
+      /** Names of files that went to a photo or PDF job, not into the case. */
+      given?: string[];
       said?: true;
       /** What AI got, when numbers were left out. */
       sent?: string;
@@ -47,7 +49,13 @@ export type Message =
   /** The checklist of the service that was opened here. */
   | { who: "brief"; service: string }
   | { who: "run"; run: string }
-  | { who: "note"; text: string; language: string };
+  | { who: "note"; text: string; language: string }
+  /** The customer of this case, as a line that leads to their record. */
+  | { who: "customer"; customer: string; state: "saved" | "known" | "started" }
+  /** A photo or PDF job that is done inside the talk. It is not saved with the case. */
+  | { who: "job"; id: string; tool: ToolName; target: number | null }
+  /** Lines of the register that the operator asked to see. */
+  | { who: "register"; shelf: "todo" | "sent" | "all" };
 
 /** Everything known about the customer being served. */
 export interface Job {
@@ -69,6 +77,10 @@ export interface Job {
   details: Record<string, string>;
   /** An invented customer. A real portal is never offered for them. */
   trial?: boolean;
+  /** The saved customer this case belongs to, by id. */
+  customer?: string;
+  /** The operator took this customer off the list again. */
+  unlisted?: true;
 }
 
 export const EMPTY: Job = {

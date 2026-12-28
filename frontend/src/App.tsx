@@ -7,7 +7,7 @@ import { useWorkspace } from "./lib/workspace";
 import { About } from "./pages/About";
 import { Activity } from "./pages/Activity";
 import { Agent } from "./pages/Agent";
-import { Cases } from "./pages/Cases";
+import { Applications } from "./pages/Applications";
 import { Customers } from "./pages/Customers";
 import { Fill } from "./pages/Fill";
 import { Form } from "./pages/Form";
@@ -23,7 +23,7 @@ const PAGES: Partial<Record<string, () => ReactNode>> = {
   services: Services,
   tools: Tools,
   about: About,
-  cases: Cases,
+  applications: Applications,
   activity: Activity,
   settings: SettingsPage,
 };

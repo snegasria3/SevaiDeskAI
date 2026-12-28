@@ -28,10 +28,28 @@ const MORE: Record<string, string[]> = {
   agriculture: ["community", "aadhaar"],
 };
 
+/** What one form asks beyond the usual. */
+const BANK = ["bank_account", "ifsc"];
+const ONLY: Record<string, string[]> = {
+  nativity: ["birth_place"],
+  "first-graduate": ["course", "college", "email"],
+  "old-age": BANK,
+  "widow-pension": BANK,
+  "deserted-pension": BANK,
+  "disability-pension": BANK,
+  "unmarried-pension": BANK,
+  "pan-correction": ["pan"],
+  pmkisan: ["survey_number", "land_area", ...BANK],
+  udyam: ["business_name", "activity", "community", ...BANK],
+};
+
 export const detailsFor = (s: Service): string[] => [
-  ...BASE,
-  ...(MORE[s.category] ?? []),
-  ...ADDRESS,
+  ...new Set([
+    ...BASE,
+    ...(MORE[s.category] ?? []),
+    ...(ONLY[s.id] ?? []),
+    ...ADDRESS,
+  ]),
 ];
 
 export const missingDetails = (s: Service, fields: Record<string, string>) =>
@@ -39,6 +57,11 @@ export const missingDetails = (s: Service, fields: Record<string, string>) =>
 
 /** Answers that lists on portals use. The extension also knows their other spellings. */
 export const CHOICES: Record<string, { value: string; ta: string }[]> = {
+  activity: [
+    { value: "Manufacturing", ta: "உற்பத்தி" },
+    { value: "Services", ta: "சேவை" },
+    { value: "Trading", ta: "வணிகம்" },
+  ],
   gender: [
     { value: "Male", ta: "ஆண்" },
     { value: "Female", ta: "பெண்" },
@@ -80,11 +103,29 @@ export const SHAPE: Record<string, { test: RegExp; en: string; ta: string }> = {
     en: "An email address",
     ta: "மின்னஞ்சல் முகவரி",
   },
+  bank_account: {
+    test: /^\d{9,18}$/,
+    en: "9 to 18 digits",
+    ta: "9 முதல் 18 இலக்கங்கள்",
+  },
+  ifsc: {
+    test: /^[A-Z]{4}0[A-Z0-9]{6}$/i,
+    en: "4 letters, a zero, 6 more signs",
+    ta: "4 எழுத்து, ஒரு 0, மேலும் 6 குறிகள்",
+  },
   income: { test: /^\d{1,9}$/, en: "Digits only", ta: "எண்கள் மட்டும்" },
 };
 /** Spaces people type inside numbers, and commas in amounts. */
 export const tidyValue = (key: string, value: string) =>
-  ["mobile", "pincode", "aadhaar", "pan", "income"].includes(key)
+  [
+    "mobile",
+    "pincode",
+    "aadhaar",
+    "pan",
+    "income",
+    "bank_account",
+    "ifsc",
+  ].includes(key)
     ? value
         .replace(/[\s,-]/g, "")
         .replace(key === "mobile" ? /^\+?91(?=\d{10}$)/ : /^$/, "")

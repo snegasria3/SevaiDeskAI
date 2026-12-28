@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # Read official pages when asked. Off in tests, which use the saved copy.
     live_sources: bool = True
     chat_model: str = "sarvam-105b"
+    # Never thinks before it writes. The planning model sometimes uses up its whole length on
+    # thinking, most of all in Tamil, and then returns no words.
+    writer_model: str = "sarvam-105b-conversations"
     vision_model: str = "deepseekv4.1-flash-1214"
     # Settles it when the first two readers of a page disagree, so it is another family of model.
     third_eye_model: str = "gemma4"

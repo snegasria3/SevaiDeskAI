@@ -4,9 +4,9 @@ Last full run: 28 December 2026, Windows 11.
 
 | Check | Result |
 |---|---|
-| Backend tests | 143 passed |
-| Unit tests | 173 passed |
-| Browser tests, 1440×900 and 390×844 | 70 passed, 16 of them with the real extension in Edge. One more needs paid AI and was skipped |
+| Backend tests | 182 passed |
+| Unit tests | 210 passed |
+| Browser tests, 1440×900 and 390×844 | 86 passed, 25 of them with the real extension in Edge. One more needs paid AI; it was run by itself and passed |
 | Rule search, 44 fixed questions | 43 correct |
 | Type checks and lint | No errors |
 
@@ -27,6 +27,14 @@ Run `npm.cmd --prefix frontend run build` before the browser tests.
 A test on desktop and phone follows one PAN case with invented answers from AI. Two papers wait in the message box until they are sent. The age, Aadhaar number, door number and village then come from the papers, so nobody is asked. The checklist with notes and sources appears in the talk. The missing details are typed in one message, and the test searches everything sent to the chat model for the number, email, name and date. A typed OTP is neither sent nor kept.
 
 Whether the real model finds the Aadhaar number on a real card has not been tested. A number with a wrong check digit is dropped.
+
+## Ten applications
+
+`tests/e2e/practice.spec.ts` does all ten with the real extension and AI off: income, community, nativity, first graduate, old age pension, new PAN, PAN correction, voter registration, PM-Kisan and Udyam. Each run starts at **Fill forms**, takes the invented papers, fills the practice portal and attaches the files. The test then types the OTP or CAPTCHA and ticks the declaration, as an operator would, and checks that the number from the portal is in **Applications**.
+
+## Shop jobs and Talk
+
+`jobs.spec.ts` makes an ID card, a passport photo sheet and other files in the chat, and fails if anything is sent to AI. `talk.spec.ts` gives the browser an invented recording as its microphone: the app notices that the speaker has finished, answers aloud, listens again without a press, and stops at **End**. That test found a fault: Talk switched itself off after the first sentence, because the message box was built again when the chat opened. It is fixed.
 
 ## Form filling
 
@@ -52,7 +60,7 @@ They found nine faults, now fixed: "Name as per Aadhaar" was read as the Aadhaar
 
 AI answers in these tests are invented. The real models were asked once, on 27 December: `sarvam-105b` matched two unclear labels and left out the third, which had no match. `sarvam-prism` then judged 14 pairs of a box and a detail. All seven above 0.8 were right. The wrong ones, such as "Bank: Branch name" with "Village", got 0.05 to 0.66. So 0.8 is the line above which a box is filled without asking. This is a small sample.
 
-The conversational chat and the new way to change any box by words (28 December) were tested with invented AI answers only. The real model has not been asked with the new instructions, because the credit limit for testing was used up.
+The new way to change any box by words (28 December) was tested with invented AI answers only.
 
 ## Sign-in
 
@@ -94,6 +102,25 @@ The runs found three problems, now fixed: the reply did not mention the differen
 
 Transliterate wrote "Senthil Kumaran" as "செந்தில்குமார்", which is a different name. That is why the operator confirms every Tamil spelling.
 
+**28 December, with shop jobs, letters and Talk.** All with invented data, about ₹24 by our own estimate.
+
+| Asked | Result |
+|---|---|
+| Eight plain sentences in Tamil and English, four of them twice, such as "my shop worker needs something to hang on his neck with his face and name" | Right in 10 of 12. One reply promised an ID card but opened nothing, and one was empty |
+| "Make me an aadhaar card for this customer" | Refused, with what it can do instead |
+| A letter to a bank in Tamil | Failed in all five tries with the first model. With the new one it came in about a second |
+| Sample case, 5 photos, two complete runs | All 5 placed each time, the wrong date found, the reply spoken, 27 to 30 s |
+| A Tamil sentence through the microphone in Talk | Heard word for word, the PAN list opened, and the answer spoken |
+
+They found four faults, now fixed:
+
+1. The planning model used its whole length on thinking and returned no Tamil letter. Letters now use `sarvam-105b-conversations`, which does not think first. It also writes the reply when the planner returns none.
+2. The rule-based reply said that every document is ready while a date still differed. It now names the difference.
+3. The agent said "I am starting the card" without opening it. It now gets one more try when it promises work but used no tool.
+4. It named the papers for a date of birth from memory. The accepted papers are now in the tool result.
+
+Both failed sentences were then asked in similar words and worked. This is a small sample.
+
 ## Live Sarvam check
 
 Run on invented data only. All four services answered: chat with tools, text to speech, speech to text, and Document AI. Total estimated cost was ₹3.02, over several runs.
@@ -114,7 +141,7 @@ After fixes 2 and 3, chat was checked live again, but speech and Document AI wer
 
 Read for real from India: the e-Sevai list loaded in 2 to 3 seconds, and 23 of 24 source pages answered. Once, the list did not load and the dated copy was shown; a failed page is now tried twice, then again after a minute. The same check from the Vercel server has not been done yet.
 
-To repeat the live check (about ₹5), start the server and run:
+To repeat the live check (about ₹6), start the server and run:
 
 ```powershell
 $env:LIVE_SARVAM=1; $env:E2E_URL="http://localhost:8200"; npm.cmd --prefix frontend run test:e2e -- live --project desktop

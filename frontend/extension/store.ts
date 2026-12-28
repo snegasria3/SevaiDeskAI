@@ -96,6 +96,17 @@ export const PREFS: Prefs = {
   hide: true,
   forget: 30,
 };
+/** A form a portal took. The web app writes it into its register and then says so. */
+export interface Sent {
+  id: string;
+  /** The application of the web app, or "" when the operator opened the portal alone. */
+  app: string;
+  customer: string;
+  person: string;
+  title: string;
+  number: string;
+  at: number;
+}
 export interface Done {
   at: number;
   what: string;
@@ -109,6 +120,9 @@ interface Memory {
   chosen: string;
   /** The tab the web app opened for a customer. It is filled without another press. */
   auto?: { person: string; tab: number; at: number };
+  /** The application that is being filled in that tab. */
+  applying?: { person: string; tab: number; app: string };
+  sent?: Sent[];
   done: Done[];
 }
 interface Disk {
@@ -155,6 +169,10 @@ export async function dropFiles(keep: (person: string) => boolean) {
 export const changePerson = (person: Person) =>
   chrome.runtime.sendMessage({ to: "background", type: "change", person });
 
+/** Tells the web app that a portal took a form. */
+export const tellSent = (sent: Omit<Sent, "id" | "at">) =>
+  chrome.runtime.sendMessage({ to: "background", type: "sent", sent });
+
 export type FromApp =
   | { op: "hello" }
   | {
@@ -165,5 +183,5 @@ export type FromApp =
     }
   | { op: "file"; person: string; file: string; data: FileData }
   | { op: "choose"; person: string }
-  | { op: "open"; person: string; url: string }
+  | { op: "open"; person: string; url: string; app: string }
   | { op: "out" };

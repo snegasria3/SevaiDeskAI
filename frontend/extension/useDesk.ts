@@ -48,6 +48,7 @@ import {
   recall,
   remember,
   save,
+  tellSent,
   type Done,
   type Form,
   type Job,
@@ -122,6 +123,8 @@ export function useDesk() {
   const [asking, setAsking] = useState(false);
   const [run, setRun] = useState<Run | null>(null);
   const [turn, setTurn] = useState<Turn>(NO_TURN);
+  /** The application number the portal gave last. */
+  const [receipt, setReceipt] = useState("");
   const [recording, setRecording] = useState<{ steps: Step[] } | null>(null);
 
   const lang = link?.lang ?? "ta";
@@ -181,6 +184,27 @@ export function useDesk() {
     ];
     await remember({ done: all.slice(0, 100) });
   }, []);
+
+  /** The portal took the form. The web app gets its number for the register. */
+  const accepted = useCallback(
+    async (title: string, tab: number, who: Person) => {
+      void note(title, who.fields.name ?? "", true);
+      const applying = await recall("applying");
+      const mine = applying?.person === who.id && applying.tab === tab;
+      const number = await portal.received(tab).catch(() => "");
+      setReceipt(number);
+      if (!number && !mine) return;
+      await remember({ applying: undefined });
+      await tellSent({
+        app: mine ? applying.app : "",
+        customer: who.id,
+        person: who.fields.name ?? "",
+        title,
+        number,
+      });
+    },
+    [note],
+  );
 
   // The chosen customer is put away when nobody works, so the next person does not see them.
   useEffect(() => {
@@ -338,6 +362,7 @@ export function useDesk() {
       const mine = begin();
       setWords(null);
       setResult(null);
+      setReceipt("");
       setBusy("looking");
       const tab = await openTab();
       if (!tab || stopper.current !== mine) {
@@ -363,8 +388,8 @@ export function useDesk() {
         setPage(out.page);
         setRows(out.rows);
         setResult(out);
-        if (out.stop === "done")
-          void note(out.page.title, who.fields.name ?? "", true);
+        if (out.stop === "done" && !out.page.boxes.length)
+          void accepted(out.page.title, tab, who);
         finish(mine);
         if (["yours", "submit"].includes(out.stop)) goOn.current(out, tab);
         settle(out.stop);
@@ -380,7 +405,7 @@ export function useDesk() {
         return null;
       }
     },
-    [begin, finish, note, openTab, say, settle],
+    [accepted, begin, finish, openTab, say, settle],
   );
   autoStart.current = (tab, list) => {
     void (async () => {
@@ -449,7 +474,7 @@ export function useDesk() {
       if (start.boxes.some((b) => b.yours === "password"))
         return goOn.current(show("home"), tab);
       show("done");
-      void note(out.page.title, who.fields.name ?? "", true);
+      void accepted(out.page.title, tab, who);
     })();
   };
 
@@ -1171,6 +1196,7 @@ export function useDesk() {
     rows,
     busy,
     result,
+    receipt,
     leave,
     words,
     setWords,

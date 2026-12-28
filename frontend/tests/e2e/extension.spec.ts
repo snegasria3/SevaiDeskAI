@@ -1,48 +1,10 @@
-import {
-  chromium,
-  expect,
-  test as base,
-  type BrowserContext,
-  type Page,
-} from "@playwright/test";
-import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
-import { online } from "./account";
+import { APP, beside, captcha, ID, test } from "./edge";
 
-/** The real extension in a real browser. */
-const BUILT = resolve("dist-extension");
-const ID = "dadkfbdigmbakfoohhmgobeomffncnkl";
-const APP = process.env.E2E_URL ?? "http://127.0.0.1:8201";
 const SHEET = `Name,Father Name,Mobile,DOB,Gender,Door No,Street,Village,Taluk,District,State,Pincode,Community,Annual Income,Email,Shop ID,Password
 Lakshmi Murugan,Murugan Selvam,9000000001,12/04/1998,Female,12,Gandhi Street,Maathiripuram,Omalur,Salem,Tamil Nadu,636455,BC,72000,lakshmi@example.com,SHOP-77,secret
 Kavin Raja,Raja Mani,9000000002,03-11-2001,Male,7,Temple Road,Maathiripuram,Erode,Erode,Tamil Nadu,638001,MBC,64000,kavin@example.com,SHOP-78,secret`;
-
-const test = base.extend<{ edge: BrowserContext }>({
-  // eslint-disable-next-line no-empty-pattern
-  edge: async ({}, use) => {
-    const profile = await mkdtemp(join(tmpdir(), "sevaidesk-"));
-    const context = await chromium.launchPersistentContext(profile, {
-      // Playwright's own browser is blocked on some Windows computers. Edge is always there.
-      channel: process.platform === "win32" ? "msedge" : "chromium",
-      headless: true,
-      locale: "en-IN",
-      viewport: { width: 1200, height: 850 },
-      args: [
-        `--disable-extensions-except=${BUILT}`,
-        `--load-extension=${BUILT}`,
-      ],
-    });
-    context.setDefaultTimeout(12_000);
-    await online(context);
-    await use(context);
-    await context.close();
-    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
-  },
-});
-test.skip(!existsSync(BUILT), "Run npm run build first");
 
 /** Signs in, imports the invented sheet and gives Lakshmi a photo and a signature. */
 async function office(edge: BrowserContext, ai = false) {
@@ -90,30 +52,10 @@ async function office(edge: BrowserContext, ai = false) {
   await app.waitForTimeout(900);
   return app;
 }
-/** The panel as a tab of its own, told which portal tab it belongs to. */
-async function beside(edge: BrowserContext, portal: Page) {
-  const panel = await edge.newPage();
-  panel.on("pageerror", (e) => {
-    throw e;
-  });
-  await panel.goto(`chrome-extension://${ID}/panel.html`);
-  const tab = await panel.evaluate(async (url) => {
-    const [t] = await chrome.tabs.query({ url: url + "*" });
-    return t.id;
-  }, portal.url());
-  await panel.setViewportSize({ width: 380, height: 850 });
-  await panel.goto(`chrome-extension://${ID}/panel.html?tab=${tab}`);
-  return panel;
-}
 const who = async (panel: Page, name: string) => {
   await panel.getByRole("searchbox").fill(name);
   await panel.getByRole("button", { name: new RegExp("^" + name) }).click();
 };
-const captcha = async (portal: Page) =>
-  portal
-    .locator("[name=captcha]")
-    .fill((await portal.locator("canvas").getAttribute("data-code"))!);
-
 test("fills a long certificate form and leaves the rest to the operator", async ({
   edge,
 }) => {
@@ -177,7 +119,7 @@ test("fills a long certificate form and leaves the rest to the operator", async 
   await expect(portal.getByText("Application received")).toBeVisible({
     timeout: 15_000,
   });
-  await expect(panel.getByText("Finished")).toBeVisible();
+  await expect(panel.getByText(/Accepted. Number MAATHIRI-/)).toBeVisible();
 });
 
 test("goes through three pages by itself, with AI for unclear boxes", async ({
@@ -258,11 +200,13 @@ test("asks for a missing detail once and keeps it for the customer", async ({
   await needs.getByRole("button", { name: "Fill", exact: true }).click();
   await expect(portal.locator("[name=q2]")).toHaveValue("Not said");
   // The web app keeps the new detail.
-  await expect(
-    app.locator(".client-list li", { hasText: "Kavin" }),
-  ).toContainText("17");
-  await app.getByRole("button", { name: /^Kavin Raja/ }).click();
-  await expect(app.getByLabel("Religion")).toHaveValue("Not said");
+  await expect(async () => {
+    await app.getByRole("button", { name: /^Kavin Raja/ }).click();
+    const kept = app.getByLabel("Religion");
+    if ((await kept.inputValue()) === "Not said") return;
+    await app.getByRole("button", { name: "Cancel" }).click();
+    throw new Error("Not there yet");
+  }).toPass({ timeout: 15_000 });
 });
 
 test("records a licence job once and runs it for another customer", async ({
@@ -603,10 +547,10 @@ test("goes from checked papers to the portal in one press", async ({
   const opened = edge.waitForEvent("page");
   await app.getByRole("button", { name: "Practise first" }).click();
   const portal = await opened;
-  await expect(portal).toHaveURL(/practice\/certificate/);
+  await expect(portal).toHaveURL(/f=income/);
   await beside(edge, portal);
   // Pressing the button in the app was the go-ahead, so it is filled without another one.
-  await expect(portal.locator("[name=applicant_name]")).not.toHaveValue("", {
+  await expect(portal.locator("[name=name]")).not.toHaveValue("", {
     timeout: 15_000,
   });
 });
@@ -863,14 +807,14 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
   const opened = edge.waitForEvent("page");
   await next.getByRole("button", { name: "Practise first" }).click();
   const portal = await opened;
-  await expect(portal).toHaveURL(/identity/);
+  await expect(portal).toHaveURL(/f=pan-new/);
   const panel = await beside(edge, portal);
   await expect(panel.getByRole("heading", { name: "Your turn" })).toBeVisible({
     timeout: 25_000,
   });
-  await panel.screenshot({ path: "test-results/panel-identity.png" });
+  await panel.screenshot({ path: "test-results/panel-pan.png" });
   await portal.screenshot({
-    path: "test-results/portal-identity.png",
+    path: "test-results/portal-pan.png",
     fullPage: true,
   });
   // Nothing is left for the operator but the declaration and the CAPTCHA.
@@ -927,83 +871,6 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
   await expect(portal.getByText("Application received")).toBeVisible({
     timeout: 25_000,
   });
-});
-
-test("the PAN sample runs from the first press to the finished form", async ({
-  edge,
-}) => {
-  test.setTimeout(90_000);
-  const app = await edge.newPage();
-  await app.goto(APP);
-  await app.getByRole("button", { name: "English" }).click();
-  await app
-    .getByRole("button", { name: "Try a PAN from start to end" })
-    .click();
-  await expect(app.getByText(/^Meet Kavitha/)).toBeVisible({ timeout: 30_000 });
-  await expect(
-    app.getByText("Everything is ready. Is this right?"),
-  ).toBeVisible();
-  await expect(app.getByRole("link", { name: /5 of 5 ready/ })).toBeVisible();
-  // An invented person is never offered to a real portal.
-  await expect(
-    app.getByRole("button", { name: "Fill on the portal" }),
-  ).toHaveCount(0);
-  await app.screenshot({ path: "test-results/trial-chat.png" });
-  const opened = edge.waitForEvent("page");
-  await app.getByRole("button", { name: "Fill the practice portal" }).click();
-  const portal = await opened;
-  const panel = await beside(edge, portal);
-  await expect(panel.getByRole("heading", { name: "Your turn" })).toBeVisible({
-    timeout: 25_000,
-  });
-  const files = await portal.locator("input[type=file]").evaluateAll((all) =>
-    Promise.all(
-      (all as HTMLInputElement[]).map(async (e) => {
-        const f = e.files![0];
-        const image = f.type.startsWith("image")
-          ? await createImageBitmap(f)
-          : null;
-        return [
-          e.name,
-          f.type,
-          f.size <= +e.dataset.maxKb! * 1000,
-          image && `${image.width}x${image.height}`,
-        ];
-      }),
-    ),
-  );
-  expect(files).toEqual([
-    ["identity", "application/pdf", true, null],
-    ["address", "application/pdf", true, null],
-    ["dob", "application/pdf", true, null],
-    ["photo", "image/jpeg", true, "197x276"],
-    ["signature", "image/jpeg", true, "354x157"],
-  ]);
-
-  // What the operator says is written, numbers too, without AI.
-  const box = panel.getByRole("textbox", { name: "Tell the agent what to do" });
-  await box.fill("mobile is 90000 00009 and mother's name is Rani Mani");
-  await box.press("Enter");
-  await expect(portal.locator("[name=mobile]")).toHaveValue("9000000009");
-  await expect(portal.locator("[name=mother]")).toHaveValue("Rani Mani");
-  await expect(
-    panel.getByText(/Mobile number: 9000000009, filled/),
-  ).toBeVisible();
-  await box.fill("captcha is 12345");
-  await box.press("Enter");
-  await expect(panel.getByText(/on the portal yourself/)).toBeVisible();
-  await expect(portal.locator("[name=captcha]")).toHaveValue("");
-  await panel.screenshot({ path: "test-results/trial-panel.png" });
-  await portal.screenshot({
-    path: "test-results/trial-portal.png",
-    fullPage: true,
-  });
-  await portal.locator("[name=declaration]").check();
-  await captcha(portal);
-  await expect(portal.getByText("Application received")).toBeVisible({
-    timeout: 25_000,
-  });
-  await expect(panel.getByText("Finished")).toBeVisible();
 });
 
 test("asks for what is missing and writes the answer", async ({ edge }) => {

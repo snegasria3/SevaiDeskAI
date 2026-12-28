@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { unzipSync } from "fflate";
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { deviceOnly, online, PROFILE } from "./account";
+import { deviceOnly, online } from "./account";
 import { photograph, PAPERS } from "./photos";
 
 test.beforeEach(async ({ page, context }) => {
@@ -235,7 +235,7 @@ test("service without a verified list invents nothing", async ({ page }) => {
   ).toHaveAttribute("href", /^https:/);
 });
 
-test("clearing leaves nothing for the next customer", async ({
+test("deleting an application leaves only the saved customer", async ({
   page,
   context,
 }) => {
@@ -245,27 +245,39 @@ test("clearing leaves nothing for the next customer", async ({
   const other = await context.newPage();
   await other.goto("/prepare");
   await expect(other.locator(".steps")).toHaveCount(0);
-  await page.getByRole("button", { name: "Clear", exact: true }).click();
-  await page.getByRole("button", { name: "Clear everything" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete", exact: true })
+    .click();
   await page.goBack();
   await expect(
-    page.getByRole("heading", { name: "No case is open" }),
+    page.getByRole("heading", { name: "No application is open" }),
   ).toBeVisible();
   const kept = await page.evaluate(async () => [
     localStorage.length,
     sessionStorage.length,
     (await caches.keys()).length,
-    // Only the operator's own settings stay, sealed.
-    ...(await new Promise<IDBValidKey[]>((done) => {
+    // Only the customer and the operator's own settings stay, sealed.
+    ...(await new Promise<string[]>((done) => {
       const o = indexedDB.open("sevaidesk");
       o.onsuccess = () => {
         const all = o.result.transaction("sealed").objectStore("sealed");
         all.getAllKeys().onsuccess = (e) =>
-          done((e.target as IDBRequest<IDBValidKey[]>).result);
+          done(
+            (e.target as IDBRequest<string[]>).result.map(
+              (key) => key.split("/")[1],
+            ),
+          );
       };
     })),
   ]);
-  expect(kept).toEqual([0, 0, 0, PROFILE.id + "/settings"]);
+  expect(kept.filter((key) => key !== "customer")).toEqual([
+    0,
+    0,
+    0,
+    "settings",
+  ]);
   expect(await context.cookies()).toEqual([]);
 });
 
@@ -398,7 +410,7 @@ test("scan and card tools", async ({ page }) => {
     .press("ArrowRight");
   await page.getByRole("button", { name: "Straighten", exact: true }).click();
   await expect(page.locator(".result")).toBeVisible();
-  await page.getByRole("link", { name: /Card front/ }).click();
+  await page.getByRole("link", { name: /Print a card/ }).click();
   for (const i of [0, 1])
     await page
       .locator(".drop input")
@@ -418,7 +430,9 @@ test("search still works when the server is down, then recovers", async ({
   await expect(page.getByRole("alert")).toBeVisible();
   await page.unroute("**/api/services");
   await page.getByRole("alert").getByRole("button").click();
-  await expect(page.locator(".replies button")).toHaveCount(6);
+  await expect(
+    page.locator(".usual .replies").first().getByRole("button"),
+  ).toHaveCount(6);
 });
 
 test("assistant shows what it did and falls back to search", async ({
@@ -444,8 +458,11 @@ test("assistant shows what it did and falls back to search", async ({
   // The salary question was answered already, so the next one is asked.
   await expect(page.locator(".next")).toContainText(/land/i);
   await page.getByRole("link", { name: "SevaiDesk AI" }).click();
-  await page.getByRole("button", { name: "Clear", exact: true }).click();
-  await page.getByRole("button", { name: "Clear everything" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete", exact: true })
+    .click();
   await page.unroute("**/api/agent");
   await page.route("**/api/agent", (r) =>
     r.fulfill({ status: 502, json: { detail: { code: "provider_busy" } } }),
@@ -654,7 +671,9 @@ test("replies are spoken in the language of the screen and can be silenced", asy
 test("nothing moves when the device asks for less motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.locator(".replies button")).toHaveCount(6);
+  await expect(
+    page.locator(".usual .replies").first().getByRole("button"),
+  ).toHaveCount(6);
   expect(
     await page.evaluate(
       () =>
@@ -1041,8 +1060,8 @@ test("account keeps cases and the key encrypted, and opens them again", async ({
   await expect(page.getByRole("alert")).toContainText("not right");
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("link", { name: "Cases" }).click();
-  await page.locator(".case-open").click();
+  await page.getByRole("link", { name: "Applications", exact: true }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await toForm(page);
   await step(page, 2);
   await expect(page.locator(".pages li")).toHaveCount(5);
@@ -1133,7 +1152,7 @@ test("explanations open from the (i) button and close with Escape @phone", async
   const text = page.getByText("The agent stops at this estimate.");
   await expect(text).toBeHidden();
   await page
-    .locator(".field", { hasText: "Limit for each case" })
+    .locator(".field", { hasText: "Limit for each application" })
     .getByRole("button", { name: "More information" })
     .click();
   await expect(text).toBeVisible();
@@ -1248,7 +1267,6 @@ test("cases of an online account open again after signing in", async ({
   page,
 }) => {
   await english(page, "/settings");
-  await page.getByLabel(/Keep cases on this computer/).click();
   await page.getByRole("link", { name: "Services" }).click();
   await page.getByRole("searchbox").fill("REV-103");
   await page.locator(".service").first().click();
@@ -1259,7 +1277,7 @@ test("cases of an online account open again after signing in", async ({
   await page.getByLabel("Email").fill("operator@example.com");
   await page.getByLabel("Password").fill("practice words 42");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("link", { name: "Cases" }).click();
+  await page.getByRole("link", { name: "Applications", exact: true }).click();
   await expect(page.locator(".case-open")).toContainText("Income Certificate");
 });
 

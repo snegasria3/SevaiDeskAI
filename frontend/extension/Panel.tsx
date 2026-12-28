@@ -265,7 +265,9 @@ function FillTab({ d }: { d: Desk }) {
         ) : result?.stop === "done" ? (
           <p className="finished" role="status">
             <CircleCheck aria-hidden size={18} />
-            {L("Finished", "முடிந்தது")}
+            {d.receipt
+              ? L(`Accepted. Number ${d.receipt}`, `ஏற்கப்பட்டது. எண் ${d.receipt}`)
+              : L("Finished", "முடிந்தது")}
           </p>
         ) : !boxes.length ? (
           !result && (

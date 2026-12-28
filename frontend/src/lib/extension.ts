@@ -18,6 +18,17 @@ export interface LinkFacts {
   ai: AiMode;
   apiKey: string;
 }
+/** A form that a portal took while the assistant was beside it. */
+export interface SentForm {
+  id: string;
+  /** The application it belongs to, or "" when the operator opened the portal alone. */
+  app: string;
+  customer: string;
+  person: string;
+  title: string;
+  number: string;
+  at: number;
+}
 
 const waiting = new Map<string, (reply: unknown) => void>();
 const listeners = new Set<(type: "ready" | "changed") => void>();
@@ -62,8 +73,8 @@ export const chooseInExtension = (person: string) =>
 
 export const openPanel = () => void tell({ op: "panel" });
 /** Chooses a customer and opens a portal in a new tab. */
-export const openInExtension = (person: string, url: string) =>
-  tell({ op: "open", person, url });
+export const openInExtension = (person: string, url: string, app: string) =>
+  tell({ op: "open", person, url, app });
 
 const asPerson = (c: Customer): Person => ({
   ...c,
@@ -91,14 +102,20 @@ export async function syncExtension(
   link: LinkFacts,
   customers: Customer[],
   saved: string[],
-): Promise<Person[] | null> {
-  const reply = await tell<{ changed: Person[]; files: string[] }>({
+): Promise<{ changed: Person[]; sent: SentForm[] } | null> {
+  const reply = await tell<{
+    changed: Person[];
+    files: string[];
+    /** Missing in an extension from before the register. */
+    sent?: SentForm[];
+  }>({
     op: "sync",
     link,
     people: customers.map(asPerson),
     saved,
   });
   if (!reply) return null;
+  const back = { changed: reply.changed, sent: reply.sent ?? [] };
   const newest = [...customers].sort((a, b) => b.at - a.at);
   for (const c of newest)
     for (const f of c.files) {
@@ -113,7 +130,7 @@ export async function syncExtension(
         10_000,
       );
       // The browser's memory for extensions is full. Older customers go without files.
-      if (!kept?.kept) return reply.changed;
+      if (!kept?.kept) return back;
     }
-  return reply.changed;
+  return back;
 }

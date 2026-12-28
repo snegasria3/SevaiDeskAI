@@ -1,4 +1,4 @@
-import type { Lang } from "./types";
+import type { Fields, Lang } from "./types";
 
 /** What is known about one customer. Values are plain text; dates are kept as 1998-04-12. */
 export interface CustomerFile {
@@ -9,6 +9,13 @@ export interface CustomerFile {
   /** The line of the checklist it was prepared for, by id and in English. */
   need?: string;
   title?: string;
+  /** The service it was prepared for, and whose paper it is. */
+  service?: string;
+  role?: string;
+  /** What was read on it, so it need not be read again. */
+  read?: Fields;
+  /** A photo or signature before it was cut to the size of one portal. */
+  master?: Blob;
   blob: Blob;
 }
 export interface Customer {
@@ -18,10 +25,14 @@ export interface Customer {
   files: CustomerFile[];
   /** Details AI worked out. The operator confirms each one before it goes into a form. */
   guessed?: string[];
+  /** An invented customer, for practice. */
+  trial?: true;
 }
 
 interface Detail {
   key: string;
+  /** Its words are enough, even next to a word such as "bank" or "college". */
+  sure?: true;
   en: string;
   ta: string;
   /** Words on a form or a sheet that ask for this detail. */
@@ -33,6 +44,68 @@ interface Detail {
 
 /** The first match wins, so narrow words come before wide ones. */
 export const DETAILS: Detail[] = [
+  {
+    key: "bank_account",
+    en: "Bank account number",
+    ta: "வங்கிக் கணக்கு எண்",
+    words: /account (no|num)|a\/c (no|num)|கணக்கு எண்/i,
+    hidden: true,
+    sure: true,
+  },
+  {
+    key: "ifsc",
+    en: "IFSC code",
+    ta: "IFSC குறியீடு",
+    words: /\bifsc?\b/i,
+    sure: true,
+  },
+  {
+    key: "business_name",
+    en: "Business name",
+    ta: "தொழில் நிறுவனத்தின் பெயர்",
+    words:
+      /name of (the |your )?(business|enterprise|firm)|(business|enterprise|firm) name|நிறுவனத்தின் பெயர்/i,
+    sure: true,
+  },
+  {
+    key: "college",
+    en: "College",
+    ta: "கல்லூரி",
+    words: /name of (the |your )?college|college name|^college$|^கல்லூரி$/i,
+    sure: true,
+  },
+  {
+    key: "course",
+    en: "Course",
+    ta: "படிப்பு",
+    words: /\bcourse\b|பாடப்பிரிவு|^படிப்பு$/i,
+    sure: true,
+  },
+  {
+    key: "activity",
+    en: "Main activity of the business",
+    ta: "தொழிலின் முதன்மைச் செயல்பாடு",
+    words: /main activity|major activity|முதன்மைச் செயல்/i,
+    sure: true,
+  },
+  {
+    key: "survey_number",
+    en: "Survey number",
+    ta: "புல எண்",
+    words: /survey (no|num)|khasra|புல எண்|சர்வே/i,
+  },
+  {
+    key: "land_area",
+    en: "Land area (hectares)",
+    ta: "நிலப் பரப்பு (ஹெக்டேர்)",
+    words: /land area|area.*(hectare|acre)|நிலப் ?பரப்பு/i,
+  },
+  {
+    key: "birth_place",
+    en: "Place of birth",
+    ta: "பிறந்த ஊர்",
+    words: /place of birth|birth ?place|பிறந்த (ஊர்|இடம்)/i,
+  },
   {
     key: "father_name",
     en: "Father's name",
@@ -178,6 +251,8 @@ export const PRIVATE_BOX =
 /** These words mean the box is about something other than the customer. */
 const SOMEONE_ELSE =
   /\b(shop|business|company|firm|bank|branch|account|school|college|institut|employer|nominee|witness|guarantor|user ?name|login|file)|கடை|வங்கி|பள்ளி|நிறுவன/i;
+/** The bank account of a parent is not the customer's own. */
+const RELATIVE = /father|mother|guardian|spouse|husband|wife|parent|nominee/i;
 /** "Name as per Aadhaar" asks for a name. The card is only where it is printed. */
 const PRINTED_ON =
   /\b(as per|as in|as on|(as )?(printed|given|mentioned) (in|on)|per|in|on) (the |your )?(aadh?aar|pan)\b( card)?|(ஆதார்|பான்)( அட்டை)?(யில்|படி|இல்)( உள்ளபடி| உள்ள)?|ஆதாரில்( உள்ளபடி| உள்ள)?/gi;
@@ -201,6 +276,8 @@ export function detailFor(
   for (const key of custom)
     if (key.startsWith(CUSTOM) && plain(key.slice(CUSTOM.length)) === wanted)
       return key;
+  const own = DETAILS.find((d) => d.sure && d.words.test(label));
+  if (own && !RELATIVE.test(label)) return own.key;
   if (SOMEONE_ELSE.test(label)) return null;
   const words = label.replace(PRINTED_ON, " ");
   return DETAILS.find((d) => d.words.test(words))?.key ?? null;

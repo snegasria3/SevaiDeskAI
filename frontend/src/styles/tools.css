@@ -15,7 +15,17 @@
 }
 .tools > nav {
   display: grid;
+  gap: 16px;
+}
+.tools > nav section {
+  display: grid;
   gap: 2px;
+}
+.tools > nav h2 {
+  padding: 0 10px 4px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--soft);
 }
 .tools > nav a {
   display: flex;
@@ -130,6 +140,77 @@
   cursor: grab;
   padding: 0;
   touch-action: none;
+}
+/* The ID card beside its lines */
+.card-maker {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.card-maker > img {
+  width: 100%;
+  border-radius: 10px;
+  box-shadow: 0 1px 6px rgb(20 33 30 / 0.28);
+}
+.card-maker > img:not(.upright) {
+  grid-column: 1 / -1;
+  max-width: 340px;
+}
+.card-maker > img:not(.upright) + .stack {
+  grid-column: 1 / -1;
+}
+.colours {
+  display: flex;
+  gap: 10px;
+}
+.colours button {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--card);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+}
+.colours [aria-pressed="true"] {
+  box-shadow: 0 0 0 3px var(--teal);
+}
+/* Drawing over a number */
+.cover {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.cover img {
+  max-height: 460px;
+  border: 1px solid var(--line);
+}
+.cover span {
+  position: absolute;
+  background: #111;
+}
+.letter {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  line-height: 1.6;
+  resize: vertical;
+}
+.old-name {
+  flex: 0 1 38%;
+  color: var(--soft);
+}
+.tool details summary,
+.job details summary {
+  color: var(--teal);
+  cursor: pointer;
+}
+.made > img {
+  max-width: 260px;
 }
 .custom input {
   width: 74px !important;
@@ -280,8 +361,13 @@
   }
 }
 @media (max-width: 680px) {
-  .fix {
+  .fix,
+  .card-maker {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .card-maker > img {
+    max-width: 190px;
+    justify-self: center;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

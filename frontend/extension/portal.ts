@@ -144,6 +144,9 @@ export async function show(tab: number, id: Id) {
   const [frame, n] = split(id);
   await call(tab, "show", { id: n }, frame);
 }
+/** The number of the accepted application, from whichever frame shows one. */
+export const received = async (tab: number) =>
+  (await call(tab, "received", null)).map((f) => f.result).find(Boolean) ?? "";
 export const turn = (
   tab: number,
   what: "record" | "watch" | "pick",

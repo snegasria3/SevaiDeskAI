@@ -107,7 +107,7 @@ export function Files({ service }: { service: Service }) {
               onClick={() =>
                 void add(
                   import("../../lib/samples").then((m) =>
-                    m.samplePack(service.id),
+                    m.samplePack(service),
                   ),
                 )
               }

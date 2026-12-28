@@ -26,7 +26,8 @@ const MONTHS = [
   "Nov",
   "Dec",
 ];
-const slow = new URLSearchParams(location.search).has("slow") ? 4000 : 900;
+const asked = new URLSearchParams(location.search);
+const slow = asked.has("slow") ? 4000 : 900;
 const all = (q) => [...document.querySelectorAll(q)];
 const options = (select, list) =>
   select.replaceChildren(
@@ -124,8 +125,13 @@ all("[data-go]").forEach((b) =>
     const typed = document.querySelector("[name=captcha]");
     if (typed && typed.value !== code)
       return complain("The CAPTCHA does not match.");
+    const otp = document.querySelector("[name=otp]");
+    if (otp && otp.value !== document.querySelector(".otp")?.dataset.code)
+      return complain("The OTP does not match.");
     keep();
-    location.href = b.dataset.go + location.search;
+    const next = new URL(b.dataset.go, location.href);
+    if (asked.has("slow")) next.searchParams.set("slow", "");
+    location.href = next.href;
   }),
 );
 document.getElementById("check")?.addEventListener("click", (e) => {
@@ -147,4 +153,8 @@ if (list) {
         Object.assign(document.createElement("dd"), { textContent: v }),
       );
   sessionStorage.removeItem("practice");
+  // Each accepted form gets its own number, as on a real portal.
+  const number = document.getElementById("number");
+  const kind = (asked.get("f") ?? "form").replace(/[^a-z]/g, "").slice(0, 4);
+  number.textContent = `MAATHIRI-${kind.toUpperCase()}-${1000 + Math.floor(Math.random() * 9000)}`;
 }

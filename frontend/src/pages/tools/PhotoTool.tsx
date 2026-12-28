@@ -10,6 +10,7 @@ import {
   render,
 } from "../../lib/image";
 import type { Crop } from "../../lib/types";
+import { useAuto, useFeed, useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { Num, number, useMaker, usePicture } from "./shared";
@@ -22,7 +23,8 @@ const COMMON = [
 ];
 
 export function PhotoTool() {
-  const { L, lang, toolTarget } = useWorkspace();
+  const { L, lang } = useWorkspace();
+  const { target } = useFeed();
   const { busy, make, reset, view, setError } = useMaker();
   const { picture, open } = usePicture(setError);
   const [unit, setUnit] = useState("px");
@@ -30,7 +32,7 @@ export function PhotoTool() {
   const [h, setH] = useState("");
   const [dpi, setDpi] = useState("200");
   const [min, setMin] = useState("");
-  const [max, setMax] = useState(toolTarget ? String(toolTarget) : "");
+  const [max, setMax] = useState(target ? String(target) : "");
   const [format, setFormat] = useState<"image/jpeg" | "image/png">(
     "image/jpeg",
   );
@@ -98,6 +100,8 @@ export function PhotoTool() {
         bitmap.close();
       }
     });
+  useGiven(([f]) => void open(f));
+  useAuto(Boolean(picture && target), () => void run());
   return (
     <>
       <FilePick

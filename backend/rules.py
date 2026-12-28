@@ -152,9 +152,9 @@ def missing_message(service: Service, states: list[dict[str, Any]], lang: str) -
         )
     if not names:
         return (
-            f"{label}. தேவையான ஆவணங்கள் அனைத்தும் தயார்."
+            f"{label}. தேவையான ஆவணங்கள் அனைத்தும் வந்துவிட்டன."
             if lang == "ta"
-            else f"{label}. Every document on the list is ready."
+            else f"{label}. Every document on the list is here."
         )
     head = "இன்னும் தேவையான ஆவணங்கள்" if lang == "ta" else "Documents still needed"
     return f"{label}. {head}: " + ". ".join(names[:10]) + "."

@@ -1,9 +1,9 @@
 import type { Job } from "./case";
-import { findConflicts, type Conflict } from "./compare";
-import { fromCase } from "./customers";
+import { compareNames, findConflicts, type Conflict } from "./compare";
+import { fromCase, sameCustomer } from "./customers";
 import type { Customer } from "./details";
 import { missingDetails } from "./formDetails";
-import { isFree } from "./rules";
+import { asksPapers, isFree } from "./rules";
 import type { Lang, Service } from "./types";
 import { FIELD, ROLE } from "./words";
 
@@ -36,8 +36,18 @@ export const openDifferences = (job: Job): Conflict[] =>
 export const personOf = (job: Job, known: Customer | null): Customer =>
   fromCase(job.docs, {}, job.service, known, [], job.details);
 
+/** The saved customer of this case: the one it was started for, or the one its papers name. */
+export function customerOf(job: Job, all: Customer[]): Customer | null {
+  const read = personOf(job, null);
+  const own = all.find((c) => c.id === job.customer);
+  const { name } = read.fields;
+  const other = name && compareNames(name, own?.fields.name ?? "") === "value";
+  return own && !other ? own : sameCustomer(all, read);
+}
+
 export function nextStep(job: Job, known: Customer | null = null): Next {
-  if (!job.service) return job.docs.length ? { type: "service" } : null;
+  if (!job.service)
+    return job.docs.length || job.customer ? { type: "service" } : null;
   const question = questionsFor(job).find(
     (q) => !(q.id in job.answers) && !job.later.includes(q.id),
   );
@@ -45,8 +55,8 @@ export function nextStep(job: Job, known: Customer | null = null): Next {
   const conflict = openDifferences(job).find((c) => !job.later.includes(c.id));
   if (conflict) return { type: "difference", conflict };
   if (
-    job.docs.length &&
     job.service.requirements.length &&
+    (job.docs.length || !asksPapers(job.service)) &&
     !job.later.includes("details") &&
     missingDetails(job.service, personOf(job, known).fields).length
   )

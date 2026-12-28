@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-// Spends about five rupees of Sarvam credit. Runs only when asked:
-//   LIVE_SARVAM=1 E2E_URL=http://localhost:8200 npx playwright test live --project desktop
+// Spends about six rupees of Sarvam credit. Runs only when asked:
+//   LIVE_SARVAM=1 E2E_URL=http://localhost:8210 npx playwright test live --project desktop
 test.skip(!process.env.LIVE_SARVAM, "paid");
 test.setTimeout(110_000);
 
@@ -20,16 +20,16 @@ test("the sample case with real AI: read, place, catch the wrong date, speak", a
   await shot("home");
   await page.getByRole("button", { name: "English" }).click();
   const heard = page.waitForResponse("**/api/say", { timeout: 100_000 });
-  await page.getByRole("button", { name: "Try a sample case" }).click();
+  await page.getByRole("link", { name: "Fill forms" }).click();
+  await page.getByText("More to try").click();
+  await page.getByRole("button", { name: /^Sample case/ }).click();
   await expect(page.locator(".paper.read").first()).toBeVisible({
     timeout: 60_000,
   });
   await shot("working");
-  const reply = page.locator(".turn .say");
-  await expect(reply.first()).toBeVisible({ timeout: 60_000 });
-  console.log("REPLY ", await reply.first().innerText());
   const next = page.locator(".next");
-  await expect(next).toContainText("21/04/1998");
+  await expect(next).toContainText("21/04/1998", { timeout: 75_000 });
+  console.log("REPLY ", await page.locator(".turn .say").last().innerText());
   await page.waitForTimeout(500);
   await shot("difference");
   const audio = await heard;
@@ -37,10 +37,9 @@ test("the sample case with real AI: read, place, catch the wrong date, speak", a
   expect(audio.ok()).toBe(true);
   const run = page.locator(".run-head");
   console.log("RUN   ", await run.innerText());
-  await run.click();
+  // The papers stay open under the reply.
   await expect(page.locator(".run .paper.read")).toHaveCount(5);
   await shot("papers");
-  await run.click();
   while (!(await page.locator(".handover").count())) {
     await next.getByRole("button").last().click();
     await page.waitForTimeout(300);
