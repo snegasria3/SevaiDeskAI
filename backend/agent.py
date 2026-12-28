@@ -14,7 +14,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from .catalogue import Service, services
-from .checks import unsupported_figures, wrong_language
+from .checks import unsupported_figures, without_questions, wrong_language
 from .official import Official
 from .passages import as_result, find_passages, source_of, whole_checklist
 from .rules import PreparedFile, evaluate, holds, missing_message, valid_answers
@@ -195,6 +195,14 @@ class Observation(BaseModel):
 AgentModel = Literal["sarvam-105b", "glm5.3-flash", "gemma4", "deepseekv4.1-flash-1214"]
 
 
+class Said(BaseModel):
+    """An earlier line of the conversation. Only typed words and the agent's own replies."""
+
+    model_config = ConfigDict(extra="forbid")
+    who: Literal["you", "ai"]
+    text: str = Field(max_length=500)
+
+
 class Turn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field("", max_length=500)
@@ -208,7 +216,8 @@ class Turn(BaseModel):
     files: list[PreparedFile] = Field(default=[], max_length=30)
     done: list[str] = Field(default=[], max_length=40)
     open_conflicts: int = Field(0, ge=0, le=100)
-    previous_reply: str = Field("", max_length=900)
+    history: list[Said] = Field(default=[], max_length=10)
+    on_screen: str = Field("", max_length=600, description="The question shown with buttons")
 
     @model_validator(mode="after")
     def has_something(self):
@@ -217,18 +226,27 @@ class Turn(BaseModel):
         return self
 
 
-SYSTEM = """You are the case agent at a Tamil Nadu e-Sevai counter. You work through one customer's
-application: find the service, record stated answers, get the papers read, match each paper to a
-requirement, review differences, then offer the package. Use the tools to act, and keep going
-until the operator must decide something. Do not only describe what could be done.
+SYSTEM = """You are the colleague at a Tamil Nadu e-Sevai counter who prepares applications. Talk
+like a friendly, capable person in a chat, and use the tools to do the work: find the service,
+record stated answers, get the papers read, match each paper to a requirement, review
+differences, then offer the package. Do not only describe what could be done.
+How you talk:
+- React to what the operator actually wrote. If they asked something, answer that first. If they
+  asked why or what a word means, explain it in everyday words.
+- Use the conversation so far. Never repeat a sentence you already said, and never use a fixed
+  phrase twice.
+- When a service opens, say so and add one useful fact from the tool result, such as the papers
+  it needs. Greetings and thanks get a short, warm answer without tools.
 Rules:
 - Read uploaded papers with read_documents before judging them. Never call it for a file that is
   already read.
 - Place a read paper with prepare_file when its kind clearly fits one requirement. If two fit,
   ask. A file that already has a requirement_id is placed.
 - When the operator says the papers are finished, call review_mismatches, then build_package.
-- The screen shows the next open checklist question or difference under your reply, with buttons.
-  Never ask or repeat it, and never list what is missing. The screen lists that too.
+- The checklist questions are asked by the screen, right under your reply, with buttons. on_screen
+  is the one shown now. While a question or difference is open, ask no question yourself. Questions
+  that are not in the checklist do not matter, so never make one up. You may explain why the one
+  on the screen matters.
 - After reading papers, say in one sentence what you did, and how many differences were found.
 - Name papers by what they are, such as "address proof". Never say an id such as f2.
 - same_person is only a hint. You cannot clear a difference. The operator checks the originals.
@@ -249,9 +267,9 @@ Rules:
 - You prepare files only. You cannot submit, pay, log in, or change facts on a document.
 - official_rule says what this service does when papers differ. Use it when asked about a
   difference. Where it says nothing, ask the operator to check the originals.
-- The screen shows the full notes for a service: papers, cost, time and rules. Do not repeat them.
+- The screen shows the full notes for a service: papers, cost, time and rules. Do not recite them.
 Your reply is read aloud. Always write it in {language}, even when the operator uses another
-language. One or two short sentences, plain text without markdown."""
+language. One to three short sentences, plain text without markdown."""
 
 
 class Runner:
@@ -484,6 +502,38 @@ UNSURE = {
 }
 
 
+DONE = {
+    "open_service": {"en": "Okay, {name}.", "ta": "சரி, {name}."},
+    "set_answer": {"en": "Okay, noted.", "ta": "சரி, குறித்துக்கொண்டேன்."},
+    "read": {"en": "I have read the papers.", "ta": "ஆவணங்களைப் படித்துவிட்டேன்."},
+}
+
+
+def one_question(reply: str, runner: "Runner") -> str:
+    """The screen asks the open question, so a second one in the reply is taken out."""
+    s = runner.service
+    if not s:
+        return reply
+    waiting = runner.turn.mismatches or any(
+        q.id not in runner.answers and holds(q.ask_if, runner.answers) for q in s.questions
+    )
+    if not waiting:
+        return reply
+    left = without_questions(reply)
+    if left:
+        return left
+    lang = runner.turn.lang
+    did = {a["type"] for a in runner.actions}
+    if "open_service" in did:
+        return DONE["open_service"][lang].format(name=getattr(s, f"label_{lang}"))
+    if "set_answer" in did:
+        return DONE["set_answer"][lang]
+    if any(o.did == "read_documents" and o.ok for o in runner.turn.observations):
+        return DONE["read"][lang]
+    # The question is all the model said, so it is about what the operator wrote.
+    return reply
+
+
 def problem_with(reply: str, lang: str, seen: str, language: str) -> str:
     """What to tell the model about a bad reply, or nothing."""
     figures = unsupported_figures(reply, seen)
@@ -502,14 +552,16 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
         "state": runner.describe(),
         "uploads": [u.model_dump() for u in turn.uploads],
         "differences": runner.differences(),
+        "on_screen": turn.on_screen,
     }
     language = "simple Tamil" if turn.lang == "ta" else "simple English"
     messages: list[Any] = [
         {"role": "system", "content": SYSTEM.format(language=language)},
         {"role": "user", "content": "Workspace: " + json.dumps(context, ensure_ascii=False)},
     ]
-    if turn.previous_reply:
-        messages.append({"role": "assistant", "content": turn.previous_reply})
+    messages += [
+        {"role": "user" if m.who == "you" else "assistant", "content": m.text} for m in turn.history
+    ]
     if turn.text.strip():
         messages.append({"role": "user", "content": turn.text})
     if turn.observations:
@@ -592,6 +644,7 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
                 reply = UNSURE[turn.lang]
             ms = round((time.monotonic() - started) * 1000)
             yield {**check, "status": "failed" if wrong else "done", "ms": ms}
+        reply = one_question(reply, runner)
     if not reply and not waiting and runner.service:
         # The model sometimes ends without text. The rules can still say what is left.
         states = runner.readiness()["requirements"]

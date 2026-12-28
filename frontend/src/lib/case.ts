@@ -30,9 +30,10 @@ export interface Run {
   state: "working" | "done" | "stopped" | "failed";
   ms: number;
 }
+/** `said` marks what was really typed or answered by the model, not a pressed button. */
 export type Message =
-  | { who: "you"; text: string; docs?: string[] }
-  | { who: "ai"; text: string; sources?: Source[] }
+  | { who: "you"; text: string; docs?: string[]; said?: true }
+  | { who: "ai"; text: string; sources?: Source[]; said?: true }
   | { who: "problem"; text: string }
   | { who: "run"; run: string }
   | { who: "note"; text: string; language: string };
@@ -53,6 +54,8 @@ export interface Job {
   hints: Record<string, number>;
   /** Details of the applicant that the operator typed or chose. They win over what was read. */
   details: Record<string, string>;
+  /** An invented customer. A real portal is never offered for them. */
+  trial?: boolean;
 }
 
 export const EMPTY: Job = {

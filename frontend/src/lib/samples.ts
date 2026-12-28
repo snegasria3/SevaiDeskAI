@@ -164,28 +164,101 @@ export async function samplePhoto(): Promise<File> {
   );
 }
 
+/** Black ink in the middle of a large white sheet, as a phone picture gives it. */
 export async function sampleSignature(): Promise<File> {
-  const { canvas, ctx } = makeCanvas(920, 300);
-  ctx.strokeStyle = "#1c2f7a";
+  const { canvas, ctx } = makeCanvas(1176, 882);
+  ctx.strokeStyle = "#141414";
+  ctx.lineCap = ctx.lineJoin = "round";
   ctx.lineWidth = 9;
-  ctx.lineCap = "round";
+  ctx.translate(300, 340);
   ctx.beginPath();
-  ctx.moveTo(110, 190);
-  ctx.bezierCurveTo(180, 10, 230, 330, 300, 130);
-  ctx.bezierCurveTo(360, 40, 380, 280, 450, 150);
-  ctx.bezierCurveTo(520, 60, 560, 260, 630, 160);
-  ctx.bezierCurveTo(690, 90, 740, 210, 820, 120);
+  ctx.moveTo(20, 10);
+  ctx.bezierCurveTo(10, 70, 5, 130, 0, 190);
+  ctx.moveTo(120, 0);
+  ctx.bezierCurveTo(70, 60, 30, 90, 6, 102);
+  ctx.bezierCurveTo(60, 110, 100, 170, 150, 180);
+  ctx.bezierCurveTo(190, 180, 200, 110, 170, 112);
+  ctx.bezierCurveTo(130, 120, 150, 190, 205, 165);
+  ctx.bezierCurveTo(225, 80, 235, 100, 240, 170);
+  ctx.bezierCurveTo(260, 100, 285, 100, 290, 168);
+  ctx.bezierCurveTo(320, 90, 350, 110, 345, 170);
+  ctx.bezierCurveTo(390, 150, 430, 90, 560, 60);
+  ctx.stroke();
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(30, 235);
+  ctx.quadraticCurveTo(280, 190, 540, 215);
   ctx.stroke();
   return new File(
     [await encode(canvas, "image/jpeg", 0.95)],
     "sample-signature.jpg",
-    {
-      type: "image/jpeg",
-    },
+    { type: "image/jpeg" },
   );
 }
 
+/** One invented adult with everything a PAN application asks for, for a trial from start to end. */
+const TRIAL = [
+  "Name: Kavitha Selvam",
+  "Father's name: Selvam Mani",
+  "Date of birth: 14/06/1999",
+];
+const TRIAL_ADDRESS = "Address: 7 Example Street, Sample Nagar, Salem";
+export async function panTrial() {
+  const paper = (file: string, title: string, lines: string[], n: number) =>
+    paperPdf({ file, title, lines: [...lines, `Reference: TEST-10${n}`] });
+  return {
+    files: [
+      {
+        for: "identity",
+        file: await paper(
+          "sample-identity-card.pdf",
+          "Practice identity card",
+          [...TRIAL, TRIAL_ADDRESS],
+          1,
+        ),
+      },
+      {
+        for: "address",
+        file: await paper(
+          "sample-electricity-bill.pdf",
+          "Practice electricity bill",
+          [TRIAL[0], TRIAL_ADDRESS, "Bill month: December 2026"],
+          2,
+        ),
+      },
+      {
+        for: "dob",
+        file: await paper(
+          "sample-mark-sheet.pdf",
+          "Practice tenth mark sheet",
+          TRIAL,
+          3,
+        ),
+      },
+      { for: "photo", file: await samplePhoto() },
+      { for: "signature", file: await sampleSignature() },
+    ],
+    details: {
+      gender: "Female",
+      mother_name: "Rani Selvam",
+      mobile: "9000000003",
+      email: "kavitha@example.com",
+      // Real Aadhaar numbers never start with 0.
+      aadhaar: "000011112222",
+      house: "7",
+      street: "Example Street",
+      village: "Sample Nagar",
+      taluk: "Salem",
+      district: "Salem",
+      state: "Tamil Nadu",
+      pincode: "636001",
+    },
+  };
+}
+
 export async function samplePack(serviceId: string): Promise<File[]> {
+  if (serviceId === "pan-new")
+    return (await panTrial()).files.map((f) => f.file);
   if (serviceId === "tnpsc-group4")
     return [await samplePhoto(), await sampleSignature()];
   return [

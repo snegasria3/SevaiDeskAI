@@ -107,6 +107,8 @@ interface Memory {
   link: Link;
   people: Record<string, Person>;
   chosen: string;
+  /** The tab the web app opened for a customer. It is filled without another press. */
+  auto?: { person: string; tab: number; at: number };
   done: Done[];
 }
 interface Disk {

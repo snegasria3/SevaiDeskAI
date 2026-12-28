@@ -106,7 +106,8 @@ function Talk({ d }: { d: Desk }) {
   useEffect(() => {
     if (d.heard || d.words) end.current?.scrollIntoView({ block: "nearest" });
   }, [d.heard, d.words]);
-  if (!d.heard && !d.words && !d.asking) return null;
+  const asks = d.asking ? null : d.wanted;
+  if (!d.heard && !d.words && !d.asking && !asks) return null;
   return (
     <div className="talk" ref={end}>
       {d.heard && <p className="bubble mine">{d.heard}</p>}
@@ -131,6 +132,14 @@ function Talk({ d }: { d: Desk }) {
             {L("Working on it", "செய்கிறேன்")}
           </p>
         )
+      )}
+      {asks && (
+        <p className="bubble" role="status">
+          {L(
+            `What shall I write for “${asks.box.mark.label || asks.box.mark.hint}”? Say it or type it.`,
+            `“${asks.box.mark.label || asks.box.mark.hint}” கட்டத்தில் என்ன எழுத வேண்டும்? சொல்லவும் அல்லது எழுதவும்.`,
+          )}
+        </p>
       )}
     </div>
   );
@@ -379,7 +388,11 @@ function Ask({ d }: { d: Desk }) {
             "Tell the agent what to do",
             "என்ன செய்ய வேண்டும் எனச் சொல்லவும்",
           )}
-          placeholder={L("Fill for the current person", "இவருக்கு நிரப்பு")}
+          placeholder={
+            d.wanted
+              ? d.wanted.box.mark.label
+              : L("Change mobile to 90…", "கைபேசி எண் 90…")
+          }
           maxLength={500}
           value={text}
           onChange={(e) => setText(e.target.value)}

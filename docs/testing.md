@@ -4,13 +4,13 @@ Last full run: 28 December 2026, Windows 11.
 
 | Check | Result |
 |---|---|
-| Backend tests | 126 passed |
-| Unit tests | 114 passed |
-| Browser tests, 1440×900 and 390×844 | 65 tests, 14 of them with the real extension in Edge |
+| Backend tests | 129 passed |
+| Unit tests | 143 passed |
+| Browser tests, 1440×900 and 390×844 | 68 passed, 16 of them with the real extension in Edge. One more needs paid AI and was skipped |
 | Rule search, 44 fixed questions | 43 correct |
 | Type checks and lint | No errors |
 
-In the last full browser run, 64 of 65 passed in one go. The long certificate test ran out of its 5 seconds on a busy laptop. Alone it passed twice, and its limit is now 20 seconds. Close other programs before a full run.
+Close other programs before a full run, because the browser tests are slow on a busy laptop.
 
 These tests use a fake Sarvam service or a server without a key, so they cost nothing.
 
@@ -37,12 +37,16 @@ The built extension runs in Microsoft Edge against the practice portals. In thes
 - A photo made to fit "10 KB to 50 KB, 300 x 400 px", and a signature made again after the portal refused it
 - From checked papers to the open portal in one press
 - A PAN-like case from the chat to a submitted practice form: two papers that disagree, the missing details typed in the app, 20 boxes and 5 uploads, each value checked
+- The PAN sample from the home page to a submitted practice form, without AI: five uploads at the right size, a mobile number and a name corrected by typing, and a CAPTCHA in the chat refused
+- A missing detail asked for in the panel and written from the answer
 - A Tamil name spelled by AI, written only after the operator confirms it
 - What is sent to AI and what is stored on disk, searched for the customer's details
 
 They found nine faults, now fixed: "Name as per Aadhaar" was read as the Aadhaar number; a file's name was typed into the Aadhaar number box; a language chosen before sign-in finished was forgotten; a slow fill could undo a choice the operator made meanwhile; "Confirm" was read as "firm"; after a submit, opening the form again would have gone on with the last customer; an edit during filling stopped it halfway; a job typed into a login page just before it reloaded; and an open app page lost its connection when the extension was reloaded.
 
 AI answers in these tests are invented. The real models were asked once, on 27 December: `sarvam-105b` matched two unclear labels and left out the third, which had no match. `sarvam-prism` then judged 14 pairs of a box and a detail. All seven above 0.8 were right. The wrong ones, such as "Bank: Branch name" with "Village", got 0.05 to 0.66. So 0.8 is the line above which a box is filled without asking. This is a small sample.
+
+The conversational chat and the new way to change any box by words (28 December) were tested with invented AI answers only. The real model has not been asked with the new instructions, because the credit limit for testing was used up.
 
 ## Sign-in
 

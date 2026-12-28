@@ -49,7 +49,7 @@ export function readLimits(words: string, accept = ""): FileLimits {
     /(\d{2,4})\s*(?:px|pixels?)?\s*(?:\(?w(?:idth)?\)?)?\s*[x×*]\s*(\d{2,4})\s*(px|pixels?|(?:\(?h(?:eight)?\)?)|\b)(?!\s*(?:cm|mm))/i,
   );
   const cm = text.match(
-    /(\d+(?:\.\d+)?)\s*(?:cm|mm)?\s*[x×*]\s*(\d+(?:\.\d+)?)\s*(?:cm|mm)/i,
+    /(\d+(?:\.\d+)?)\s*(?:cm|mm)?\s*(?:\(?([hw])[a-z]*\)?)?\s*[x×*]\s*(\d+(?:\.\d+)?)\s*(?:cm|mm)?\s*(?:\(?[hw][a-z]*\)?)?\s*(?:cm|mm)/i,
   );
   const wide = text.match(/width\D{0,12}(\d{2,4})\s*(?:px|pixel)/i);
   const high = text.match(/height\D{0,12}(\d{2,4})\s*(?:px|pixel)/i);
@@ -61,7 +61,9 @@ export function readLimits(words: string, accept = ""): FileLimits {
   if (size && +size[0] >= 40 && +size[1] >= 20) {
     out.width = +size[0];
     out.height = +size[1];
-  } else if (cm && +cm[2]) out.ratio = +cm[1] / +cm[2];
+  } else if (cm && +cm[1] && +cm[3])
+    // "3.5 (H) x 2.5 (W) cm" gives the height first.
+    out.ratio = /h/i.test(cm[2] ?? "") ? +cm[3] / +cm[1] : +cm[1] / +cm[3];
 
   // The box's own list counts most. Words are used only when it has none.
   const kinds = accept.trim() && accept !== "*/*" ? accept : text;

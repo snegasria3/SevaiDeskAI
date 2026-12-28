@@ -437,8 +437,8 @@
    "field": "name",
    "rule": "record",
    "requirement_ids": [],
-   "note_en": "The form copies this from the customer's CAN record, and it cannot be typed there. The manual does not say that papers must match. If the CAN record is wrong, correct it first with Edit CAN Detail.",
-   "note_ta": "வாடிக்கையாளரின் CAN பதிவிலிருந்து படிவம் இதை எடுக்கும்; அங்கே மாற்ற முடியாது. ஆவணங்கள் பொருந்த வேண்டும் என்று கையேடு சொல்லவில்லை. CAN பதிவு தவறாக இருந்தால் முதலில் Edit CAN Detail மூலம் திருத்தவும்.",
+   "note_en": "CAN (Citizen Access Number) is the customer's registration number in e-Sevai. The form copies this detail from that registration, so it cannot be typed in the form. The manual does not say that the papers must match. If the CAN registration is wrong, correct it first with Edit CAN Detail.",
+   "note_ta": "CAN (Citizen Access Number) என்பது இ-சேவையில் வாடிக்கையாளரின் பதிவு எண். படிவம் இந்த விவரத்தை அந்தப் பதிவிலிருந்தே எடுக்கும்; படிவத்தில் எழுத முடியாது. ஆவணங்கள் பொருந்த வேண்டும் என்று கையேடு சொல்லவில்லை. CAN பதிவில் தவறு இருந்தால், முதலில் Edit CAN Detail மூலம் திருத்தவும்.",
    "source_ids": [
     "man-114"
    ]
@@ -447,8 +447,8 @@
    "field": "date_of_birth",
    "rule": "record",
    "requirement_ids": [],
-   "note_en": "The form copies this from the customer's CAN record, and it cannot be typed there. The manual does not say that papers must match. If the CAN record is wrong, correct it first with Edit CAN Detail.",
-   "note_ta": "வாடிக்கையாளரின் CAN பதிவிலிருந்து படிவம் இதை எடுக்கும்; அங்கே மாற்ற முடியாது. ஆவணங்கள் பொருந்த வேண்டும் என்று கையேடு சொல்லவில்லை. CAN பதிவு தவறாக இருந்தால் முதலில் Edit CAN Detail மூலம் திருத்தவும்.",
+   "note_en": "CAN (Citizen Access Number) is the customer's registration number in e-Sevai. The form copies this detail from that registration, so it cannot be typed in the form. The manual does not say that the papers must match. If the CAN registration is wrong, correct it first with Edit CAN Detail.",
+   "note_ta": "CAN (Citizen Access Number) என்பது இ-சேவையில் வாடிக்கையாளரின் பதிவு எண். படிவம் இந்த விவரத்தை அந்தப் பதிவிலிருந்தே எடுக்கும்; படிவத்தில் எழுத முடியாது. ஆவணங்கள் பொருந்த வேண்டும் என்று கையேடு சொல்லவில்லை. CAN பதிவில் தவறு இருந்தால், முதலில் Edit CAN Detail மூலம் திருத்தவும்.",
    "source_ids": [
     "man-114"
    ]
@@ -457,8 +457,8 @@
    "field": "father_name",
    "rule": "record",
    "requirement_ids": [],
-   "note_en": "The form copies this from the customer's CAN record, and it cannot be typed there. The manual does not say that papers must match. If the CAN record is wrong, correct it first with Edit CAN Detail.",
-   "note_ta": "வாடிக்கையாளரின் CAN பதிவிலிருந்து படிவம் இதை எடுக்கும்; அங்கே மாற்ற முடியாது. ஆவணங்கள் பொருந்த வேண்டும் என்று கையேடு சொல்லவில்லை. CAN பதிவு தவறாக இருந்தால் முதலில் Edit CAN Detail மூலம் திருத்தவும்.",
+   "note_en": "CAN (Citizen Access Number) is the customer's registration number in e-Sevai. The form copies this detail from that registration, so it cannot be typed in the form. The manual does not say that the papers must match. If the CAN registration is wrong, correct it first with Edit CAN Detail.",
+   "note_ta": "CAN (Citizen Access Number) என்பது இ-சேவையில் வாடிக்கையாளரின் பதிவு எண். படிவம் இந்த விவரத்தை அந்தப் பதிவிலிருந்தே எடுக்கும்; படிவத்தில் எழுத முடியாது. ஆவணங்கள் பொருந்த வேண்டும் என்று கையேடு சொல்லவில்லை. CAN பதிவில் தவறு இருந்தால், முதலில் Edit CAN Detail மூலம் திருத்தவும்.",
    "source_ids": [
     "man-114"
    ]

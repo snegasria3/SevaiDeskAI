@@ -21,11 +21,13 @@ A certificate application can fail because one paper has a different date of bir
 ## Try it in one minute
 
 1. Open the [live app](https://sevaidesk-ai.vercel.app) and sign in, or create an account. It starts in Tamil; one button switches to English.
-2. Press **Try a sample case**. The papers are invented.
-3. Answer the agent's questions with the buttons. It shows two dates of birth that do not match.
-4. Press **Open the form**, check everything once, and download the ZIP.
+2. Press **Try a PAN from start to end**. The customer and the papers are invented.
+3. Add the extension once, as described below. Then press **Fill the practice portal**. All 20 boxes are filled, five of them uploads.
+4. Type a correction in the panel, such as "mobile is 9000000009". Then type the CAPTCHA and tick the declaration. The form submits itself.
 
-This works without a key. To see the agent read papers, open **Settings** and add your own Sarvam API key. One sample case costs about ₹4.50.
+**Try a sample case** shows the other half: phone photos of papers, and two dates of birth that do not match.
+
+Both work without a key. To see the agent read papers, open **Settings** and add your own Sarvam API key. One sample case costs about ₹4.50.
 
 ## Fill a portal form
 
@@ -34,7 +36,7 @@ This works without a key. To see the agent read papers, open **Settings** and ad
 3. Add a customer under **Customers**, or import `customers.csv` from the practice list.
 4. Open a practice portal, press the SevaiDesk button in the browser bar, choose the customer, and press **Fill this form**.
 
-From checked papers it is one press: **Fill on the portal** saves the customer, opens the portal in a new tab and opens the assistant beside it. Then say "fill for the current person".
+From checked papers it is one press: **Fill on the portal** saves the customer, opens the portal in a new tab, opens the assistant beside it, and fills the first form it finds. On a site you use for the first time, press **Allow** once in the panel.
 
 One sign-in covers both: the extension takes it from the app, so keep the app open in a tab.
 
@@ -47,6 +49,7 @@ One sign-in covers both: the extension takes it from the app, so keep the app op
 - **Works on a form it has never seen.** Words in Tamil and English are matched first. AI is asked only about unclear boxes, a second model checks each match, and both see the words on the form, never the customer's details. The operator confirms a doubtful one. A known form needs no AI.
 - **Waits where a person is needed, then goes on.** Passwords, OTP, CAPTCHA, declarations and payment are refused in code (`frontend/extension/page.ts`). When the operator has done their part, it reads the whole form back, counts down four seconds and presses Submit. **Wait** stops it, and Settings can turn it off. If the portal says no, it shows why and waits. A page that asks for money is never pressed.
 - **Records a job once and runs it for anyone**, or for several customers in a row. If the portal logs out, it starts again. If a button was renamed, the operator points at it and the job learns it.
+- **Talks while it works.** It asks for one missing detail at a time and writes the answer into the box. "Mobile is 9000000009" or "மாவட்டம் சேலம்" changes the form at once, without AI. Longer sentences go to AI, with long numbers replaced by marks such as #1. Speaking uses Sarvam speech recognition.
 - **Takes orders in Tamil or English**, typed or spoken: "Lakshmi-க்கு வருமானச் சான்றிதழ் நிரப்பு".
 - **Keeps customers** encrypted on the operator's computer. They come from checked papers, by hand, or from Excel, CSV or cells copied from Google Sheets. A password column is left out.
 
@@ -59,7 +62,7 @@ One sign-in covers both: the extension takes it from the app, so keep the app op
 - **Finds the service** from Tamil or English, typed or spoken. The catalogue has 50 services in 10 areas.
 - **Talks back.** Type or speak in Tamil or English, in any mix. The reply is written and spoken in the language of the screen.
 - **Reads official pages live.** Fees, time and papers come from the official e-Sevai list (235 services) at that moment. If an official page changed after we reviewed a checklist, the app says so.
-- **Fixes any file in one drop.** It finds the page in a phone photo, straightens it, removes shadows and fits the size limit, with a before-and-after view.
+- **Fixes any file in one drop.** It finds the page in a phone photo, straightens it, removes shadows and fits the size limit, with a before-and-after view. A signature is freed of empty paper and never cut or stretched.
 - **Gives full notes before any upload.** Short questions decide which documents apply. Then the notes list every accepted proof, the cost, the time, and what happens if papers differ, with links to the official pages. "Not sure" stays open and is never treated as "no".
 - **Prepares files to measured limits**: exact pixels, minimum and maximum KB, DPI, and the name and date strip some exams want.
 - **Compares names, dates of birth and father's names** by whose document it is, so a father's PAN is not compared with the applicant's. For each service it shows the reviewed official rule: which paper decides, or that the detail needs no proof. Where the official pages give no rule, it says so.

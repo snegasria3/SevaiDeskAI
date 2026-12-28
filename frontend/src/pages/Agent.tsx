@@ -29,6 +29,7 @@ export function Agent() {
     openTool,
     setAnswer,
     evaluation,
+    startTrial,
   } = useWorkspace();
   const [found, setFound] = useState<ServiceSummary[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,6 +76,23 @@ export function Agent() {
     post({ who: "you", text });
     await search(text);
   }
+  async function trial() {
+    setBusy(true);
+    try {
+      if (await startTrial())
+        post({
+          who: "ai",
+          text: L(
+            "Meet Kavitha, an invented customer who wants a new PAN. Her papers are read, the photo is cut to size and the signature is trimmed. Press the button and I fill and upload everything on a practice portal. You type the CAPTCHA and tick the declaration.",
+            "இவர் கவிதா, புதிய பான் கேட்கும் கற்பனை வாடிக்கையாளர். ஆவணங்களைப் படித்து, புகைப்படத்தையும் கையொப்பத்தையும் சரியான அளவில் தயார் செய்துவிட்டேன். பொத்தானை அழுத்தினால் பயிற்சி போர்டலில் எல்லாவற்றையும் நிரப்பிப் பதிவேற்றுவேன். CAPTCHA எழுதி உறுதிமொழியில் டிக் செய்வது மட்டும் நீங்கள்.",
+          ),
+        });
+    } catch (e) {
+      post({ who: "problem", text: ERROR[errorCode(e)][lang] });
+    } finally {
+      setBusy(false);
+    }
+  }
   async function sample() {
     setBusy(true);
     try {
@@ -82,6 +100,13 @@ export function Agent() {
       const files = await sampleCase(ai === "live");
       if (!(await openService("income"))) return;
       setBusy(false);
+      post({
+        who: "ai",
+        text: L(
+          "This is a sample. The next message shows what an operator might say.",
+          "இது ஒரு மாதிரி. ஒரு ஆபரேட்டர் எப்படிச் சொல்வார் என்பதை அடுத்த செய்தி காட்டுகிறது.",
+        ),
+      });
       await take(
         files,
         L(
@@ -126,6 +151,17 @@ export function Agent() {
           <Link className="btn quiet" to="/services">
             {L("All services", "எல்லா சேவைகளும்")}
           </Link>
+          <button
+            className="btn quiet"
+            disabled={busy}
+            onClick={() => void trial()}
+          >
+            <CirclePlay aria-hidden size={17} />
+            {L(
+              "Try a PAN from start to end",
+              "பான் மாதிரி, தொடக்கம் முதல் முடிவு வரை",
+            )}
+          </button>
           <button
             className="btn quiet"
             disabled={busy}

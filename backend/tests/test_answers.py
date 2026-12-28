@@ -22,13 +22,19 @@ def test_an_adult_is_never_asked_about_2023():
     assert valid_answers(pan, {"minor": False, "born-after": True})["born-after"] is False
     assert evaluate(pan, {"minor": False}, [], [])["unanswered"] == []
     papers = needed({"minor": False})
-    assert {k for k, v in papers.items() if v == "missing"} == {"identity", "address", "dob"}
+    assert {k for k, v in papers.items() if v == "missing"} == {
+        "identity",
+        "address",
+        "dob",
+        "photo",
+        "signature",
+    }
 
 
 def test_children_need_their_own_birth_proof_and_a_parents_papers():
     after = needed({"minor": True, "born-after": True})
     assert {k for k, v in after.items() if v == "missing"} == {
-        "minor-aadhaar", "guardian", "birth-only"}  # fmt: skip
+        "minor-aadhaar", "guardian", "birth-only", "photo", "signature"}  # fmt: skip
     before = needed({"minor": True, "born-after": False})
     assert before["dob"] == "missing" and before["birth-only"] == "not_needed"
     assert needed({"minor": True})["dob"] == "question"
@@ -88,7 +94,7 @@ def test_a_difference_is_answered_with_the_rule_of_that_service():
     assert "must be written as on Aadhaar" in found[0].text
     assert "instructions-form_93" in found[0].source["url"]
     found = find_passages("date of birth is different in two papers", "income")
-    assert "CAN record" in found[0].text
+    assert "CAN registration" in found[0].text
 
 
 def test_a_fee_is_found_only_when_asked_for():

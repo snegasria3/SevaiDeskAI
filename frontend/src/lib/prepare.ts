@@ -9,6 +9,8 @@ import {
   fitScan,
   inspect,
   MAX_FILE,
+  inkBox,
+  inside,
   render,
   sniff,
   straighten,
@@ -66,6 +68,8 @@ export async function readUpload(
   id: string,
   original: File,
   wanted: Requirement[],
+  /** The line it was added to. Without one, the name of the file may tell. */
+  chosen?: string,
 ): Promise<Doc> {
   if (original.size > MAX_FILE || !original.size) throw new FileProblem("size");
   const file = await toPortalType(original);
@@ -97,7 +101,7 @@ export async function readUpload(
     cutOff: false,
     readings: {},
   };
-  let guess = suggest(file.name, wanted);
+  let guess = chosen ?? suggest(file.name, wanted);
   if (mime === "application/pdf") {
     const info = await pdfInfo(blob);
     doc.pages = info.pages;
@@ -226,6 +230,14 @@ export async function prepare(
       options.crop || options.plain
         ? { canvas: bitmap, steps: [] }
         : clean(first.file, bitmap, first.page);
+    if (!r.accepted_types.includes("image/jpeg")) {
+      const page = await fitScan(cleaned.canvas, null, { crop: options.crop });
+      return pdfResult(
+        await scansToPdf([page.blob], max),
+        [...cleaned.steps, "converted"],
+        docs,
+      );
+    }
     const fit = await fitScan(cleaned.canvas, max, { crop: options.crop });
     return {
       blob: fit.blob,
@@ -311,12 +323,17 @@ async function preparePicture(
       : original;
   try {
     const ratio = targetRatio(r);
+    // A face is cut to shape. A signature is only freed of empty paper, and never cut.
+    const signature = r.media === "signature";
     const crop =
       options.crop ??
-      (ratio
-        ? centreCrop(bitmap.width, bitmap.height, ratio)
-        : { x: 0, y: 0, w: 1, h: 1 });
-    const notes = ratio || options.crop ? ["cropped"] : [];
+      (signature
+        ? inkBox(bitmap)
+        : ratio
+          ? centreCrop(bitmap.width, bitmap.height, ratio)
+          : { x: 0, y: 0, w: 1, h: 1 });
+    const notes =
+      ratio || options.crop || crop.w * crop.h < 0.98 ? ["cropped"] : [];
     let width = spec?.width_px ?? crop.w * bitmap.width;
     let height = spec?.height_px ?? crop.h * bitmap.height;
     if (!spec?.width_px) {
@@ -333,7 +350,9 @@ async function preparePicture(
     if (strip && !options.strip?.every((line) => line.trim()))
       notes.push("strip_empty");
     for (;;) {
-      const canvas = render(bitmap, { width, height, crop, strip });
+      const canvas = signature
+        ? inside(bitmap, width, height, crop)
+        : render(bitmap, { width, height, crop, strip });
       const fit = await encodeWithin(canvas, {
         min: spec?.min_bytes,
         max: spec?.max_bytes,

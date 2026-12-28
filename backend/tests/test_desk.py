@@ -99,6 +99,21 @@ def test_desk_takes_a_detail_only_from_the_operators_words(make):  # noqa: F811
     assert actions == [{"type": "set_detail", "key": "taluk", "value": "Omalur"}]
 
 
+def test_desk_writes_into_a_box_with_a_hidden_number(make):  # noqa: F811
+    calls = [
+        ("set_detail", {"key": "box:b4", "value": "#1"}),
+        ("set_detail", {"key": "box:b9", "value": "#1"}),
+    ]
+    client, _ = make(chat("", *calls))
+    turn = {
+        **TURN,
+        "text": "his phone should be #1",
+        "can_write": [{"key": "box:b4", "name": "Mobile number"}],
+    }
+    actions = client.post("/api/desk", json=turn).json()["actions"]
+    assert actions == [{"type": "set_detail", "key": "box:b4", "value": "#1"}]
+
+
 def test_desk_drops_a_reply_in_the_wrong_language(make):  # noqa: F811
     client, _ = make(chat("The form is filled.", ("fill_form", {})))
     r = client.post("/api/desk", json={**TURN, "lang": "ta"}).json()

@@ -4,7 +4,7 @@ import { nextStep, nextText, type Next } from "../lib/nextStep";
 import { missingDetails } from "../lib/formDetails";
 import { decidingItem } from "../lib/rules";
 import type { Service } from "../lib/types";
-import { FIELD, ROLE } from "../lib/words";
+import { FIELD, ISSUE, QUALITY, ROLE } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Applicant } from "./Applicant";
 import { Details } from "./Details";
@@ -298,6 +298,11 @@ function Finish({ service }: { service: Service }) {
   const missing = papers.filter((r) =>
     ["missing", "fix"].includes(status(r.id)!),
   );
+  /** What is wrong with the picture itself. */
+  const whyUnclear = (id: string) =>
+    job.docs
+      .filter((d) => job.outputs[id]?.docIds.includes(d.id))
+      .flatMap((d) => d.quality?.warnings.map((w) => QUALITY[w][lang]) ?? []);
   const started = job.docs.length > 0;
   const ready = started && !missing.length && !openConflicts.length;
   const form = (
@@ -365,7 +370,17 @@ function Finish({ service }: { service: Service }) {
               {!["applicant", "applicant_or_family"].includes(
                 r.subject_role,
               ) && <span className="tag">{ROLE[r.subject_role]?.[lang]}</span>}
-              {r.alternatives.length > 0 && (
+              {status(r.id) === "fix" && (
+                <p>
+                  {evaluation.requirements
+                    .find((x) => x.id === r.id)!
+                    .issues.flatMap((i) =>
+                      i === "quality" ? whyUnclear(r.id) : [ISSUE[i][lang]],
+                    )
+                    .join(" ")}
+                </p>
+              )}
+              {status(r.id) !== "fix" && r.alternatives.length > 0 && (
                 <p>
                   {L("Any one of these: ", "இவற்றில் ஏதேனும் ஒன்று: ")}
                   {r.alternatives.map((a) => a[lang]).join(", ")}

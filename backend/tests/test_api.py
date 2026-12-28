@@ -549,3 +549,36 @@ def test_own_key_pays_for_its_own_calls(make, tmp_path):
 def test_a_wrong_own_key_is_explained(make):
     client, _ = make(httpx.Response(403), key="test")
     assert code(client.post("/api/key", headers=OWN)) == "provider_key"
+
+
+def test_the_reply_never_asks_beside_the_question_on_the_screen(make):
+    opened = chat("", ("open_service", {"service_id": "pan-new"}))
+    said = "Sure, a new PAN. It needs proof of identity. Is the applicant under 18 years old?"
+    client, fake = make(opened, chat(said))
+    history = [{"who": "you", "text": "vanakkam"}, {"who": "ai", "text": "Hello!"}]
+    turn = {"text": "i need to apply new pan", "lang": "en", "history": history}
+    r = final(client.post("/api/agent", json=turn))
+    assert r["reply"] == "Sure, a new PAN. It needs proof of identity."
+    # The earlier conversation goes along, so a short answer keeps its meaning.
+    assert [m["content"] for m in json.loads(fake.sent[0].content)["messages"][2:5]] == [
+        "vanakkam",
+        "Hello!",
+        "i need to apply new pan",
+    ]
+
+
+def test_a_reply_that_is_only_an_extra_question_becomes_a_statement(make):
+    opened = chat("", ("open_service", {"service_id": "pan-new"}))
+    client, _ = make(opened, chat("Is the applicant a child?"))
+    r = final(client.post("/api/agent", json={"text": "new pan", "lang": "en"}))
+    assert r["reply"] == "Okay, New PAN."
+    client, _ = make(chat("Does the family own any houses?"))
+    turn = {
+        "text": "",
+        "lang": "en",
+        "service_id": "income",
+        "observations": [{"did": "read_documents", "file_id": "f1"}],
+        "uploads": [{**UPLOAD, "read": True}],
+    }
+    r = final(client.post("/api/agent", json=turn))
+    assert r["reply"] == "I have read the papers."

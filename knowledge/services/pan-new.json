@@ -47,15 +47,29 @@
     "pan-docs"
    ],
    "accepted_types": [
-    "application/pdf",
-    "image/jpeg",
-    "image/png"
+    "application/pdf"
    ],
    "condition": {
     "q": "minor",
     "eq": false
    },
-   "file_spec": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf"
+    ],
+    "min_bytes": null,
+    "max_bytes": 300000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "pan-upload",
+     "pan-online"
+    ]
+   },
    "alternatives": [
     {
      "en": "Aadhaar",
@@ -94,15 +108,29 @@
     "pan-docs"
    ],
    "accepted_types": [
-    "application/pdf",
-    "image/jpeg",
-    "image/png"
+    "application/pdf"
    ],
    "condition": {
     "q": "minor",
     "eq": false
    },
-   "file_spec": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf"
+    ],
+    "min_bytes": null,
+    "max_bytes": 300000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "pan-upload",
+     "pan-online"
+    ]
+   },
    "alternatives": [
     {
      "en": "Aadhaar",
@@ -145,15 +173,29 @@
     "pan-docs"
    ],
    "accepted_types": [
-    "application/pdf",
-    "image/jpeg",
-    "image/png"
+    "application/pdf"
    ],
    "condition": {
     "q": "minor",
     "eq": true
    },
-   "file_spec": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf"
+    ],
+    "min_bytes": null,
+    "max_bytes": 300000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "pan-upload",
+     "pan-online"
+    ]
+   },
    "alternatives": [],
    "notes_en": "",
    "notes_ta": ""
@@ -171,15 +213,29 @@
     "pan-docs"
    ],
    "accepted_types": [
-    "application/pdf",
-    "image/jpeg",
-    "image/png"
+    "application/pdf"
    ],
    "condition": {
     "q": "minor",
     "eq": true
    },
-   "file_spec": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf"
+    ],
+    "min_bytes": null,
+    "max_bytes": 300000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "pan-upload",
+     "pan-online"
+    ]
+   },
    "alternatives": [],
    "notes_en": "Counts as the child's proof of identity and address, together with the child's Aadhaar.",
    "notes_ta": "குழந்தையின் ஆதாருடன் சேர்த்து, குழந்தையின் அடையாள, முகவரிச் சான்றாகக் கொள்ளப்படும்."
@@ -197,15 +253,29 @@
     "pan-docs"
    ],
    "accepted_types": [
-    "application/pdf",
-    "image/jpeg",
-    "image/png"
+    "application/pdf"
    ],
    "condition": {
     "q": "born-after",
     "eq": false
    },
-   "file_spec": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf"
+    ],
+    "min_bytes": null,
+    "max_bytes": 300000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "pan-upload",
+     "pan-online"
+    ]
+   },
    "alternatives": [
     {
      "en": "Birth certificate",
@@ -244,29 +314,121 @@
     "pan-docs"
    ],
    "accepted_types": [
-    "application/pdf",
-    "image/jpeg",
-    "image/png"
+    "application/pdf"
    ],
    "condition": {
     "q": "born-after",
     "eq": true
    },
-   "file_spec": null,
+   "file_spec": {
+    "mime_types": [
+     "application/pdf"
+    ],
+    "min_bytes": null,
+    "max_bytes": 300000,
+    "width_px": null,
+    "height_px": null,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": null,
+    "live_capture_only": null,
+    "source_ids": [
+     "pan-upload",
+     "pan-online"
+    ]
+   },
    "alternatives": [],
    "notes_en": "",
    "notes_ta": ""
+  },
+  {
+   "id": "photo",
+   "label_en": "Photo",
+   "label_ta": "புகைப்படம்",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "photo",
+   "verification": "portal_confirmation_required",
+   "source_ids": [
+    "pan-upload",
+    "pan-online"
+   ],
+   "accepted_types": [
+    "image/jpeg"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "image/jpeg"
+    ],
+    "min_bytes": null,
+    "max_bytes": 50000,
+    "width_px": 197,
+    "height_px": 276,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": "2.5 x 3.5 cm at 200 DPI",
+    "live_capture_only": null,
+    "dpi": 200,
+    "source_ids": [
+     "pan-upload",
+     "pan-online"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "Recent colour photo with a white background. This size is for the Protean website. Another PAN website may ask for another size.",
+   "notes_ta": "வெள்ளைப் பின்னணியில் அண்மையில் எடுத்த வண்ணப் படம். இந்த அளவு Protean தளத்திற்கானது. வேறு பான் தளம் வேறு அளவு கேட்கலாம்."
+  },
+  {
+   "id": "signature",
+   "label_en": "Signature",
+   "label_ta": "கையொப்பம்",
+   "kind": "required",
+   "stage": "upload",
+   "subject_role": "applicant",
+   "media": "signature",
+   "verification": "portal_confirmation_required",
+   "source_ids": [
+    "pan-upload",
+    "pan-online"
+   ],
+   "accepted_types": [
+    "image/jpeg"
+   ],
+   "condition": null,
+   "file_spec": {
+    "mime_types": [
+     "image/jpeg"
+    ],
+    "min_bytes": null,
+    "max_bytes": 50000,
+    "width_px": 354,
+    "height_px": 157,
+    "max_pages": null,
+    "aspect_ratio": null,
+    "physical_dimensions": "4.5 x 2 cm at 200 DPI",
+    "live_capture_only": null,
+    "dpi": 200,
+    "source_ids": [
+     "pan-upload",
+     "pan-online"
+    ]
+   },
+   "alternatives": [],
+   "notes_en": "Signed on white paper. The empty edges are cut off and it is fitted to the box. This size is for the Protean website.",
+   "notes_ta": "வெள்ளைத் தாளில் இட்ட கையொப்பம். காலி ஓரங்களை நீக்கி அளவுக்குப் பொருத்தப்படும். இந்த அளவு Protean தளத்திற்கானது."
   }
  ],
- "version": "Form 93 proof table and notes 1 and 3, checked 27.12.2026",
+ "version": "Form 93 proof table and notes 1 and 3, checked 27.12.2026. File sizes, checked 28.12.2026",
  "window_status": "not_cycle_based",
  "opens_at": null,
  "closes_at": null,
  "open_issues": [
-  "Photo, signature and file-size rules depend on the application channel. Confirm them there."
+  "The file sizes are for the Protean website. Other PAN websites may ask for other sizes; the browser assistant fits the files again to what the page says."
  ],
  "open_issues_ta": [
-  "புகைப்படம், கையொப்பம், கோப்பு அளவு விதிகள் விண்ணப்பிக்கும் தளத்தைப் பொறுத்தது. அங்கே சரிபார்க்கவும்."
+  "கோப்பு அளவுகள் Protean தளத்திற்கானவை. மற்ற பான் தளங்கள் வேறு அளவு கேட்கலாம்; அங்குள்ள அளவுக்கு உலாவி உதவியாளர் மீண்டும் பொருத்தும்."
  ],
  "authority": "Income Tax Department",
  "summary_en": "New PAN for an Indian citizen.",
@@ -283,6 +445,24 @@
    "publication_date": null,
    "retrieved_date": "2026-12-27",
    "note": "Which documents count as proof of identity, address and date of birth."
+  },
+  {
+   "id": "pan-upload",
+   "url": "https://www.proteantech.in/articles/pan-card-documents-scanning-uploading-method/",
+   "issuer": "Protean (PAN service provider for the Income Tax Department)",
+   "anchor": "File sizes for photograph, signature and supporting documents",
+   "publication_date": null,
+   "retrieved_date": "2026-12-28",
+   "note": "JPEG photo and signature up to 50 KB at 200 DPI, PDF proofs up to 300 KB a page. It prints the photo height as 5 cm; Protean's other pages say 3.5 cm."
+  },
+  {
+   "id": "pan-online",
+   "url": "https://www.proteantech.in/articles/apply-pan-card-online-guide/",
+   "issuer": "Protean (PAN service provider for the Income Tax Department)",
+   "anchor": "Upload Photo/Signature and Supporting Documents",
+   "publication_date": null,
+   "retrieved_date": "2026-12-28",
+   "note": "Photo 3.5 (H) x 2.5 (W) cm, signature 2 (H) x 4.5 (W) cm, 50 KB each. Proofs as PDF up to 300 KB."
   },
   {
    "id": "pan-guide",

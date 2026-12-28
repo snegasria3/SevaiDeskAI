@@ -5,7 +5,8 @@ import {
   encodeWithin,
   FileProblem,
   fitScan,
-  makeCanvas,
+  inkBox,
+  inside,
   render,
   stack,
 } from "../src/lib/image";
@@ -45,7 +46,7 @@ export async function fitFile(
     (!max || blob.size <= max) && (!min || blob.size >= min || pdf);
   const portrait = kind === "photo";
   const picture = portrait || kind === "signature";
-  if (typeOk && sizeOk && (pdf || (!width && !(limits.ratio && portrait))))
+  if (typeOk && sizeOk && (pdf || (!width && !(limits.ratio && picture))))
     return { file, bytes: blob.size, changed: false };
 
   const done = async (made: Blob): Promise<Fitted> => {
@@ -83,21 +84,32 @@ export async function fitFile(
   const bitmap = await decode(blob);
   try {
     if (!picture) return done((await fitScan(bitmap, max)).blob);
-    const ratio = width ? width / height! : limits.ratio;
-    // A face is cut to shape. A signature is never cut, it gets white around it.
-    const crop =
-      ratio && portrait
+    let ratio = width ? width / height! : limits.ratio;
+    // Sites mix up height and width. A passport photo stands and a signature lies.
+    if (!width && ratio && (portrait ? ratio > 1 : ratio < 1))
+      ratio = 1 / ratio;
+    // Prepared to this shape already, so it is not pressed a second time.
+    const shaped = width
+      ? bitmap.width === width && bitmap.height === height
+      : ratio && Math.abs(bitmap.width / bitmap.height / ratio - 1) < 0.02;
+    if (typeOk && sizeOk && shaped)
+      return { file, bytes: blob.size, changed: false };
+    // A face is cut to shape. A signature is only freed of empty paper, and never cut.
+    const crop = !portrait
+      ? inkBox(bitmap)
+      : ratio
         ? centreCrop(bitmap.width, bitmap.height, ratio)
         : { x: 0, y: 0, w: 1, h: 1 };
-    let w = width ?? bitmap.width * crop.w;
-    let h = height ?? bitmap.height * crop.h;
+    let w = bitmap.width * crop.w;
+    let h = bitmap.height * crop.h;
+    if (ratio) [w, h] = [Math.max(w, h * ratio), Math.max(h, w / ratio)];
+    if (width) [w, h] = [width, height!];
     const scale = width ? 1 : Math.min(1, 900 / Math.max(w, h));
     [w, h] = [Math.round(w * scale), Math.round(h * scale)];
     for (;;) {
-      const canvas =
-        width && !portrait
-          ? inside(bitmap, w, h)
-          : render(bitmap, { width: w, height: h, crop });
+      const canvas = portrait
+        ? render(bitmap, { width: w, height: h, crop })
+        : inside(bitmap, w, h, crop);
       const fit = await encodeWithin(canvas, { min, max });
       if (fit) return await done(fit.blob);
       if (width || Math.max(w, h) < 160) throw new FileProblem("impossible");
@@ -106,15 +118,4 @@ export async function fitFile(
   } finally {
     bitmap.close();
   }
-}
-
-function inside(source: ImageBitmap, width: number, height: number) {
-  const { canvas, ctx } = makeCanvas(width, height);
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, width, height);
-  const k = Math.min(width / source.width, height / source.height);
-  const [w, h] = [source.width * k, source.height * k];
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(source, (width - w) / 2, (height - h) / 2, w, h);
-  return canvas;
 }

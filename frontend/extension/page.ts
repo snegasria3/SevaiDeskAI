@@ -335,6 +335,10 @@ function start(): PageCommands {
     } else box.style.outline = "";
   }
 
+  /** Of several round buttons, the chosen one shows what was filled. */
+  const chosen = (nodes: Element[]) =>
+    nodes.find((n) => n.matches("[type=radio]:checked")) ?? nodes[0];
+
   const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const tell = (e: Element, type: string) =>
     e.dispatchEvent(new Event(type, { bubbles: true }));
@@ -559,7 +563,7 @@ function start(): PageCommands {
         const t = targets().find((x) => x.box.id === i.id);
         const state = t ? await fillOne(t, i, typing, wait) : "missing";
         results.push({ id: i.id, state, options: t?.box.options });
-        if (t) outline(t.nodes[0], state);
+        if (t) outline(chosen(t.nodes), state);
       }
       await pause(250);
       const after = targets();
@@ -568,7 +572,7 @@ function start(): PageCommands {
         const i = items.find((x) => x.id === r.id)!;
         if (r.state !== "filled" || !t) continue;
         r.state = verdict(t, i);
-        outline(t.nodes[0], r.state);
+        outline(chosen(t.nodes), r.state);
       }
       return results;
     },
@@ -578,7 +582,7 @@ function start(): PageCommands {
         const t = now.find((x) => x.box.id === i.id);
         if (!t) return [];
         const state = verdict(t, i);
-        outline(t.nodes[0], state);
+        outline(chosen(t.nodes), state);
         return [{ id: i.id, state }];
       });
     },

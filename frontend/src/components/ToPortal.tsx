@@ -13,7 +13,7 @@ export function ToPortal({
   service: Service;
   main?: boolean;
 }) {
-  const { L, openConflicts, extension, fillOnPortal } = useWorkspace();
+  const { L, job, openConflicts, extension, fillOnPortal } = useWorkspace();
   const [nameless, setNameless] = useState(false);
   const [busy, setBusy] = useState(false);
   const start = async (url: string) => {
@@ -25,6 +25,20 @@ export function ToPortal({
     if (name && !extension) go("/fill");
   };
   const stopped = busy || openConflicts.length > 0;
+  // An invented customer goes to the practice portal only.
+  if (job.trial)
+    return (
+      <button
+        className={"btn" + (main ? " main" : "")}
+        disabled={stopped}
+        onClick={() => void start(practiceFor(service))}
+      >
+        <SquarePen aria-hidden size={16} />
+        {extension
+          ? L("Fill the practice portal", "பயிற்சி போர்டலை நிரப்பு")
+          : L("Add the assistant first", "முதலில் உதவியாளரைச் சேர்")}
+      </button>
+    );
   return (
     <>
       <button

@@ -31,3 +31,9 @@ def unsupported_figures(reply: str, seen: str) -> list[str]:
     found = [plain(next(g for g in m.groups() if g)) for m in FIGURE.finditer(reply)]
     # A date may be written another way, so its parts are compared.
     return [f for f in found if f not in known and not set(re.findall(r"\d+", f)) <= known]
+
+
+def without_questions(reply: str) -> str:
+    """The reply without the sentences that ask something."""
+    parts = re.split(r"(?<=[.!?。])\s+", reply.strip())
+    return " ".join(p for p in parts if not p.rstrip("\"')”’ ").endswith("?")).strip()

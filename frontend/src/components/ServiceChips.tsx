@@ -31,7 +31,10 @@ export function ServiceChips({
     setError(null);
     try {
       if (await openService(s.id))
-        post({ who: "you", text: L(s.label_en, s.label_ta) });
+        post({
+          who: "ai",
+          text: L(`Okay, ${s.label_en}.`, `சரி, ${s.label_ta}.`),
+        });
     } catch (e) {
       setError(errorCode(e));
     }

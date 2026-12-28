@@ -356,6 +356,7 @@ export const api = {
       customer_chosen: boolean;
       jobs: string[];
       missing_details: { key: string; name: string }[];
+      can_write: { key: string; name: string }[];
       seen: DeskSeen[];
     },
     signal?: AbortSignal,

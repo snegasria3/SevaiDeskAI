@@ -212,10 +212,21 @@ function useWorkspaceValue() {
       }),
     [knownCustomer, setJob],
   );
-  /** A photo or signature that the checklist does not name but a portal may ask for. */
+  /** A photo or signature. When the checklist does not name it, a portal may still ask for it. */
   const addPicture = useCallback(
     async (file: File, kind: "photo" | "signature") => {
-      const before = new Set(latest.current.docs.map((d) => d.id));
+      const { service, docs } = latest.current;
+      const wanted = service?.requirements.find((r) => r.media === kind);
+      if (wanted) {
+        await addFiles([file], wanted.id);
+        return setJob((j) => ({
+          ...j,
+          docs: j.docs.map((d) =>
+            d.requirementId === wanted.id ? { ...d, kind, stage: "read" } : d,
+          ),
+        }));
+      }
+      const before = new Set(docs.map((d) => d.id));
       await addFiles([file]);
       setJob((j) => ({
         ...j,
@@ -230,6 +241,28 @@ function useWorkspaceValue() {
     },
     [addFiles, latest, setJob],
   );
+
+  /** Puts an invented customer with every paper into a new PAN case. It works without AI. */
+  const startTrial = useCallback(async (): Promise<boolean> => {
+    if (!(await openService("pan-new"))) return false;
+    const { panTrial } = await import("./samples");
+    const { files: papers, details } = await panTrial();
+    setJob((j) => ({ ...j, trial: true, details, answers: { minor: false } }));
+    for (const p of papers) {
+      const failed = await addFiles([p.file], p.for);
+      if (failed.length) return false;
+    }
+    // These pictures need no reading.
+    setJob((j) => ({
+      ...j,
+      docs: j.docs.map((d) =>
+        d.requirementId === "photo" || d.requirementId === "signature"
+          ? { ...d, kind: d.requirementId, stage: "read" }
+          : d,
+      ),
+    }));
+    return true;
+  }, [addFiles, openService, setJob]);
 
   // Differences and readiness follow from the case.
   const [conflicts, ignored] = useMemo(() => {
@@ -399,6 +432,7 @@ function useWorkspaceValue() {
     unsetDetail,
     saveDetails,
     addPicture,
+    startTrial,
     toolTarget,
     openTool,
   };

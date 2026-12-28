@@ -31,12 +31,16 @@ export function Details({
     all ? Object.fromEntries(keys.map((k) => [k, person.fields[k] ?? ""])) : {},
   );
   const [wrong, setWrong] = useState<string[]>([]);
-  const pictures = (["photo", "signature"] as const).filter(
-    (kind) =>
-      !service.requirements.some((r) => r.media === kind) &&
-      !person.files.some((f) => f.kind === kind),
+  const [pictures] = useState(() =>
+    (["photo", "signature"] as const).filter(
+      (kind) =>
+        !service.requirements.some(
+          (r) => r.media === kind && job.outputs[r.id],
+        ) && !person.files.some((f) => f.kind === kind),
+    ),
   );
-  const has = (kind: string) => job.docs.some((d) => d.kind === kind);
+  const has = (kind: string) =>
+    job.docs.some((d) => d.kind === kind || d.requirementId === kind);
   return (
     <form
       className="panel details-form"

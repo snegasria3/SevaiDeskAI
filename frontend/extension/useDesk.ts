@@ -9,7 +9,13 @@ import {
 import { errorCode } from "../src/lib/case";
 import { compareNames } from "../src/lib/compare";
 import { matchesText } from "../src/lib/customers";
-import { detailName, plain } from "../src/lib/details";
+import {
+  detailName,
+  isHidden,
+  masked,
+  plain,
+  PRIVATE_BOX,
+} from "../src/lib/details";
 import { ERROR } from "../src/lib/words";
 import { addStep, runJob } from "./jobs";
 import {
@@ -25,6 +31,14 @@ import {
   type Result,
 } from "./work";
 import { rowValue, type Row } from "./matching";
+import {
+  asAnswer,
+  canWrite,
+  hideNumbers,
+  spokenValues,
+  tidy,
+  type Spoken,
+} from "./spoken";
 import * as portal from "./portal";
 import type { Mark, Recorded } from "./shapes";
 import {
@@ -66,6 +80,16 @@ export interface Turn {
 }
 const NO_TURN: Turn = { open: [], count: null, problems: [] };
 const ASKS_TO_SUBMIT = /submit|சமர்ப்பி|சமர்பி|சப்மிட்/i;
+const ASKS_TO_FILL =
+  /\b(fill|start|go|again|continue)\b|நிரப்ப|நிரப்பு|தொடங்கு|தொடர/i;
+/** The first box that needs words from the operator. The panel asks for one at a time. */
+export const wantedRow = (rows: Row[]): Row | null =>
+  rows.find(
+    (r) =>
+      canWrite(r) &&
+      r.box.required &&
+      ["missing", "unknown", "no_option", "too_long"].includes(r.state),
+  ) ?? null;
 
 /** A test may name the tab to work on, because its panel is a tab of its own. */
 const FIXED = Number(new URLSearchParams(location.search).get("tab")) || null;
@@ -107,8 +131,9 @@ export function useDesk() {
   );
   const person = people[chosen] ?? null;
   const ai = link?.ai === "live";
-  const now = useRef({ person, prefs, ai, jobs, rows, people, page, result });
-  now.current = { person, prefs, ai, jobs, rows, people, page, result };
+  const state = { person, prefs, ai, jobs, rows, people, page, result, busy };
+  const now = useRef(state);
+  now.current = state;
   const stopper = useRef<AbortController | null>(null);
   const lastUse = useRef(Date.now());
 
@@ -217,10 +242,13 @@ export function useDesk() {
       setResult(null);
       setPage(seen?.page ?? null);
       setRows(seen?.rows ?? []);
+      if (seen) autoStart.current(tab, seen.rows);
     },
     [openTab],
   );
   useEffect(() => void peek(), [peek, chosen]);
+  /** Opened from the web app for one customer: the first real form there is filled at once. */
+  const autoStart = useRef<(tab: number, list: Row[]) => void>(() => undefined);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const soon = () => {
@@ -354,6 +382,19 @@ export function useDesk() {
     },
     [begin, finish, note, openTab, say, settle],
   );
+  autoStart.current = (tab, list) => {
+    void (async () => {
+      const auto = await recall("auto");
+      const who = now.current.person;
+      if (!auto || auto.tab !== tab || auto.person !== who?.id) return;
+      // A search box or a menu is not the application yet.
+      const known = list.filter((r) => rowValue(r, who)).length;
+      const signIn = list.some((r) => r.box.yours === "password");
+      if (stopper.current || (known < 2 && !signIn)) return;
+      await remember({ auto: undefined });
+      if (Date.now() - auto.at < 15 * 60_000) await fillAll(who);
+    })();
+  };
   goOn.current = (out, tab) => {
     const who = now.current.person;
     const mine = begin();
@@ -514,26 +555,94 @@ export function useDesk() {
     },
     [fillSome],
   );
-  /** A detail the record lacked. It is kept for the customer and written into every box for it. */
-  const addDetail = useCallback(
-    async (key: string, value: string) => {
+  /** Details the operator gave. They are kept for the customer and written into every box. */
+  const addDetails = useCallback(
+    async (given: Record<string, string>) => {
       const who = now.current.person;
-      if (!who || !value.trim()) return;
+      if (!who || !Object.keys(given).length) return;
       const next = {
         ...who,
-        fields: { ...who.fields, [key]: value.trim() },
-        guessed: who.guessed?.filter((k) => k !== key),
+        fields: { ...who.fields, ...given },
+        guessed: who.guessed?.filter((k) => !(k in given)),
       };
       setPeople((all) => ({ ...all, [who.id]: next }));
       now.current.person = next;
       await changePerson(next);
+      const mine = (r: Row) => Boolean(r.key && r.key in given && canWrite(r));
+      const list = now.current.rows.map((r) =>
+        mine(r) ? { ...r, fixed: null, once: undefined, unsure: false } : r,
+      );
+      now.current.rows = list;
       await fillSome(
-        now.current.rows,
-        now.current.rows.filter((r) => r.key === key).map((r) => r.box.id),
+        list,
+        list.filter(mine).map((r) => r.box.id),
         next,
       );
     },
     [fillSome],
+  );
+  const addDetail = useCallback(
+    async (key: string, value: string) => {
+      if (value.trim()) await addDetails({ [key]: value.trim() });
+    },
+    [addDetails],
+  );
+  /** Writes what the operator said, and says what happened to each value. */
+  const write = useCallback(
+    async (list: Spoken[]) => {
+      if (!now.current.person)
+        return say(
+          "Choose a customer first.",
+          "முதலில் வாடிக்கையாளரைத் தேர்வு செய்யவும்.",
+        );
+      // The autopilot finishes its page first, so two hands never write at once.
+      for (
+        let n = 0;
+        n < 120 && stopper.current && now.current.busy !== "waiting";
+        n++
+      )
+        await portal.pause(300, new AbortController().signal);
+      const good = list.filter((s) => !s.wrong);
+      const given = Object.fromEntries(
+        good.flatMap((s) => (s.key ? [[s.key, s.value]] : [])),
+      );
+      await addDetails(given);
+      for (const s of good)
+        if (!s.key && s.row) await setRow(s.row.box.id, { once: s.value });
+      const line = (s: Spoken, l: "en" | "ta") => {
+        const name = s.key
+          ? detailName(s.key, l)
+          : (s.row?.box.mark.label ?? "");
+        if (s.wrong) return `${name}: ${s.wrong[l]}.`;
+        const shown =
+          now.current.prefs.hide && s.key && isHidden(s.key)
+            ? masked(s.value)
+            : s.key === "date_of_birth"
+              ? s.value.split("-").reverse().join("/")
+              : s.value;
+        const boxes = now.current.rows.filter((r) =>
+          s.key ? r.key === s.key : r.box.id === s.row?.box.id,
+        );
+        const how = boxes.some((r) => r.state === "filled")
+          ? l === "en"
+            ? "filled"
+            : "நிரப்பினேன்"
+          : boxes.length
+            ? l === "en"
+              ? "the portal did not take it"
+              : "போர்டல் ஏற்கவில்லை"
+            : l === "en"
+              ? "kept for the customer"
+              : "வாடிக்கையாளர் விவரத்தில் சேர்த்தேன்";
+        return `${name}: ${shown}, ${how}.`;
+      };
+      say(
+        list.map((s) => line(s, "en")).join(" "),
+        list.map((s) => line(s, "ta")).join(" "),
+        good.length < list.length ? "bad" : "",
+      );
+    },
+    [addDetails, say, setRow],
   );
   /** Writes one detail into the box the operator clicked last. */
   const putHere = useCallback(
@@ -881,15 +990,19 @@ export function useDesk() {
             result: await start(job, [who.id], false),
           };
         }
-        case "set_detail":
-          await addDetail(a.key, a.value);
-          return { did: a.type, ok: true };
+        case "set_detail": {
+          const row =
+            now.current.rows.find((r) => "box:" + r.box.id === a.key) ?? null;
+          const one = tidy(row ? row.key : a.key, a.value);
+          await write([{ row, ...one }]);
+          return { did: a.type, ok: !one.wrong };
+        }
         case "open_official_site":
           await chrome.tabs.create({ url: a.url });
           return null;
       }
     },
-    [addDetail, choose, fillAll, named, start, submitNow],
+    [choose, fillAll, named, start, submitNow, write],
   );
 
   /** One request in the operator's own words, worked on until a person is needed. */
@@ -904,6 +1017,20 @@ export function useDesk() {
           "அந்த வாடிக்கையாளர் கிடைக்கவில்லை. மேலே பெயரைத் தேடவும்.",
         );
       try {
+        // What only the operator may type is not even read here.
+        if (PRIVATE_BOX.test(text) && !ASKS_TO_SUBMIT.test(text))
+          return say(
+            "Please type the CAPTCHA, OTP or password on the portal yourself.",
+            "CAPTCHA, OTP, கடவுச்சொல்லை நீங்களே போர்டலில் எழுதவும்.",
+          );
+        const values = spokenValues(text, now.current.rows);
+        const wanted = wantedRow(now.current.rows);
+        const answered =
+          !values.length && now.current.result && wanted
+            ? asAnswer(text, wanted)
+            : null;
+        if (answered) values.push(answered);
+        if (values.length) return await write(values);
         if (!now.current.ai) {
           if (ASKS_TO_SUBMIT.test(text)) return void (await submitNow());
           // Without AI a name in the sentence is enough to start.
@@ -921,6 +1048,11 @@ export function useDesk() {
             ),
           );
           if (found.length !== 1 && !now.current.person) return missed();
+          if (!found.length && !job && !ASKS_TO_FILL.test(text))
+            return say(
+              "Without AI I understand “fill”, “submit”, a customer's name, or a value such as “mobile 9000000001”.",
+              "AI இல்லாமல் “நிரப்பு”, “சமர்ப்பி”, வாடிக்கையாளர் பெயர், அல்லது “கைபேசி 9000000001” போன்றவை மட்டும் புரியும்.",
+            );
           const who = found.length === 1 ? found[0] : now.current.person!;
           await choose(who.id);
           now.current.person = who;
@@ -928,6 +1060,7 @@ export function useDesk() {
           return;
         }
         const seen: DeskSeen[] = [];
+        const safe = hideNumbers(text);
         for (let round = 0; round < 3; round++) {
           const {
             page: here,
@@ -944,7 +1077,7 @@ export function useDesk() {
               .map((r) => [r.key!, detailName(r.key!, "en").slice(0, 120)]),
           );
           const out = await api.desk({
-            text,
+            text: safe.text,
             lang,
             form_open: Boolean(here?.boxes.length),
             form_title: here?.title.slice(0, 120) ?? "",
@@ -953,13 +1086,23 @@ export function useDesk() {
             missing_details: [...lacks]
               .slice(0, 30)
               .map(([key, name]) => ({ key, name })),
+            can_write: list
+              .filter(canWrite)
+              .slice(0, 60)
+              .map((r) => ({
+                key: "box:" + r.box.id.slice(0, 70),
+                name: (r.box.mark.label || r.box.mark.hint).slice(0, 120),
+              })),
             seen: seen.slice(-10),
           });
-          if (out.reply) say(out.reply, out.reply);
+          const reply = safe.back(out.reply);
+          if (reply) say(reply, reply);
           let failed = false;
           let moved = false;
           for (const a of out.actions) {
-            const did = await perform(a);
+            const did = await perform(
+              a.type === "set_detail" ? { ...a, value: safe.back(a.value) } : a,
+            );
             if (!did) continue;
             moved = true;
             seen.push(did);
@@ -990,7 +1133,7 @@ export function useDesk() {
         setAsking(false);
       }
     },
-    [choose, fillAll, lang, perform, say, start, submitNow],
+    [choose, fillAll, lang, perform, say, start, submitNow, write],
   );
 
   /** Someone else is at the counter: nothing may go on for the last customer. */
@@ -1037,6 +1180,11 @@ export function useDesk() {
     },
     heard,
     asking,
+    /** The box the panel asks about now. */
+    wanted:
+      person && result && (!busy || busy === "waiting")
+        ? wantedRow(rows)
+        : null,
     ask,
     fillAll,
     setRow,

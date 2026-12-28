@@ -1265,7 +1265,7 @@ test("PAN: the 2023 question is only for a child", async ({ page }) => {
   await expect(page.locator(".log")).not.toContainText("2023");
   await toForm(page);
   await expect(page.locator(".questions fieldset")).toHaveCount(1);
-  await expect(page.locator(".req.missing")).toHaveCount(3);
+  await expect(page.locator(".req.missing")).toHaveCount(5);
   await expect(page.locator(".req.question")).toHaveCount(0);
   await page.getByRole("radio", { name: "Yes" }).check();
   await expect(page.locator(".questions fieldset")).toHaveCount(2);
@@ -1273,7 +1273,7 @@ test("PAN: the 2023 question is only for a child", async ({ page }) => {
     "Was the child born on or after 1 October 2023?",
   );
   await page.locator("fieldset").nth(1).getByText("Yes").click();
-  await expect(page.locator(".req.missing")).toHaveCount(3);
+  await expect(page.locator(".req.missing")).toHaveCount(5);
   await expect(page.locator(".reqs").first()).toContainText("Child's Aadhaar");
   // Back to an adult: the child's answer no longer counts.
   await page
@@ -1393,4 +1393,41 @@ test("QR code, age and common photo sizes @phone", async ({ page }) => {
   await page.goto("/tools/photo");
   await page.getByRole("button", { name: "Signature", exact: true }).click();
   await expect(page.getByLabel("At most")).toHaveValue("20");
+});
+
+test("a chat message goes to AI and nothing is put in the operator's mouth", async ({
+  page,
+}) => {
+  await aiOn(page);
+  await silent(page);
+  const sent: { text: string; history: { who: string; text: string }[] }[] = [];
+  await page.route("**/api/agent", (r) => {
+    sent.push(r.request().postDataJSON());
+    const first = sent.length === 1;
+    return r.fulfill(
+      first
+        ? stream("Sure, a new PAN. It needs three proofs.", [
+            { type: "open_service", service_id: "pan-new" },
+          ])
+        : stream("Because a child needs a parent's papers too."),
+    );
+  });
+  await english(page);
+  const box = page.locator(".composer textarea");
+  await box.fill("i need to apply new pan");
+  await box.press("Enter");
+  await expect(page.getByText("Sure, a new PAN.")).toBeVisible();
+  // One message by the operator, one reply, and the question once.
+  await expect(page.locator(".say.you")).toHaveText([
+    "i need to apply new pan",
+  ]);
+  await expect(page.getByText(/under 18/)).toHaveCount(1);
+  await box.fill("why do you ask that?");
+  await box.press("Enter");
+  await expect(page.getByText(/Because a child/)).toBeVisible();
+  expect(sent[1].history).toEqual([
+    { who: "you", text: "i need to apply new pan" },
+    { who: "ai", text: "Sure, a new PAN. It needs three proofs." },
+  ]);
+  await page.screenshot({ path: "test-results/chat-pan.png" });
 });

@@ -97,7 +97,12 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
           continue;
         }
         try {
-          const doc = await readUpload("f" + nextId.current++, file, wanted);
+          const doc = await readUpload(
+            "f" + nextId.current++,
+            file,
+            wanted,
+            requirementId,
+          );
           if (current !== run.current) return failed;
           if (requirementId) {
             doc.requirementId = requirementId;

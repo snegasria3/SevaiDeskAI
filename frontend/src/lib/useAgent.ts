@@ -394,24 +394,28 @@ export function useAgent({
             s.status === "running" ? { ...s, status: "failed" } : s,
           ),
         }));
-      // The question on the screen gives a bare "no" its meaning.
-      const previous = [
-        messages.findLast((m) => m.who === "ai")?.text ?? "",
-        nextText(nextStep(latest.current, knownCustomer()), lang),
-      ]
-        .join(" ")
-        .trim()
-        .slice(-900);
+      // The conversation so far gives a short message its meaning. Pressed buttons are left out,
+      // because they may hold a name or a date from the papers.
+      const history = messages
+        .flatMap((m) =>
+          (m.who === "you" || m.who === "ai") && m.said && m.text.trim()
+            ? [{ who: m.who, text: m.text.slice(0, 500) }]
+            : [],
+        )
+        .slice(-10);
+      const onScreen = () =>
+        nextText(nextStep(latest.current, knownCustomer()), lang).slice(0, 600);
       try {
         const before = new Set(latest.current.docs.map((d) => d.id));
-        if (!files.length) setMessages((m) => [...m, { who: "you", text }]);
+        if (!files.length)
+          setMessages((m) => [...m, { who: "you", text, said: true }]);
         const failed = files.length ? await addFiles(files) : [];
         if (!alive()) return null;
         const added = latest.current.docs.filter((d) => !before.has(d.id));
         if (files.length)
           setMessages((m) => [
             ...m,
-            { who: "you", text, docs: added.map((d) => d.id) },
+            { who: "you", text, docs: added.map((d) => d.id), said: true },
             ...failed.map((f) => ({
               who: "problem" as const,
               text: `${f.name}: ${ERROR[f.code][lang]}`,
@@ -475,7 +479,8 @@ export function useAgent({
                 same_person: j.hints[c.id] ?? null,
               })),
               observations: seen.slice(0, 40),
-              previous_reply: previous,
+              history,
+              on_screen: onScreen(),
             },
             (e: AgentEvent) => {
               if (!alive()) return;
@@ -526,12 +531,14 @@ export function useAgent({
         if (reply)
           setMessages((m) => [
             ...m,
-            { who: "ai", text: reply, sources: [...sources.values()] },
+            {
+              who: "ai",
+              text: reply,
+              sources: [...sources.values()],
+              said: true,
+            },
           ]);
-        const spoken = [
-          reply,
-          nextText(nextStep(latest.current, knownCustomer()), lang),
-        ]
+        const spoken = [reply, onScreen()]
           .filter(Boolean)
           .join(" ")
           .slice(0, 900);

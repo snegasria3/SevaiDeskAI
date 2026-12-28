@@ -50,8 +50,16 @@ async function fromApp(
     case "open": {
       await remember({ chosen: m.person });
       const { protocol } = new URL(m.url);
-      if (protocol === "https:" || protocol === "http:")
-        await chrome.tabs.create({ url: m.url, windowId: tab.windowId });
+      if (protocol === "https:" || protocol === "http:") {
+        const made = await chrome.tabs.create({
+          url: m.url,
+          windowId: tab.windowId,
+        });
+        if (made.id)
+          await remember({
+            auto: { person: m.person, tab: made.id, at: Date.now() },
+          });
+      }
       return {};
     }
     case "out":

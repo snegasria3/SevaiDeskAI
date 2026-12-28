@@ -158,6 +158,65 @@ export function render(source: Drawable, o: RenderOptions): HTMLCanvasElement {
   return canvas;
 }
 
+/** Where the ink of a signature is, with a little room around it. The empty paper is left out. */
+export function inkBox(source: Drawable): Crop {
+  const whole = { x: 0, y: 0, w: 1, h: 1 };
+  const k = Math.min(1, 700 / Math.max(source.width, source.height));
+  const { canvas, ctx } = makeCanvas(source.width * k, source.height * k);
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const { width: w, height: h } = canvas;
+  const { data } = ctx.getImageData(0, 0, w, h);
+  const light = new Uint8Array(w * h);
+  const counts = new Uint32Array(256);
+  for (let i = 0; i < light.length; i++) {
+    light[i] =
+      0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+    counts[light[i]]++;
+  }
+  // Most of the picture is paper, so its middle brightness is the paper.
+  let paper = 0;
+  for (let seen = 0; paper < 255; paper++)
+    if ((seen += counts[paper]) > light.length / 2) break;
+  const rows = new Uint32Array(h);
+  const columns = new Uint32Array(w);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (light[y * w + x] < paper * 0.7) {
+        rows[y]++;
+        columns[x]++;
+      }
+  // A single dark dot is dust.
+  const top = rows.findIndex((n) => n > 1);
+  const left = columns.findIndex((n) => n > 1);
+  if (top < 0 || left < 0) return whole;
+  const bottom = rows.findLastIndex((n) => n > 1) + 1;
+  const right = columns.findLastIndex((n) => n > 1) + 1;
+  const room = Math.max(right - left, bottom - top) * 0.05;
+  const x = Math.max(0, left - room) / w;
+  const y = Math.max(0, top - room) / h;
+  return {
+    x,
+    y,
+    w: Math.min(w, right + room) / w - x,
+    h: Math.min(h, bottom + room) / h - y,
+  };
+}
+
+/** The whole picture inside a white box of this size. Nothing is cut or stretched. */
+export function inside(
+  source: Drawable,
+  width: number,
+  height: number,
+  crop: Crop = { x: 0, y: 0, w: 1, h: 1 },
+): HTMLCanvasElement {
+  const { canvas, ctx } = makeCanvas(width, height);
+  const [w, h] = [source.width * crop.w, source.height * crop.h];
+  const k = Math.min(canvas.width / w, canvas.height / h);
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  drawStepped(ctx, source, crop, w * k, h * k);
+  return canvas;
+}
+
 /** Halving in steps keeps small text readable when shrinking a large scan. */
 function drawStepped(
   ctx: CanvasRenderingContext2D,

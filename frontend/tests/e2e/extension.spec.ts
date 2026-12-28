@@ -386,6 +386,13 @@ test("does what the operator says, by name", async ({ edge }) => {
     "Lakshmi Murugan",
   );
   expect(turns.at(-1)!.seen.map((s) => s.result)).toEqual(["chosen", "yours"]);
+  // A sentence that needs AI goes there without its long numbers.
+  await panel
+    .getByRole("textbox", { name: "Tell the agent what to do" })
+    .fill("use 90000 00008 from yesterday for the new phone");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await expect.poll(() => turns.at(-1)!.text).toContain("yesterday");
+  expect(turns.at(-1)!.text).not.toMatch(/\d{4}/);
   // Only what the operator typed names the customer.
   const rest = turns.map((t) => ({ ...t, text: "" }));
   expect(JSON.stringify(rest)).not.toMatch(/Murugan|9000000001/);
@@ -597,13 +604,8 @@ test("goes from checked papers to the portal in one press", async ({
   await app.getByRole("button", { name: "Practise first" }).click();
   const portal = await opened;
   await expect(portal).toHaveURL(/practice\/certificate/);
-  const panel = await beside(edge, portal);
-  // The customer is chosen already. Nothing is filled before the operator says so.
-  await expect(panel.getByText(/I have \d+ of \d+ details/)).toBeVisible();
-  await expect(portal.locator("[name=applicant_name]")).toHaveValue("");
-  await panel.screenshot({ path: "test-results/panel-ready.png" });
-  await panel.getByRole("textbox").fill("fill for the current person");
-  await panel.getByRole("button", { name: "Send" }).click();
+  await beside(edge, portal);
+  // Pressing the button in the app was the go-ahead, so it is filled without another one.
   await expect(portal.locator("[name=applicant_name]")).not.toHaveValue("", {
     timeout: 15_000,
   });
@@ -839,8 +841,12 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
       c.width = 600;
       c.height = 690;
       const g = c.getContext("2d")!;
-      g.fillStyle = "#cde";
+      g.fillStyle = "#e4e8ec";
       g.fillRect(0, 0, 600, 690);
+      for (let i = 0; i < 40; i++) {
+        g.fillStyle = `hsl(${i * 47} 60% 30%)`;
+        g.fillRect(150 + ((i * 97) % 300), 200 + ((i * 61) % 300), 40, 30);
+      }
       return c.toDataURL("image/jpeg").split(",")[1];
     }),
     "base64",
@@ -861,11 +867,6 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
   const portal = await opened;
   await expect(portal).toHaveURL(/identity/);
   const panel = await beside(edge, portal);
-  const go = panel.getByRole("button", { name: "Fill this form" });
-  await expect(
-    go.or(panel.getByRole("heading", { name: "Your turn" })),
-  ).toBeVisible();
-  if (await go.isVisible()) await go.click();
   await expect(panel.getByRole("heading", { name: "Your turn" })).toBeVisible({
     timeout: 25_000,
   });
@@ -928,4 +929,101 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
   await expect(portal.getByText("Application received")).toBeVisible({
     timeout: 25_000,
   });
+});
+
+test("the PAN sample runs from the first press to the finished form", async ({
+  edge,
+}) => {
+  test.setTimeout(90_000);
+  const app = await edge.newPage();
+  await app.goto(APP);
+  await app.getByRole("button", { name: "English" }).click();
+  await app
+    .getByRole("button", { name: "Try a PAN from start to end" })
+    .click();
+  await expect(app.getByText(/^Meet Kavitha/)).toBeVisible({ timeout: 30_000 });
+  await expect(
+    app.getByText("Everything is ready. Is this right?"),
+  ).toBeVisible();
+  await expect(app.getByRole("link", { name: /5 of 5 ready/ })).toBeVisible();
+  // An invented person is never offered to a real portal.
+  await expect(
+    app.getByRole("button", { name: "Fill on the portal" }),
+  ).toHaveCount(0);
+  await app.screenshot({ path: "test-results/trial-chat.png" });
+  const opened = edge.waitForEvent("page");
+  await app.getByRole("button", { name: "Fill the practice portal" }).click();
+  const portal = await opened;
+  const panel = await beside(edge, portal);
+  await expect(panel.getByRole("heading", { name: "Your turn" })).toBeVisible({
+    timeout: 25_000,
+  });
+  const files = await portal.locator("input[type=file]").evaluateAll((all) =>
+    Promise.all(
+      (all as HTMLInputElement[]).map(async (e) => {
+        const f = e.files![0];
+        const image = f.type.startsWith("image")
+          ? await createImageBitmap(f)
+          : null;
+        return [
+          e.name,
+          f.type,
+          f.size <= +e.dataset.maxKb! * 1000,
+          image && `${image.width}x${image.height}`,
+        ];
+      }),
+    ),
+  );
+  expect(files).toEqual([
+    ["identity", "application/pdf", true, null],
+    ["address", "application/pdf", true, null],
+    ["dob", "application/pdf", true, null],
+    ["photo", "image/jpeg", true, "197x276"],
+    ["signature", "image/jpeg", true, "354x157"],
+  ]);
+
+  // What the operator says is written, numbers too, without AI.
+  const box = panel.getByRole("textbox", { name: "Tell the agent what to do" });
+  await box.fill("mobile is 90000 00009 and mother's name is Rani Mani");
+  await box.press("Enter");
+  await expect(portal.locator("[name=mobile]")).toHaveValue("9000000009");
+  await expect(portal.locator("[name=mother]")).toHaveValue("Rani Mani");
+  await expect(
+    panel.getByText(/Mobile number: 9000000009, filled/),
+  ).toBeVisible();
+  await box.fill("captcha is 12345");
+  await box.press("Enter");
+  await expect(panel.getByText(/on the portal yourself/)).toBeVisible();
+  await expect(portal.locator("[name=captcha]")).toHaveValue("");
+  await panel.screenshot({ path: "test-results/trial-panel.png" });
+  await portal.screenshot({
+    path: "test-results/trial-portal.png",
+    fullPage: true,
+  });
+  await portal.locator("[name=declaration]").check();
+  await captcha(portal);
+  await expect(portal.getByText("Application received")).toBeVisible({
+    timeout: 25_000,
+  });
+  await expect(panel.getByText("Finished")).toBeVisible();
+});
+
+test("asks for what is missing and writes the answer", async ({ edge }) => {
+  await office(edge);
+  const portal = await edge.newPage();
+  await portal.goto(APP + "/practice/scholarship-2.html");
+  const panel = await beside(edge, portal);
+  await who(panel, "Kavin");
+  await panel.getByRole("button", { name: "Fill this form" }).click();
+  const box = panel.getByRole("textbox", { name: "Tell the agent what to do" });
+  await expect(
+    panel.getByText(/What shall I write for “Native place/),
+  ).toBeVisible();
+  await box.fill("Maathiripuram");
+  await box.press("Enter");
+  await expect(portal.locator("[name=q1]")).toHaveValue("Maathiripuram");
+  await expect(panel.getByText(/What shall I write for “Yearly/)).toBeVisible();
+  await box.fill("64000");
+  await box.press("Enter");
+  await expect(portal.locator("[name=q2]")).toHaveValue("64000");
 });

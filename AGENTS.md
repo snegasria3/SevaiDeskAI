@@ -13,6 +13,7 @@ README.md describes the code. The `sevaidesk-readiness` skill defines document p
 - The server stores nothing about customers and never logs request text or keys. Added papers are read by Sarvam without a question each time (owner, 28 December 2026). The switch "Read papers with AI" in Settings turns that off, and it must be obeyed.
 - Sign-in is compulsory. `backend/accounts.py` is the only code that talks to Supabase, with the publishable key. Tokens stay in HttpOnly cookies. Supabase holds operators, never customers.
 - On the device, store data only through `frontend/src/lib/vault.ts`, encrypted, for an operator who chose it.
+- The chat gets the last lines that were typed or that the model wrote, never the text of pressed buttons, which may hold a name or date. The app never writes a message in the operator's name, except the labelled example in the sample. The screen asks the checklist question; `one_question` in `agent.py` removes a second one from the reply.
 - The planning model gets document kinds and mismatch reasons, never names, dates or file names from papers.
 - `matching` and `fees` in a service file hold only what an official page says. Where it is silent, say so. A difference stops nothing only when the rule is `free`.
 - `frontend/src/lib/formDetails.ts` lists what forms usually ask. These are not requirements. The app asks for them with a form; the model never asks for numbers.
@@ -25,5 +26,8 @@ README.md describes the code. The `sevaidesk-readiness` skill defines document p
 - A detail that AI worked out, such as a name in Tamil letters, is `guessed` until the operator confirms it. Passwords are never read, recorded or stored.
 - The extension keeps customers in memory only (`chrome.storage.session`). The web app's vault is their one home. Saved forms and jobs hold box names, never a customer's details.
 - To match boxes, AI gets the words on the form and the names of the details, never their values.
+- **Fill on the portal** is the operator's go-ahead, so the extension fills the first real form in that tab by itself (`auto` in `store.ts`).
+- What the operator says beside a form is read by `frontend/extension/spoken.ts` first. Only sentences it does not understand go to AI, with long numbers replaced by marks (`hideNumbers`). A sentence about a password, OTP or CAPTCHA goes nowhere.
+- The PAN trial (`panTrial` in `samples.ts`, `job.trial`) must work without AI and never offer a real portal.
 - Test form filling only on the practice portals in `frontend/public/practice`. They must look invented and say so.
 - Text shown to users needs both languages. Tamil is the default.
