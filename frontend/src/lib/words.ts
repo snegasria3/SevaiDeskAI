@@ -122,6 +122,24 @@ export const TOOL: Record<string, Text> = {
   unknown: t("Tried an unknown step", "தெரியாத படியை முயன்றது"),
 };
 
+/** The same steps while they happen. */
+export const DOING: Record<string, Text> = {
+  find_service: t("Searching the services", "சேவைகளில் தேடுகிறேன்"),
+  search_rules: t(
+    "Reading the official rules",
+    "அதிகாரப்பூர்வ விதிகளைப் பார்க்கிறேன்",
+  ),
+  official_info: t("Reading the official fee list", "கட்டணப் பட்டியலைப் பார்க்கிறேன்"),
+  read_documents: t("Reading the papers", "ஆவணங்களைப் படிக்கிறேன்"),
+  review_mismatches: t(
+    "Comparing names and dates",
+    "பெயர், தேதிகளை ஒப்பிடுகிறேன்",
+  ),
+  prepare_file: t("Preparing the files", "கோப்புகளைத் தயாரிக்கிறேன்"),
+  customer_note: t("Writing the note", "குறிப்பு எழுதுகிறேன்"),
+  check_reply: t("Checking the answer", "பதிலைச் சரிபார்க்கிறேன்"),
+};
+
 export const LANGUAGE: Record<string, Text> = {
   hi: t("Hindi", "இந்தி"),
   te: t("Telugu", "தெலுங்கு"),
@@ -244,6 +262,22 @@ export const ERROR: Record<string, Text> = {
   provider_credits: t(
     "The Sarvam account has no credits left.",
     "Sarvam கணக்கில் கிரெடிட் இல்லை.",
+  ),
+  call_key: t(
+    "The calling agent did not accept its key. Check it in Settings.",
+    "அழைப்பு முகவர் விசையை ஏற்கவில்லை. அமைப்புகளில் சரிபார்க்கவும்.",
+  ),
+  call_setup: t(
+    "The calling agent refused this call. Check its ID, version and number in Settings.",
+    "அழைப்பு முகவர் இந்த அழைப்பை ஏற்கவில்லை. அமைப்புகளில் ID, பதிப்பு, எண்ணைச் சரிபார்க்கவும்.",
+  ),
+  call_hours: t(
+    "Customers are called between 9 am and 9 pm only.",
+    "காலை 9 முதல் இரவு 9 வரை மட்டுமே வாடிக்கையாளர்களை அழைக்க முடியும்.",
+  ),
+  call_failed: t(
+    "The call could not be placed. Try again or use your phone.",
+    "அழைக்க இயலவில்லை. மீண்டும் முயலவும் அல்லது உங்கள் போனில் அழைக்கவும்.",
   ),
   provider_busy: t(
     "Sarvam is busy. Wait a minute and try again.",

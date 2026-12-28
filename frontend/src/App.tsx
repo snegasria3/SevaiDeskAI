@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
+import { CallBar } from "./components/CallBar";
 import { ClearDialog } from "./components/ClearDialog";
 import { Rail } from "./components/Rail";
 import { useRoute } from "./lib/router";
 import { ERROR } from "./lib/words";
 import { useWorkspace } from "./lib/workspace";
 import { About } from "./pages/About";
-import { Activity } from "./pages/Activity";
 import { Agent } from "./pages/Agent";
-import { Applications } from "./pages/Applications";
 import { Customers } from "./pages/Customers";
 import { Fill } from "./pages/Fill";
 import { Form } from "./pages/Form";
@@ -23,8 +22,8 @@ const PAGES: Partial<Record<string, () => ReactNode>> = {
   services: Services,
   tools: Tools,
   about: About,
-  applications: Applications,
-  activity: Activity,
+  // Its lines are part of the customers page now. Old bookmarks still work.
+  applications: Customers,
   settings: SettingsPage,
 };
 
@@ -51,6 +50,7 @@ export function App() {
         )}
         <Page />
       </main>
+      <CallBar />
       <ClearDialog />
     </>
   );

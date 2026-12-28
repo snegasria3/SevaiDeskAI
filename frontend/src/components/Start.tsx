@@ -63,7 +63,7 @@ export function Start({
           })}
         </div>
       </section>
-      <Link to={real ? "/applications" : "/fill"} className="today">
+      <Link to={real ? "/customers" : "/fill"} className="today">
         {real ? (
           <>
             <span>

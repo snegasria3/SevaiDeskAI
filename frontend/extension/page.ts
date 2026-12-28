@@ -6,11 +6,12 @@
  */
 import { PRIVATE_BOX } from "../src/lib/details";
 import { partOf, pickOption, pickPart, writeDate } from "../src/lib/options";
-import { numberIn } from "./receipt";
+import { decisionIn, receiptIn } from "./receipt";
 import type {
   Box,
   BoxType,
   Button,
+  Decision,
   FillItem,
   FillResult,
   FillState,
@@ -100,6 +101,9 @@ function start(): PageCommands {
       at = at.parentElement, up++
     ) {
       for (let b = at.previousSibling; b; b = b.previousSibling) {
+        // A note of the programmer or a second, hidden label is not what the operator reads.
+        if (b instanceof Comment || (b instanceof Element && !visible(b)))
+          continue;
         if (b instanceof Element && b.querySelector("input,select,textarea"))
           break;
         const text = b instanceof Element ? words(b) : tidy(b.textContent);
@@ -108,6 +112,26 @@ function start(): PageCommands {
     }
     return tidy("placeholder" in e ? e.placeholder : "") || tidy(e.title);
   }
+  /** Portals mark a box that must be filled with a star beside its words. */
+  function starred(e: Input): boolean {
+    for (let at = e.parentElement, up = 0; at && up < 4; up++) {
+      const others = [
+        ...at.querySelectorAll<Input>(
+          "input:not([type=hidden]),select,textarea",
+        ),
+      ].filter((x) => x !== e && !(e.name && x.name === e.name));
+      if (others.length) return false;
+      if (/\*/.test(at.textContent ?? "")) return true;
+      at = at.parentElement;
+    }
+    return false;
+  }
+  /** "----Please Select----" is the first line of a list, not an answer. */
+  const real = (o: HTMLOptionElement) =>
+    Boolean(o.value) &&
+    !/^[-–—\s.<([]*(please )?(select|choose|தேர்)|^[-–—\s.]*$/i.test(o.text);
+  const answers = (e: HTMLSelectElement) => [...e.options].filter(real);
+
   /** The heading above a box, or the heading of its table column. */
   function sectionOf(e: Element): string {
     const cell = e.closest<HTMLTableCellElement>("td");
@@ -174,8 +198,10 @@ function start(): PageCommands {
       const on = t.nodes.findIndex((n) => (n as HTMLInputElement).checked);
       return on < 0 ? "" : t.box.options[on];
     }
-    if (e instanceof HTMLSelectElement)
-      return e.value ? tidy(e.selectedOptions[0]?.text) : "";
+    if (e instanceof HTMLSelectElement) {
+      const now = e.selectedOptions[0];
+      return now && real(now) ? tidy(now.text) : "";
+    }
     if (e instanceof HTMLInputElement && e.type === "checkbox")
       return e.checked ? "yes" : "";
     if (e instanceof HTMLInputElement && e.type === "file")
@@ -240,12 +266,12 @@ function start(): PageCommands {
           yours,
           options:
             e instanceof HTMLSelectElement
-              ? [...e.options].filter((o) => o.value).map((o) => tidy(o.text))
+              ? answers(e).map((o) => tidy(o.text))
               : kind === "radio"
                 ? [labelOf(e) || e.value]
                 : [],
           empty: true,
-          required: e.required || e.ariaRequired === "true",
+          required: e.required || e.ariaRequired === "true" || starred(e),
           accept: e instanceof HTMLInputElement ? e.accept : "",
           note: noteOf(e),
         },
@@ -367,9 +393,7 @@ function start(): PageCommands {
   const option = (t: Target, value: string, i: FillItem) => {
     const list =
       t.nodes[0] instanceof HTMLSelectElement
-        ? [...t.nodes[0].options]
-            .filter((o) => o.value)
-            .map((o) => tidy(o.text))
+        ? answers(t.nodes[0]).map((o) => tidy(o.text))
         : t.box.options;
     t.box.options = list;
     return i.part ? pickPart(list, value, i.part) : pickOption(list, value);
@@ -424,9 +448,10 @@ function start(): PageCommands {
       }
       if (at < 0) return "no_option";
       if (e instanceof HTMLSelectElement) {
-        const real = [...e.options].filter((o) => o.value)[at];
         e.focus();
-        write(e, real.value);
+        // Two lines of a list can share one value, so the line itself is chosen.
+        answers(e)[at].selected = true;
+        tell(e, "input");
         tell(e, "change");
       } else t.nodes[at].click();
       return "filled";
@@ -566,14 +591,30 @@ function start(): PageCommands {
         results.push({ id: i.id, state, options: t?.box.options });
         if (t) outline(chosen(t.nodes), state);
       }
+      const readBack = () => {
+        const after = targets();
+        for (const r of results) {
+          const t = after.find((x) => x.box.id === r.id);
+          const i = items.find((x) => x.id === r.id)!;
+          if (!["filled", "changed"].includes(r.state) || !t) continue;
+          r.state = verdict(t, i);
+          outline(chosen(t.nodes), r.state);
+        }
+      };
       await pause(250);
-      const after = targets();
-      for (const r of results) {
-        const t = after.find((x) => x.box.id === r.id);
-        const i = items.find((x) => x.id === r.id)!;
-        if (r.state !== "filled" || !t) continue;
-        r.state = verdict(t, i);
-        outline(chosen(t.nodes), r.state);
+      readBack();
+      // A list that loads after another choice empties the boxes that follow it.
+      const lost = results.filter((r) => r.state === "changed");
+      if (lost.length) {
+        await pause(700);
+        for (const r of lost) {
+          const t = targets().find((x) => x.box.id === r.id);
+          const i = items.find((x) => x.id === r.id)!;
+          if (t && t.box.type !== "file" && !shown(t))
+            r.state = await fillOne(t, i, typing, wait);
+        }
+        await pause(150);
+        readBack();
       }
       return results;
     },
@@ -632,7 +673,38 @@ function start(): PageCommands {
       picking = on;
       document.documentElement.style.cursor = on ? "crosshair" : "";
     },
-    received: () => numberIn(document.body.innerText),
+    received({ ended }) {
+      const open = targets().some((t) => t.box.required && t.box.empty);
+      return open ? null : receiptIn(document.body.innerText, ended);
+    },
+    decided({ numbers }) {
+      const said: Decision[] = [];
+      const words = document.createTreeWalker(document.body, 4 /* text */);
+      const spots: [string, Element][] = [];
+      while (words.nextNode()) {
+        const text = words.currentNode.textContent ?? "";
+        const number = numbers.find((n) => text.includes(n));
+        const place = words.currentNode.parentElement;
+        if (number && place) spots.push([number, place]);
+      }
+      for (const [number, place] of spots) {
+        // The row or box around the number, as long as it is about this application only.
+        for (
+          let near: Element | null = place;
+          near && near !== document.body;
+          near = near.parentElement
+        ) {
+          const text = (near as HTMLElement).innerText ?? "";
+          if (text.length > 600) break;
+          if (numbers.some((n) => n !== number && text.includes(n))) break;
+          const status = decisionIn(text);
+          if (!status) continue;
+          said.push({ number, status });
+          break;
+        }
+      }
+      return said;
+    },
   };
 }
 

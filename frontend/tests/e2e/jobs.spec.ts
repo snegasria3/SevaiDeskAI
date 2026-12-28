@@ -172,15 +172,36 @@ test("a saved customer comes back by name, and an application is remembered", as
   await expect(page.locator(".top h1")).toHaveText("Income Certificate");
 
   // The register follows the application until it is handed over.
-  await page.getByRole("link", { name: "Applications", exact: true }).click();
-  await page.locator(".case-open", { hasText: "Kavin Raja" }).click();
+  await page.getByRole("link", { name: "Customers", exact: true }).click();
+  const line = page.locator(".client-list li", { hasText: "Kavin Raja" });
+  await expect(line).toBeVisible();
+  await page.screenshot({ path: "test-results/customers.png" });
+  await line.locator(".app").click();
   const sheet = page.getByRole("dialog");
   await sheet.getByText("Submitted", { exact: true }).click();
   await sheet.getByLabel(/Application number/).fill("TN-TEST-1");
-  await expect(sheet.locator(".tell")).toContainText("TN-TEST-1");
+  await expect(sheet.locator(".tell")).toContainText("AI குரல்");
+  await expect(sheet.locator(".call p").first()).not.toContainText("TN-TEST");
+  await page.screenshot({ path: "test-results/record.png" });
   await sheet.getByRole("button", { name: "Save" }).click();
   await page.getByRole("button", { name: /^Submitted/ }).click();
-  await expect(page.locator(".case-list li")).toContainText("TN-TEST-1");
+  await expect(page.locator(".client-list li")).toContainText("TN-TEST-1");
+
+  // The news is in the talk too, and what the office decides can be said there.
+  await page.getByRole("link", { name: "Agent" }).click();
+  const news = page.locator(".news");
+  await expect(news).toContainText("TN-TEST-1");
+  await tell(page, "Kavin Raja income certificate is approved");
+  await expect(news.last()).toContainText("Approved");
+  // The older line keeps what was true then.
+  await expect(news.first()).toContainText("Submitted");
+  await expect(
+    news.last().getByRole("link", { name: "Call from your phone" }),
+  ).toHaveAttribute("href", "tel:+919000000003");
+  await expect(
+    news.last().getByRole("link", { name: "WhatsApp" }),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\/919000000003/);
+  await page.screenshot({ path: "test-results/news.png" });
 });
 
 test("a customer typed in the talk is saved without asking", async ({

@@ -29,7 +29,9 @@ export interface Application {
   paid?: number;
   /** The papers were deleted. Only this line is left. */
   gone?: true;
-  /** An invented customer. It counts nowhere. */
+  /** The last news the customer was told by phone, and when. */
+  told?: { status: AppStatus; at: number };
+  /** An invented customer. It is counted apart. */
   trial?: true;
 }
 
@@ -76,13 +78,15 @@ export const onShelf = (a: Application, shelf: Shelf, today: string) =>
   (shelf === "sent" && a.status === "sent") ||
   (shelf === "finished" && a.status === "given");
 
-/** What a shop wants to know in the evening. Practice customers are left out. */
+/** What a shop wants to know in the evening. Practice customers are counted apart. */
 export function daySums(all: Application[], today: string) {
   const real = all.filter((a) => !a.trial);
   const sum = (list: Application[]) =>
     list.reduce((n, a) => n + (a.charge ?? 0), 0);
   return {
     sent: real.filter((a) => a.sent && dayOf(a.sent) === today).length,
+    practised: all.filter((a) => a.trial && a.sent && dayOf(a.sent) === today)
+      .length,
     taken: sum(real.filter((a) => a.paid && dayOf(a.paid) === today)),
     owed: sum(real.filter((a) => a.charge && !a.paid)),
     todo: real.filter((a) => waitsForYou(a, today)).length,

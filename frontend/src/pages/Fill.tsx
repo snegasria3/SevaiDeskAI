@@ -5,8 +5,16 @@ import { useWorkspace } from "../lib/workspace";
 
 /** Where the extension comes from, and ten applications to practise. */
 export function Fill() {
-  const { L, extension } = useWorkspace();
+  const { L, extension, extensionOld } = useWorkspace();
   const steps = [
+    ...(extensionOld
+      ? [
+          L(
+            "Open edge://extensions or chrome://extensions and press Remove on the old one.",
+            "edge://extensions அல்லது chrome://extensions திறந்து, பழையதில் Remove அழுத்தவும்.",
+          ),
+        ]
+      : []),
     L("Download and unzip it.", "பதிவிறக்கி, ZIP-ஐப் பிரிக்கவும்."),
     L(
       "Open edge://extensions or chrome://extensions and turn on Developer mode.",
@@ -25,7 +33,7 @@ export function Fill() {
         "நீட்டிப்பு போர்டலின் அருகில் திறந்து, வாடிக்கையாளர் விவரங்களால் படிவத்தை நிரப்பும். நீங்கள் CAPTCHA அல்லது OTP எழுதி, உறுதிமொழியை டிக் செய்த பிறகே சமர்ப்பிக்கும். கடவுச்சொல்லும் கட்டணமும் உங்களுடையவை.",
       )}
     >
-      {extension ? (
+      {extension && !extensionOld ? (
         <div className="notice good" role="status">
           <CircleCheck aria-hidden size={18} />
           <p className="grow">
@@ -40,7 +48,11 @@ export function Fill() {
         </div>
       ) : (
         <section className="panel install">
-          <h2>{L("Add the extension once", "நீட்டிப்பை ஒருமுறை சேர்க்கவும்")}</h2>
+          <h2>
+            {extensionOld
+              ? L("Update the extension", "நீட்டிப்பைப் புதுப்பிக்கவும்")
+              : L("Add the extension once", "நீட்டிப்பை ஒருமுறை சேர்க்கவும்")}
+          </h2>
           <ol>
             {steps.map((s) => (
               <li key={s}>{s}</li>

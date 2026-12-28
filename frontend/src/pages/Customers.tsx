@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   ClipboardPaste,
   Download,
   FileSpreadsheet,
@@ -6,16 +7,27 @@ import {
   Plus,
   SearchX,
   SquarePen,
-  Trash2,
   Users,
 } from "lucide-react";
 import { useState } from "react";
 import { Empty } from "../components/Empty";
 import { Info } from "../components/Info";
+import { Link } from "../components/Link";
 import { Page } from "../components/Page";
+import { Record } from "../components/Record";
+import {
+  APP_STATUS,
+  daySums,
+  dayOf,
+  registerCsv,
+  tone,
+  waitsForYou,
+  type Application,
+  type Shelf,
+} from "../lib/applications";
+import { clientsOf, shownClients, type Client } from "../lib/clients";
 import {
   fromRows,
-  matchesText,
   readExcel,
   readRows,
   sameCustomer,
@@ -30,12 +42,13 @@ import {
   masked,
   type Customer,
 } from "../lib/details";
-import { APP_STATUS, tone } from "../lib/applications";
 import { download } from "../lib/export";
 import { go } from "../lib/router";
 import { useDialog } from "../lib/useDialog";
 import { useWorkspace } from "../lib/workspace";
 
+const day = (iso: string) => iso.split("-").reverse().join("-");
+const rupees = (n: number) => "₹" + n.toLocaleString("en-IN");
 const FIRST = ["name", "father_name", "mobile", "date_of_birth", "gender"];
 const fresh = (): Customer => ({
   id: crypto.randomUUID(),
@@ -44,55 +57,128 @@ const fresh = (): Customer => ({
   files: [],
 });
 
+/** Everyone the centre works for, and where their applications stand. */
 export function Customers() {
-  const { L, lang, customers } = useWorkspace();
+  const { L, lang, customers, applications, keeps, newCase } = useWorkspace();
   const [query, setQuery] = useState("");
+  const [shelf, setShelf] = useState<Shelf>("all");
   const [editing, setEditing] = useState<Customer | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
-  const shown = customers.filter((c) => matchesText(c, query));
-  const buttons = (
-    <>
-      <button className="btn" onClick={() => setImporting(true)}>
-        <FileSpreadsheet aria-hidden size={16} />
-        <span className="roomy">{L("Import a sheet", "தாளிலிருந்து சேர்")}</span>
-      </button>
-      <button className="btn main" onClick={() => setEditing(fresh())}>
-        <Plus aria-hidden size={16} />
-        <span className="roomy">{L("Add customer", "வாடிக்கையாளரைச் சேர்")}</span>
-      </button>
-    </>
-  );
+  const today = dayOf(Date.now());
+  const sums = daySums(applications, today);
+  const all = clientsOf(customers, applications, today);
+  const shown = shownClients(all, shelf, query, today);
+  const chosen = applications.find((a) => a.id === opened);
+  const shelves: [Shelf, string][] = [
+    ["all", L("All", "எல்லாம்")],
+    ["todo", L("To do", "செய்ய வேண்டியவை")],
+    ["sent", L("Submitted", "சமர்ப்பித்தவை")],
+    ["finished", L("Handed over", "வழங்கியவை")],
+  ];
+  const save = (text: string, name: string) =>
+    download(new Blob([text], { type: "text/csv" }), name);
+  const figures: [string, string, string?][] = [
+    [L("To do now", "இப்போது செய்ய"), String(sums.todo)],
+    [
+      L("Submitted today", "இன்று சமர்ப்பித்தவை"),
+      String(sums.sent),
+      sums.practised
+        ? L(`and ${sums.practised} for practice`, `பயிற்சி ${sums.practised}`)
+        : undefined,
+    ],
+    [L("Received today", "இன்று பெற்ற தொகை"), rupees(sums.taken)],
+    [L("Still to receive", "வர வேண்டிய தொகை"), rupees(sums.owed)],
+  ];
   return (
     <Page
       title={L("Customers", "வாடிக்கையாளர்கள்")}
       info={L(
-        "Kept encrypted on this computer until you delete them. While you are signed in, the extension can use them to fill forms.",
-        "நீங்கள் நீக்கும் வரை இந்தக் கணினியில் மறையாக்கம் செய்து வைக்கப்படும். நீங்கள் உள்நுழைந்திருக்கும் போது நீட்டிப்பு இவற்றைக் கொண்டு படிவம் நிரப்பும்.",
+        "Customers and their applications, encrypted on this computer until you delete them. The extension uses them to fill forms while you are signed in.",
+        "வாடிக்கையாளர்களும் அவர்களின் விண்ணப்பங்களும், நீங்கள் நீக்கும் வரை இந்தக் கணினியில் மறையாக்கம் செய்து வைக்கப்படும். நீங்கள் உள்நுழைந்திருக்கும் போது நீட்டிப்பு இவற்றைக் கொண்டு படிவம் நிரப்பும்.",
       )}
-      actions={buttons}
+      actions={
+        <>
+          <button className="btn" onClick={() => setImporting(true)}>
+            <FileSpreadsheet aria-hidden size={16} />
+            <span className="roomy">
+              {L("Import a sheet", "தாளிலிருந்து சேர்")}
+            </span>
+          </button>
+          <button className="btn main" onClick={() => setEditing(fresh())}>
+            <Plus aria-hidden size={16} />
+            <span className="roomy">
+              {L("Add customer", "வாடிக்கையாளரைச் சேர்")}
+            </span>
+          </button>
+        </>
+      }
     >
-      {!customers.length ? (
+      {!keeps && (
+        <p className="notice warn">
+          <span className="grow">
+            {L(
+              "Saving is off. This list is gone when you close the page.",
+              "சேமிப்பு நிறுத்தத்தில் உள்ளது. பக்கத்தை மூடினால் இந்தப் பட்டியல் போய்விடும்.",
+            )}
+          </span>
+          <Link to="/settings">{L("Settings", "அமைப்புகள்")}</Link>
+        </p>
+      )}
+      {!all.length ? (
         <Empty
           icon={Users}
-          title={L("No customers yet.", "இன்னும் வாடிக்கையாளர்கள் இல்லை.")}
+          title={L(
+            "Customers come here by themselves when you start an application.",
+            "விண்ணப்பம் தொடங்கியதும் வாடிக்கையாளர்கள் தாமாகவே இங்கு வருவார்கள்.",
+          )}
         >
-          <div className="row">
-            <button className="btn main" onClick={() => setEditing(fresh())}>
-              <Plus aria-hidden size={17} />
-              {L("Add the first one", "முதல் வாடிக்கையாளரைச் சேர்")}
-            </button>
-            <button className="btn" onClick={() => setImporting(true)}>
-              {L("Import a sheet", "தாளிலிருந்து சேர்")}
-            </button>
-          </div>
+          <button className="btn main" onClick={() => void newCase()}>
+            <Plus aria-hidden size={17} />
+            {L("Start an application", "விண்ணப்பத்தைத் தொடங்கு")}
+          </button>
         </Empty>
       ) : (
         <>
+          {applications.length > 0 && (
+            <dl className="panel figures">
+              {figures.map(([name, value, small]) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>
+                    {value} {small && <small>{small}</small>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
           <div className="toolbar">
+            <div
+              className="shelves"
+              role="group"
+              aria-label={L("Show", "காட்டு")}
+            >
+              {shelves.map(([id, name]) => (
+                <button
+                  key={id}
+                  aria-pressed={shelf === id && !query}
+                  onClick={() => {
+                    setQuery("");
+                    setShelf(id);
+                  }}
+                >
+                  {name}
+                  <span>{shownClients(all, id, "", today).length}</span>
+                </button>
+              ))}
+            </div>
             <input
               type="search"
               aria-label={L("Search customers", "வாடிக்கையாளரைத் தேடு")}
-              placeholder={L("Name or mobile number", "பெயர் அல்லது கைபேசி எண்")}
+              placeholder={L(
+                "Name, mobile, service or number",
+                "பெயர், கைபேசி, சேவை, எண்",
+              )}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -100,10 +186,8 @@ export function Customers() {
               <button
                 className="btn quiet"
                 onClick={() =>
-                  download(
-                    new Blob([toCsv(customers, (k) => detailName(k, lang))], {
-                      type: "text/csv",
-                    }),
+                  save(
+                    toCsv(customers, (k) => detailName(k, lang)),
                     "sevaidesk-customers.csv",
                   )
                 }
@@ -111,10 +195,22 @@ export function Customers() {
                 <Download aria-hidden size={16} />
                 {L("Back up", "காப்பு நகல்")}
               </button>
+              <button
+                className="btn quiet"
+                onClick={() =>
+                  save(
+                    registerCsv(applications, lang),
+                    `sevaidesk-register-${today}.csv`,
+                  )
+                }
+              >
+                <FileSpreadsheet aria-hidden size={16} />
+                {L("Register", "பதிவேடு")}
+              </button>
               <Info>
                 {L(
-                  "The backup file is not encrypted. Keep it safe.",
-                  "காப்புக் கோப்பு மறையாக்கம் செய்யப்படாதது. பாதுகாப்பாக வைக்கவும்.",
+                  "Back up saves the customers, Register saves the applications with money, both as sheets. They are not encrypted, so keep them safe.",
+                  "காப்பு நகல் வாடிக்கையாளர்களையும், பதிவேடு விண்ணப்பங்களையும் தொகையையும் தாளாகச் சேமிக்கும். இவை மறையாக்கம் செய்யப்படாதவை, பாதுகாப்பாக வைக்கவும்.",
                 )}
               </Info>
             </span>
@@ -122,84 +218,167 @@ export function Customers() {
           {shown.length ? (
             <div className="panel client-list">
               <div className="columns" aria-hidden>
-                <span>{L("Name", "பெயர்")}</span>
-                <span>{L("Mobile", "கைபேசி")}</span>
-                <span>{L("Applications", "விண்ணப்பங்கள்")}</span>
-                <span>{L("Papers", "ஆவணங்கள்")}</span>
+                <span>{L("Customer", "வாடிக்கையாளர்")}</span>
+                <span>{L("Application", "விண்ணப்பம்")}</span>
+                <span>{L("Status", "நிலை")}</span>
+                <span>{L("Date", "தேதி")}</span>
               </div>
               <ul>
                 {shown.slice(0, 200).map((c) => (
-                  <Row key={c.id} c={c} onEdit={() => setEditing(c)} />
+                  <Row
+                    key={c.id}
+                    c={c}
+                    today={today}
+                    onOpen={() =>
+                      c.customer
+                        ? setEditing(c.customer)
+                        : setOpened(c.apps[0].id)
+                    }
+                    onRecord={() => setOpened(c.apps[0].id)}
+                  />
                 ))}
               </ul>
             </div>
           ) : (
             <Empty
               icon={SearchX}
-              title={L("No customer matches.", "பொருத்தமான வாடிக்கையாளர் இல்லை.")}
+              title={
+                query
+                  ? L("No customer matches.", "பொருத்தமான வாடிக்கையாளர் இல்லை.")
+                  : L("Nothing here right now.", "இப்போது இங்கு எதுவும் இல்லை.")
+              }
             />
           )}
         </>
       )}
       {editing && (
-        <Editor key={editing.id} c={editing} onClose={() => setEditing(null)} />
+        <Editor
+          key={editing.id}
+          c={editing}
+          onClose={() => setEditing(null)}
+          onRecord={(id) => {
+            setEditing(null);
+            setOpened(id);
+          }}
+        />
+      )}
+      {chosen && (
+        <Record key={chosen.id} a={chosen} onClose={() => setOpened(null)} />
       )}
       {importing && <Import onClose={() => setImporting(false)} />}
     </Page>
   );
 }
 
-function Row({ c, onEdit }: { c: Customer; onEdit: () => void }) {
-  const { L, removeCustomer, startFor, applications } = useWorkspace();
-  const mine = applications.filter((a) => a.customer === c.id).length;
-  const [sure, setSure] = useState(false);
+/** One person. The name opens their record, the status opens the application. */
+function Row({
+  c,
+  today,
+  onOpen,
+  onRecord,
+}: {
+  c: Client;
+  today: string;
+  onOpen: () => void;
+  onRecord: () => void;
+}) {
+  const { L, lang, startFor, openCase } = useWorkspace();
+  const a = c.apps[0] as Application | undefined;
+  const more = c.apps.length - 1;
+  const practice = c.customer?.trial ?? a?.trial;
+  const ready = a?.status === "open" && a.total > 0 && a.done === a.total;
+  const late = a?.status === "sent" && waitsForYou(a, today);
+  const unfinished = a && !a.gone && a.status === "open";
   return (
     <li>
-      <button className="case-open" onClick={onEdit}>
+      <button className="case-open" onClick={onOpen}>
         <span className="two-line">
           <strong>
-            {c.fields.name}
-            {c.trial && <span className="tag">{L("Practice", "பயிற்சி")}</span>}
+            {c.name || L("No name yet", "பெயர் இன்னும் இல்லை")}
+            {practice && <span className="tag">{L("Practice", "பயிற்சி")}</span>}
           </strong>
-          <span>
-            {c.fields.village || c.fields.district || c.fields.father_name}
+          <span className="num">
+            {c.customer?.fields.mobile || c.customer?.fields.village}
           </span>
         </span>
-        <span className="num">{c.fields.mobile}</span>
-        <span className="quiet-text">{mine || "–"}</span>
-        <span className="quiet-text">{c.files.length || "–"}</span>
       </button>
-      <span className="row tight">
-        <button className="btn small" onClick={() => void startFor(c)}>
-          <Plus aria-hidden size={15} />
-          {L("New application", "புதிய விண்ணப்பம்")}
+      {a ? (
+        <button className="case-open app" onClick={onRecord}>
+          <span className="two-line">
+            <span className="what">
+              {L(a.label_en, a.label_ta) ||
+                L("No service chosen", "சேவை தேர்வு செய்யவில்லை")}
+              {more > 0 && (
+                <span className="tag">{L(`+${more} more`, `+${more}`)}</span>
+              )}
+            </span>
+            <span className="num">
+              {a.number ??
+                (a.status === "open" && a.total > 0
+                  ? L(
+                      `${a.done} of ${a.total} ready`,
+                      `${a.total}-இல் ${a.done} தயார்`,
+                    )
+                  : "")}
+            </span>
+          </span>
+          <span>
+            <span className={"tag" + (ready ? " good" : tone(a.status))}>
+              {ready
+                ? L("Ready to submit", "சமர்ப்பிக்கத் தயார்")
+                : APP_STATUS[a.status][lang]}
+            </span>
+          </span>
+          <span className={"quiet-text" + (late ? " late" : "")}>
+            {a.status === "sent" && a.due
+              ? L(`Ask on ${day(a.due)}`, `${day(a.due)} கேட்க`)
+              : day(dayOf(a.sent ?? a.at))}
+          </span>
         </button>
-        {sure ? (
-          <button
-            className="btn danger small"
-            autoFocus
-            onBlur={() => setSure(false)}
-            onClick={() => void removeCustomer(c.id)}
-          >
-            {L("Delete for good", "நிரந்தரமாக நீக்கு")}
-          </button>
-        ) : (
-          <button
-            className="btn icon quiet"
-            aria-label={L(`Delete ${c.fields.name}`, `${c.fields.name} நீக்கு`)}
-            onClick={() => setSure(true)}
-          >
-            <Trash2 aria-hidden size={16} />
-          </button>
-        )}
-      </span>
+      ) : (
+        <span className="quiet-text no-app">
+          {L("No application yet", "விண்ணப்பம் இன்னும் இல்லை")}
+        </span>
+      )}
+      {unfinished ? (
+        <button className="btn small" onClick={() => void openCase(a.id)}>
+          {L("Continue", "தொடர்")}
+          <ArrowRight aria-hidden size={15} />
+        </button>
+      ) : c.customer ? (
+        <button
+          className="btn small"
+          onClick={() => void startFor(c.customer!)}
+        >
+          <Plus aria-hidden size={15} />
+          {L("New", "புதியது")}
+        </button>
+      ) : (
+        <span />
+      )}
     </li>
   );
 }
 
-function Editor({ c, onClose }: { c: Customer; onClose: () => void }) {
-  const { L, lang, customers, saveCustomers, chooseCustomer, applications } =
-    useWorkspace();
+function Editor({
+  c,
+  onClose,
+  onRecord,
+}: {
+  c: Customer;
+  onClose: () => void;
+  onRecord: (application: string) => void;
+}) {
+  const {
+    L,
+    lang,
+    customers,
+    saveCustomers,
+    removeCustomer,
+    chooseCustomer,
+    applications,
+  } = useWorkspace();
+  const [sure, setSure] = useState(false);
   const mine = applications.filter((a) => a.customer === c.id);
   const [fields, setFields] = useState(c.fields);
   const [files, setFiles] = useState(c.files);
@@ -275,13 +454,15 @@ function Editor({ c, onClose }: { c: Customer; onClose: () => void }) {
         )}
         {mine.length > 0 && (
           <ul className="mine">
-            {mine.slice(0, 6).map((a) => (
+            {mine.slice(0, 12).map((a) => (
               <li key={a.id}>
-                <span>{L(a.label_en, a.label_ta)}</span>
-                <span className="num">{a.number}</span>
-                <span className={"tag" + tone(a.status)}>
-                  {APP_STATUS[a.status][lang]}
-                </span>
+                <button type="button" onClick={() => onRecord(a.id)}>
+                  <span className="grow">{L(a.label_en, a.label_ta)}</span>
+                  <span className="num">{a.number}</span>
+                  <span className={"tag" + tone(a.status)}>
+                    {APP_STATUS[a.status][lang]}
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
@@ -340,6 +521,22 @@ function Editor({ c, onClose }: { c: Customer; onClose: () => void }) {
           }
         />
         <div className="row end">
+          {known && (
+            <button
+              type="button"
+              className={"btn " + (sure ? "danger" : "quiet")}
+              onBlur={() => setSure(false)}
+              onClick={() => {
+                if (!sure) return setSure(true);
+                void removeCustomer(c.id);
+                onClose();
+              }}
+            >
+              {sure
+                ? L("Delete for good", "நிரந்தரமாக நீக்கு")
+                : L("Delete", "நீக்கு")}
+            </button>
+          )}
           {known && (
             <button
               type="button"

@@ -11,7 +11,8 @@ export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
   workers: 4,
-  timeout: 45_000,
+  // Long enough for a computer with little free memory.
+  timeout: 90_000,
   reporter: "list",
   use: {
     baseURL: url ?? "http://127.0.0.1:8201",

@@ -1,4 +1,5 @@
 import type { FileFacts, Source, ToolName, Used } from "./api";
+import type { AppStatus } from "./applications";
 import { ApiError } from "./api";
 import { FileProblem } from "./image";
 import type { PrepareOptions } from "./prepare";
@@ -19,6 +20,8 @@ export interface Step {
   tool: string;
   status: "running" | "done" | "failed";
   text?: string;
+  /** What a search was for. */
+  about?: string;
   docId?: string;
   ms?: number;
 }
@@ -54,6 +57,8 @@ export type Message =
   | { who: "customer"; customer: string; state: "saved" | "known" | "started" }
   /** A photo or PDF job that is done inside the talk. It is not saved with the case. */
   | { who: "job"; id: string; tool: ToolName; target: number | null }
+  /** An application moved on: a portal took it, or the office decided. */
+  | { who: "news"; application: string; status: AppStatus }
   /** Lines of the register that the operator asked to see. */
   | { who: "register"; shelf: "todo" | "sent" | "all" };
 

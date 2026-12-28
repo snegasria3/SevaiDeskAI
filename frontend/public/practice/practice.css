@@ -151,6 +151,9 @@ button {
   background: #fff6d6;
   border-radius: 4px;
 }
+.off {
+  display: none;
+}
 .narrow {
   display: block;
   max-width: 260px;

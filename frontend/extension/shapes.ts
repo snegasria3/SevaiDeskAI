@@ -91,6 +91,19 @@ export type Recorded =
   | { do: "press"; mark: Mark; yours: boolean; url: string }
   | { do: "yours"; mark: Mark; what: string; url: string };
 
+/** A page that says an application was taken. Some portals show no number on it. */
+export interface Receipt {
+  number: string;
+  /** An error page. The application was not taken. */
+  failed?: true;
+}
+
+/** An application number on a status page, and what the page says about it. */
+export interface Decision {
+  number: string;
+  status: "approved" | "returned";
+}
+
 /** Everything the page script can be told to do. */
 export interface PageCommands {
   scan(): PageScan;
@@ -108,6 +121,8 @@ export interface PageCommands {
   record(a: { on: boolean }): void;
   watch(a: { on: boolean }): void;
   pick(a: { on: boolean }): void;
-  /** The number of an accepted application, or "". */
-  received(a: null): string;
+  /** What the page says after it took an application, or null while it shows a form. */
+  received(a: { ended: boolean }): Receipt | null;
+  /** What the page says about applications that wait for the office. */
+  decided(a: { numbers: string[] }): Decision[];
 }

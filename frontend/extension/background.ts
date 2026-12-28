@@ -1,6 +1,7 @@
 import {
-  APP_ORIGINS,
   dropFiles,
+  isApp,
+  isPractice,
   keepFile,
   recall,
   remember,
@@ -10,12 +11,6 @@ import {
 } from "./store";
 
 void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
-
-const isApp = (url: string | undefined) => {
-  if (!url) return false;
-  const u = new URL(url);
-  return APP_ORIGINS.includes(u.origin) && !u.pathname.startsWith("/practice/");
-};
 
 async function fromApp(
   m: FromApp,
@@ -39,7 +34,8 @@ async function fromApp(
       for (const p of Object.values(old))
         if (p.dirty && !m.saved.includes(`${p.id}@${p.at}`)) people[p.id] = p;
       if (!sameOperator) await chrome.storage.session.clear();
-      await remember({ link: { ...m.link, origin }, people, sent });
+      const { waiting = [] } = m;
+      await remember({ link: { ...m.link, origin }, people, sent, waiting });
       await dropFiles((id) => id in people);
       const held = Object.keys(await chrome.storage.session.get(null));
       return {
@@ -60,10 +56,14 @@ async function fromApp(
           url: m.url,
           windowId: tab.windowId,
         });
-        if (made.id)
+        const at = Date.now();
+        const { person, app, service = "" } = m;
+        const { trial } = (await recall("people"))?.[person] ?? {};
+        // With an invented customer a real portal is opened only to look at it.
+        if (made.id && (!trial || isPractice(m.url)))
           await remember({
-            auto: { person: m.person, tab: made.id, at: Date.now() },
-            applying: { person: m.person, tab: made.id, app: m.app },
+            auto: { person, tab: made.id, at },
+            applying: { person, tab: made.id, app, service, at },
           });
       }
       return {};

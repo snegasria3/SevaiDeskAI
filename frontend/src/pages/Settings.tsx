@@ -5,6 +5,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { CallSettings } from "../components/CallSettings";
 import { Info } from "../components/Info";
 import { Page } from "../components/Page";
 import { api } from "../lib/api";
@@ -279,6 +280,18 @@ export function SettingsPage() {
           set={(speak) => change({ speak })}
           title={L("Speak replies", "பதில்களைப் பேசு")}
           note={L("In the language of the screen.", "திரையில் உள்ள மொழியில்.")}
+        />
+      </Group>
+      <Group title={L("Calls to customers", "வாடிக்கையாளர் அழைப்புகள்")}>
+        <CallSettings />
+        <Toggle
+          on={s.calls.auto}
+          set={(auto) => change({ calls: { ...s.calls, auto } })}
+          title={L("Call by itself", "தானாக அழை")}
+          note={L(
+            "Between 9 am and 7 pm, ten seconds after the news. You can stop each call. Practice customers are never called.",
+            "காலை 9 முதல் மாலை 7 வரை, செய்தி வந்த பத்து விநாடியில். ஒவ்வொரு அழைப்பையும் நிறுத்தலாம். பயிற்சி வாடிக்கையாளர்களுக்கு அழைப்பு போகாது.",
+          )}
         />
       </Group>
       {session && (

@@ -1,34 +1,29 @@
-import { AudioLines, LoaderCircle, Mic, Square, X } from "lucide-react";
+import { ArrowUp, LoaderCircle, Mic, X } from "lucide-react";
 import { useCallback, useEffect } from "react";
 import { useMic } from "../lib/useMic";
 import { useWorkspace } from "../lib/workspace";
 
 /**
- * Two ways to speak. The microphone takes one sentence. "Talk" keeps the hands free: it listens,
- * sends, speaks the answer and listens again. Nothing is recorded until one of them is pressed.
+ * One button to talk. It listens until the speaker is quiet, sends, answers aloud and listens
+ * again. It ends when nobody speaks or on a press. Nothing is recorded before the first press.
  */
 export function MicButton({
   busy,
-  talk,
-  onTalk,
   onText,
   onError,
 }: {
   busy: boolean;
-  /** Hands free is on. */
-  talk: boolean;
-  onTalk: (on: boolean) => void;
   onText: (t: string) => void;
   onError: (code: string | null) => void;
 }) {
-  const { L, ai, hush, voice, thinking, settings, change } = useWorkspace();
+  const { L, ai, hush, voice, thinking, talk, setTalk } = useWorkspace();
   // A silent customer ends the talk quietly. A real problem is shown.
   const failed = useCallback(
     (code: string) => {
-      onTalk(false);
+      setTalk(false);
       if (code !== "nobody") onError(code);
     },
-    [onError, onTalk],
+    [onError, setTalk],
   );
   const { state, start, stop, cancel } = useMic(onText, failed, true);
   const free = talk && state === "idle" && !busy && !thinking;
@@ -40,100 +35,71 @@ export function MicButton({
   }, [free, start, voice]);
   if (ai !== "live" || !("MediaRecorder" in window)) return null;
 
-  const end = () => {
-    onTalk(false);
-    hush();
-    cancel();
-  };
-  const waves = (
-    <span className="wave" aria-hidden>
-      <i />
-      <i />
-      <i />
-      <i />
-      <i />
-    </span>
-  );
-  if (talk)
+  const label = L("Talk", "பேசு");
+  if (!talk)
     return (
-      <span className="row tight" role="status">
-        {state === "recording" ? (
-          waves
-        ) : (
-          <LoaderCircle aria-hidden size={18} className="spin" />
-        )}
-        <span className="talk-state">
-          {state === "recording"
-            ? L("Speak now", "பேசவும்")
-            : voice === "quiet"
-              ? L("One moment", "ஒரு நிமிடம்")
-              : L("Answering", "பதில் சொல்கிறது")}
-        </span>
-        <button type="button" className="btn recording" onClick={end}>
-          <Square aria-hidden size={16} />
-          {L("End", "முடி")}
-        </button>
-      </span>
-    );
-  if (state === "recording")
-    return (
-      <span className="row tight" role="status">
-        {waves}
-        <button type="button" className="btn recording" onClick={stop}>
-          <Square aria-hidden size={16} />
-          {L("Stop", "நிறுத்து")}
-        </button>
-        <button
-          type="button"
-          className="btn icon"
-          aria-label={L("Cancel recording", "பதிவை ரத்து செய்")}
-          onClick={cancel}
-        >
-          <X aria-hidden size={18} />
-        </button>
-      </span>
-    );
-  return (
-    <>
       <button
         type="button"
-        className="btn quiet talk"
-        disabled={state === "sending" || busy || thinking}
+        className="btn icon mic"
+        disabled={busy || thinking}
+        aria-label={label}
         title={L(
-          "Hands free: I listen, answer aloud and listen again",
-          "கைகள் தேவையில்லை: கேட்டு, பேசி, மீண்டும் கேட்பேன்",
+          "Talk: I listen, answer aloud and listen again",
+          "பேசு: கேட்டு, பதில் சொல்லி, மீண்டும் கேட்பேன்",
         )}
         onClick={() => {
           hush();
           onError(null);
-          if (!settings.speak) change({ speak: true });
-          onTalk(true);
+          setTalk(true);
         }}
       >
-        <AudioLines aria-hidden size={18} />
-        {L("Talk", "உரையாடு")}
+        <Mic aria-hidden size={20} />
       </button>
+    );
+  const listening = state === "recording";
+  return (
+    <span className="row tight" role="status">
+      {listening ? (
+        <span className="wave" aria-hidden>
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+      ) : (
+        <LoaderCircle aria-hidden size={18} className="spin" />
+      )}
+      <span className="talk-state">
+        {listening
+          ? L("Speak now", "பேசவும்")
+          : voice === "quiet"
+            ? L("One moment", "ஒரு நிமிடம்")
+            : L("Answering", "பதில் சொல்கிறேன்")}
+      </span>
+      {listening && (
+        <button
+          type="button"
+          className="btn main icon"
+          aria-label={L("Send what I said", "சொன்னதை அனுப்பு")}
+          title={L("Send what I said", "சொன்னதை அனுப்பு")}
+          onClick={stop}
+        >
+          <ArrowUp aria-hidden size={18} />
+        </button>
+      )}
       <button
         type="button"
-        className="btn icon mic"
-        disabled={state === "sending"}
-        aria-label={
-          state === "sending"
-            ? L("Listening", "கேட்கிறது")
-            : L("Speak", "பேசவும்")
-        }
-        title={L("Speak in Tamil or English", "தமிழ் அல்லது ஆங்கிலத்தில் பேசவும்")}
+        className="btn recording"
         onClick={() => {
+          setTalk(false);
           hush();
-          void start();
+          cancel();
         }}
       >
-        {state === "sending" ? (
-          <LoaderCircle aria-hidden size={20} className="spin" />
-        ) : (
-          <Mic aria-hidden size={20} />
-        )}
+        <X aria-hidden size={16} />
+        {L("End", "முடி")}
       </button>
-    </>
+    </span>
   );
 }

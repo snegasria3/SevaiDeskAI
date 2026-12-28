@@ -4,7 +4,7 @@ import { newBackground, onlyInk } from "../../lib/background";
 import { decode, encode, encodeWithin, inkBox, render } from "../../lib/image";
 import { useAuto, useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
-import { useMaker, usePicture } from "./shared";
+import { useMaker, usePicture, usePortrait } from "./shared";
 
 const BEHIND: Record<string, [number, number, number]> = {
   white: [255, 255, 255],
@@ -18,6 +18,8 @@ export function WhiteTool() {
   const { picture, open } = usePicture(setError);
   const [what, setWhat] = useState("white");
   const [reach, setReach] = useState(100);
+  // Rulers and a frame around the photo would be taken for the wall.
+  const { photo, ready } = usePortrait(picture, what === "ink" ? null : 1, 0.6);
   useEffect(reset, [picture, what, reach]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = () =>
     make(async () => {
@@ -40,8 +42,13 @@ export function WhiteTool() {
             },
           ];
         }
+        const alone = render(bitmap, {
+          width: photo.w * bitmap.width,
+          height: photo.h * bitmap.height,
+          crop: photo,
+        });
         const { canvas, plain } = newBackground(
-          bitmap,
+          alone,
           BEHIND[what],
           reach / 100,
         );
@@ -58,7 +65,7 @@ export function WhiteTool() {
       }
     });
   useGiven(([f]) => void open(f));
-  useAuto(Boolean(picture), () => void run());
+  useAuto(ready, () => void run());
   return (
     <>
       <FilePick
@@ -98,7 +105,7 @@ export function WhiteTool() {
       </div>
       <button
         className="btn main"
-        disabled={!picture || busy}
+        disabled={!ready || busy}
         onClick={() => void run()}
       >
         {L("Change the background", "பின்னணியை மாற்று")}

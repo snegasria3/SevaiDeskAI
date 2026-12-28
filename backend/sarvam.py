@@ -26,7 +26,17 @@ from .ledger import (
     translate_cost,
     voice_cost,
 )
-from .vision import AGAIN, FIND, READ, Look, read_again, read_look
+from .vision import (
+    AGAIN,
+    FIND,
+    PORTRAIT,
+    READ,
+    Look,
+    Portrait,
+    read_again,
+    read_look,
+    read_portrait,
+)
 
 ONCE: Any = {"max_retries": 0}
 
@@ -191,6 +201,11 @@ class Sarvam:
             read = both.submit(self._see, READ, data)
             return read_look(found.result(), read.result())
 
+    def portrait(self, picture: bytes) -> Portrait:
+        """Where the photo and the head are, so a passport photo is cut the right way."""
+        data = "data:image/jpeg;base64," + base64.b64encode(picture).decode()
+        return read_portrait(self._see(PORTRAIT, data))
+
     def third_look(self, picture: bytes) -> dict[str, str]:
         """An independent reading. It is not told what the first two readers saw."""
         data = "data:image/jpeg;base64," + base64.b64encode(picture).decode()
@@ -323,20 +338,33 @@ class Sarvam:
             return self.dictate(clip, terms, "ta-IN")
         return text
 
-    def speak(self, text: str, language: str) -> bytes:
+    def speak(self, text: str, language: str, feeling: str = "") -> bytes:
+        s = self.settings
+        tamil = language == "ta-IN"
+        usual = s.tts_speaker_ta if tamil else s.tts_speaker_en
+        if feeling and s.expressive_tts_model:
+            own = s.expressive_tts_speaker_ta if tamil else s.expressive_tts_speaker_en
+            marked = f"<happy> {text}" if feeling == "happy" else text
+            try:
+                return self._voice(marked, language, s.expressive_tts_model, own or usual)
+            except ProviderError:
+                pass  # This key may not use that voice yet. The usual one says the same words.
+        return self._voice(text, language, s.tts_model, usual)
+
+    def _voice(self, text: str, language: str, model: str, speaker: str) -> bytes:
         started = time.monotonic()
         inr = voice_cost(len(text))
         self.ledger.reserve("text_to_speech", inr)
-        tamil = language == "ta-IN"
         result = self._call(
             self.sdk.text_to_speech.convert,
             text=text,
             language_code=language,
-            model=self.settings.tts_model,
-            speaker=self.settings.tts_speaker_ta if tamil else self.settings.tts_speaker_en,
+            model=model,
+            speaker=speaker,
             output_audio_codec="mp3",
         )
-        self._note("text_to_speech", self.settings.tts_model, started, inr)
+        shown = model if model == self.settings.tts_model else "expressive voice"
+        self._note("text_to_speech", shown, started, inr)
         return base64.b64decode(result.audios[0])
 
     def start_extract(self, data: bytes, mime: str, pages: int, language: str) -> str:

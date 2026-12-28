@@ -28,7 +28,28 @@ export interface SentForm {
   title: string;
   number: string;
   at: number;
+  /** Missing in an extension from before 1.1. */
+  service?: string;
+  trial?: true;
+  /** What the office decided, read from a portal's status page. */
+  status?: "approved" | "returned";
 }
+/** A submitted application whose number the extension looks for on status pages. */
+export interface Waiting {
+  app: string;
+  customer: string;
+  person: string;
+  title: string;
+  number: string;
+}
+
+/** The extension that belongs to this version of the web app. An older one fills less. */
+const NEEDED = "1.1.0";
+export const isOld = (version: string) => {
+  const [a, b] = [version, NEEDED].map((v) => v.split(".").map(Number));
+  const at = a.findIndex((n, i) => n !== b[i]);
+  return at >= 0 && a[at] < b[at];
+};
 
 const waiting = new Map<string, (reply: unknown) => void>();
 const listeners = new Set<(type: "ready" | "changed") => void>();
@@ -73,8 +94,12 @@ export const chooseInExtension = (person: string) =>
 
 export const openPanel = () => void tell({ op: "panel" });
 /** Chooses a customer and opens a portal in a new tab. */
-export const openInExtension = (person: string, url: string, app: string) =>
-  tell({ op: "open", person, url, app });
+export const openInExtension = (
+  person: string,
+  url: string,
+  app: string,
+  service: string,
+) => tell({ op: "open", person, url, app, service });
 
 const asPerson = (c: Customer): Person => ({
   ...c,
@@ -102,6 +127,7 @@ export async function syncExtension(
   link: LinkFacts,
   customers: Customer[],
   saved: string[],
+  waiting: Waiting[],
 ): Promise<{ changed: Person[]; sent: SentForm[] } | null> {
   const reply = await tell<{
     changed: Person[];
@@ -113,6 +139,7 @@ export async function syncExtension(
     link,
     people: customers.map(asPerson),
     saved,
+    waiting,
   });
   if (!reply) return null;
   const back = { changed: reply.changed, sent: reply.sent ?? [] };

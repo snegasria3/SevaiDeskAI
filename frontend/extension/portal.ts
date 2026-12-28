@@ -6,6 +6,7 @@ import type {
   FillResult,
   Mark,
   PageCommands,
+  Receipt,
 } from "./shapes";
 
 /** Box and button ids are unique inside one frame, so the frame goes in front: "0:12". */
@@ -128,9 +129,13 @@ export async function check(tab: number, items: Fill[]): Promise<Filled[]> {
 /** `submit` says that the operator did their part. The page script checks it again. */
 export async function press(tab: number, id: Id, submit = false) {
   const [frame, n] = split(id);
-  return (
-    (await call(tab, "press", { id: n, submit }, frame))[0]?.result ?? "missing"
-  );
+  try {
+    const [first] = await call(tab, "press", { id: n, submit }, frame);
+    return first?.result ?? "missing";
+  } catch {
+    // The page left before it could answer. Whoever pressed looks at what comes next.
+    return "pressed";
+  }
 }
 export async function find(tab: number, mark: Mark, button: boolean) {
   const [first] = await call(tab, "find", { mark, button });
@@ -144,9 +149,20 @@ export async function show(tab: number, id: Id) {
   const [frame, n] = split(id);
   await call(tab, "show", { id: n }, frame);
 }
-/** The number of the accepted application, from whichever frame shows one. */
-export const received = async (tab: number) =>
-  (await call(tab, "received", null)).map((f) => f.result).find(Boolean) ?? "";
+/** What the page says about an accepted application, from whichever frame says it. */
+export async function received(
+  tab: number,
+  ended = false,
+): Promise<Receipt | null> {
+  const found = (await call(tab, "received", { ended })).flatMap(
+    (f) => f.result ?? [],
+  );
+  return (
+    found.find((r) => r.number) ?? found.find((r) => !r.failed) ?? found[0]
+  );
+}
+export const decided = async (tab: number, numbers: string[]) =>
+  (await call(tab, "decided", { numbers })).flatMap((f) => f.result);
 export const turn = (
   tab: number,
   what: "record" | "watch" | "pick",

@@ -1,8 +1,6 @@
 import {
-  Activity,
   Bot,
   CircleHelp,
-  FolderOpen,
   LayoutList,
   Lock,
   LogOut,
@@ -45,15 +43,14 @@ export function Rail({ path }: { path: string }) {
   const at = (to: string) =>
     to === "/"
       ? path === "/" || path.startsWith("/prepare")
-      : path.startsWith(to);
+      : path.startsWith(to) ||
+        (to === "/customers" && path.startsWith("/applications"));
   const pages: [string, LucideIcon, string, string?][] = [
     ["/", Bot, L("Agent", "முகவர்")],
-    ["/applications", FolderOpen, L("Applications", "விண்ணப்பங்கள்")],
-    ["/customers", Users, L("Customers", "வாடிக்கையாளர்"), "later"],
-    ["/fill", SquarePen, L("Fill forms", "படிவம் நிரப்பு"), "later"],
+    ["/customers", Users, L("Customers", "வாடிக்கையாளர்")],
+    ["/fill", SquarePen, L("Fill forms", "படிவம் நிரப்பு")],
     ["/services", LayoutList, L("Services", "சேவைகள்")],
     ["/tools", WandSparkles, L("Photo & PDF", "போட்டோ & PDF")],
-    ["/activity", Activity, L("Activity", "செயல்பாடு"), "later"],
     ["/settings", Settings, L("Settings", "அமைப்புகள்"), "apart"],
     ["/about", CircleHelp, L("Help", "உதவி"), "later"],
   ];
@@ -75,7 +72,7 @@ export function Rail({ path }: { path: string }) {
             {to === "/" && openConflicts.length > 0 && (
               <span className="count">{openConflicts.length}</span>
             )}
-            {to === "/applications" && due > 0 && (
+            {to === "/customers" && due > 0 && (
               <span className="count">{due}</span>
             )}
           </Link>

@@ -119,7 +119,7 @@ all("[data-go]").forEach((b) =>
         ? !document.querySelector(`[name="${e.name}"]:checked`)
         : e.type === "checkbox"
           ? !e.checked
-          : !e.value,
+          : !e.value || e.value === "none",
     );
     if (empty) return complain(`${nameOf(empty)} is required.`);
     const typed = document.querySelector("[name=captcha]");
@@ -157,4 +157,24 @@ if (list) {
   const number = document.getElementById("number");
   const kind = (asked.get("f") ?? "form").replace(/[^a-z]/g, "").slice(0, 4);
   number.textContent = `MAATHIRI-${kind.toUpperCase()}-${1000 + Math.floor(Math.random() * 9000)}`;
+  document.getElementById("track").href +=
+    "?number=" + encodeURIComponent(number.textContent);
+}
+
+/* The status page. Here the operator plays the office too, so that the news can be practised. */
+const asking = document.getElementById("status-form");
+if (asking) {
+  asking.number.value = asked.get("number") ?? "";
+  asking.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const cells = [asking.number.value.trim(), asking.office.value];
+    document
+      .getElementById("status-row")
+      .replaceChildren(
+        ...cells.map((textContent) =>
+          Object.assign(document.createElement("td"), { textContent }),
+        ),
+      );
+    document.getElementById("status").hidden = false;
+  });
 }

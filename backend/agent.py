@@ -313,7 +313,8 @@ Rules:
   difference. Where it says nothing, ask the operator to check the originals.
 - The screen shows the full notes for a service: papers, cost, time and rules. Do not recite them.
 Your reply is read aloud. Always write it in {language}, even when the operator uses another
-language. One to four short sentences, plain text without markdown."""
+language. One to four short sentences. When you name three or more papers or steps, put each on a
+line of its own that starts with "- ". No other markdown."""
 
 
 class Runner:
@@ -627,6 +628,18 @@ def problem_with(reply: str, lang: str, seen: str, language: str) -> str:
     return ""
 
 
+def searched(tool: str, raw: str) -> dict[str, str]:
+    """What a search was for, so the operator can follow the work."""
+    if tool not in {"find_service", "search_rules", "official_info"}:
+        return {}
+    try:
+        args = json.loads(raw)
+        words = args.get("query") or args.get("question")
+    except (ValueError, AttributeError):
+        return {}
+    return {"about": str(words)[:120]} if words else {}
+
+
 NUDGE = """No tool was called, so nothing has opened. If this needs a job, a service or the
 register, call that tool now. If it does not, answer in one or two sentences and do not say that
 something was started."""
@@ -699,7 +712,8 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
         for c in calls:
             runs += 1
             known = c.function.name if c.function.name in TOOLS else "unknown"
-            yield {"type": "tool", "id": runs, "tool": known, "status": "running"}
+            about = searched(c.function.name, c.function.arguments)
+            yield {"type": "tool", "id": runs, "tool": known, "status": "running", **about}
             started = time.monotonic()
             if runs > MAX_TOOL_RUNS:
                 result: dict[str, Any] = {"error": "tool limit reached, answer now"}

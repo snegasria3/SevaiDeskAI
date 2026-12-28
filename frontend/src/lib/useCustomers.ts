@@ -12,12 +12,14 @@ import {
   chooseInExtension,
   findExtension,
   forgetExtension,
+  isOld,
   onExtension,
   openInExtension,
   openPanel,
   syncExtension,
   type LinkFacts,
   type SentForm,
+  type Waiting,
 } from "./extension";
 import { customerOf } from "./nextStep";
 import { copyOf } from "./prepare";
@@ -35,10 +37,14 @@ export function useCustomers(
   /** Writes an application that a portal accepted into the register. */
   onSent: RefObject<(form: SentForm) => Promise<void>>,
 ) {
+  /** Applications that wait for the office. The extension looks for news about them. */
+  const waiting = useRef<Waiting[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [ready, setReady] = useState(false);
   /** undefined until the page has looked for it. */
   const [extension, setExtension] = useState<boolean | undefined>(undefined);
+  /** The extension in this browser is from before the last change. */
+  const [extensionOld, setExtensionOld] = useState(false);
   const latest = useRef(customers);
   const show = useCallback((list: Customer[]) => {
     latest.current = [...list].sort((a, b) => b.at - a.at);
@@ -106,7 +112,12 @@ export function useCustomers(
     try {
       while (again.current && link.current) {
         again.current = false;
-        const back = await syncExtension(link.current, latest.current, saved);
+        const back = await syncExtension(
+          link.current,
+          latest.current,
+          saved,
+          waiting.current,
+        );
         setExtension(back !== null);
         saved = [];
         if (!back?.changed.length && !back?.sent.length) continue;
@@ -139,11 +150,23 @@ export function useCustomers(
     const timer = setTimeout(() => void share(), 250);
     return () => clearTimeout(timer);
   }, [session, ready, customers, ai, settings.lang, settings.apiKey, share]);
+  const watchFor = useCallback(
+    (list: Waiting[]) => {
+      if (JSON.stringify(list) === JSON.stringify(waiting.current)) return;
+      waiting.current = list;
+      if (session && ready) void share();
+    },
+    [ready, session, share],
+  );
   useEffect(() => {
-    void findExtension().then((found) =>
-      setExtension((now) => now ?? Boolean(found)),
-    );
-    return onExtension(() => {
+    const look = () =>
+      findExtension().then((found) => {
+        if (found) setExtensionOld(isOld(found.version));
+        setExtension((now) => now ?? Boolean(found));
+      });
+    void look();
+    return onExtension((type) => {
+      if (type === "ready") void look();
       if (session && ready) void share();
       else setExtension(true);
     });
@@ -174,6 +197,7 @@ export function useCustomers(
     const known = knownCustomer();
     const made = fromCase(docs, outputs, service, known, copies, details);
     if (trial) made.trial = true;
+    if (service) made.wants = service.id;
     return made.fields.name ? made : null;
   }, [knownCustomer, store]);
   /** Joins a case to its customer, so the next papers go to the same record. */
@@ -218,7 +242,7 @@ export function useCustomers(
       // The operator does not wait for this. Without the extension it only times out.
       void share().then(() =>
         url
-          ? openInExtension(customer.id, url, app)
+          ? openInExtension(customer.id, url, app, customer.wants ?? "")
           : chooseInExtension(customer.id),
       );
       return name;
@@ -238,12 +262,14 @@ export function useCustomers(
   return {
     customers,
     extension,
+    extensionOld,
     saveCustomers,
     removeCustomer,
     keepCustomer,
     fillOnPortal,
     knownCustomer,
     customersReady: ready,
+    watchFor,
     chooseCustomer: chooseInExtension,
   };
 }

@@ -19,14 +19,10 @@ import { MicButton } from "./MicButton";
 export function Composer({
   onSend,
   busy,
-  talk,
-  onTalk,
   placeholder,
 }: {
   onSend: (text: string, files: File[]) => void;
   busy: boolean;
-  talk: boolean;
-  onTalk: (on: boolean) => void;
   placeholder: string;
 }) {
   const {
@@ -35,6 +31,7 @@ export function Composer({
     ai,
     stop,
     thinking,
+    talk,
     settings,
     change,
     hush,
@@ -179,8 +176,6 @@ export function Composer({
         <span className="grow" />
         <MicButton
           busy={busy}
-          talk={talk}
-          onTalk={onTalk}
           onText={(t) => (busy ? setText(t) : send(t))}
           onError={setError}
         />
@@ -190,13 +185,15 @@ export function Composer({
             <span>{L("Stop", "நிறுத்து")}</span>
           </button>
         ) : (
-          <button
-            className="btn main send"
-            disabled={!ready}
-            aria-label={L("Send", "அனுப்பு")}
-          >
-            <ArrowUp aria-hidden size={19} />
-          </button>
+          !talk && (
+            <button
+              className="btn main send"
+              disabled={!ready}
+              aria-label={L("Send", "அனுப்பு")}
+            >
+              <ArrowUp aria-hidden size={19} />
+            </button>
+          )
         )}
       </div>
       {error && (

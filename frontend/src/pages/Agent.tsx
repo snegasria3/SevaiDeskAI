@@ -1,5 +1,5 @@
 import { ClipboardList } from "lucide-react";
-import { useState } from "react";
+import { useEffect } from "react";
 import { Composer } from "../components/Composer";
 import { DropArea } from "../components/DropArea";
 import { Link } from "../components/Link";
@@ -12,18 +12,18 @@ import { useWorkspace } from "../lib/workspace";
 
 /** The agent: a conversation and nothing else. The form is a separate page at the end. */
 export function Agent() {
-  const { L, lang, ai, job, thinking, messages, evaluation } = useWorkspace();
-  const { send, begin, busy, found, people, startFor } = useRequests();
+  const { L, lang, ai, job, thinking, messages, evaluation, setTalk } =
+    useWorkspace();
+  // Leaving the page ends the talk, so nothing is recorded on the way back.
+  useEffect(() => () => setTalk(false), [setTalk]);
+  const { send, begin, busy, found, people, startFor, which, settle } =
+    useRequests();
   const { service, docs } = job;
-  // Kept here because the message box is built again when the first message opens the chat.
-  const [talk, setTalk] = useState(false);
 
   const composer = (
     <>
       <Composer
         busy={busy || thinking}
-        talk={talk}
-        onTalk={setTalk}
         onSend={(t, f) => void send(t, f)}
         placeholder={L("Type, speak or add papers", "எழுதவும், பேசவும்…")}
       />
@@ -85,6 +85,22 @@ export function Agent() {
                 >
                   {c.fields.name}
                   {c.fields.mobile && ` ··${c.fields.mobile.slice(-4)}`}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {which && (
+          <div className="next">
+            <p className="say ai">{L("Which application?", "எந்த விண்ணப்பம்?")}</p>
+            <div className="replies">
+              {which.list.map((a) => (
+                <button
+                  key={a.id}
+                  className="btn"
+                  onClick={() => void settle(a, which.status)}
+                >
+                  {a.person}: {L(a.label_en, a.label_ta)}
                 </button>
               ))}
             </div>

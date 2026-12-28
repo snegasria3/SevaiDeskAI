@@ -10,6 +10,20 @@ const LISTS = {
   community: ["SC", "ST", "MBC / DNC", "BC", "BC (Muslim)", "General"],
   activity: ["Manufacturing", "Services", "Trading"],
   change: ["Name", "Date of birth", "Address", "Photo or signature"],
+  application_type: [
+    "New PAN (Indian citizen)",
+    "New PAN (Indian entity)",
+    "New PAN (foreign citizen)",
+    "New PAN (foreign entity)",
+    "Changes or correction in an existing PAN",
+  ],
+  category: [
+    "INDIVIDUAL",
+    "COMPANY",
+    "TRUST",
+    "FIRM",
+    "HINDU UNDIVIDED FAMILY",
+  ],
 };
 /** name: [label, kind of box, may stay empty] */
 const BOXES = {
@@ -48,6 +62,11 @@ const BOXES = {
   course: ["Course applied for / படிப்பு"],
   college: ["Name of the college / கல்லூரி"],
   change: ["What should change", "select"],
+  application_type: ["Select the application type", "list"],
+  category: ["Select the applicant category (Individual, Trust, ...)", "list"],
+  firstName: ["First Name", "loose", true],
+  middleName: ["Middle Name", "loose", true],
+  lastName: ["Last Name / Surname", "loose"],
 };
 const ADDRESS = "house street village taluk state district pin";
 const PHOTO = ["Applicant photo", 50, "photo"];
@@ -156,8 +175,12 @@ const FORMS = {
     title: "Application for a new identity number",
     pages: [
       {
-        Applicant:
-          "full_name aadhaar_name birth gender father mother mobile email aadhaar",
+        Application: "application_type category",
+        Applicant: "firstName middleName lastName birth",
+      },
+      {
+        "More about the applicant":
+          "aadhaar_name gender father mother mobile email aadhaar",
         "Residence address": ADDRESS,
         Proofs: [
           ["Proof of identity", 300, "identity"],
@@ -300,7 +323,25 @@ function box(name) {
         ),
       ),
     );
+  // Some portals leave the words beside the box without joining the two, and keep an old,
+  // hidden wording and a programmer's note between them.
+  if (kind === "loose")
+    return make(
+      "div",
+      {},
+      make("label", {}, label + " ", star(optional)),
+      make("label", { class: "off" }, `Old wording: ${label} as per Aadhaar`),
+      document.createComment(" Wording changed "),
+      field("input", name, optional, {}),
+    );
   const input = {
+    // The first line of this list has a value although it is no answer.
+    list: () => {
+      const s = select(name, optional, LISTS[name]);
+      s.options[0].value = "none";
+      s.options[0].text = "----Please Select------";
+      return s;
+    },
     select: () => select(name, optional, LISTS[name]),
     state: () =>
       field("select", name, optional, { id: "st", "data-list": "state" }),

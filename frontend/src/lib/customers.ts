@@ -90,8 +90,27 @@ const PARTS = [
   "district",
   "state",
   "pincode",
+  "community",
+  "religion",
+  "birth_place",
+  "income",
+  "mobile",
+  "email",
   "aadhaar",
+  "pan",
+  "bank_account",
+  "ifsc",
 ] as const satisfies (keyof Fields)[];
+
+/** Papers that an Indian office gives. With one of them a form's "Indian citizen" is suggested. */
+const INDIAN = [
+  "passport",
+  "voter_id",
+  "aadhaar",
+  "birth_certificate",
+  "community_certificate",
+  "nativity_certificate",
+];
 
 /** What was read on the pages of one paper. */
 const readOn = (docs: Doc[]): Fields =>
@@ -185,6 +204,8 @@ export function fromCase(
           : // Lists on portals say "Salem", not "Salem District".
             value.replace(/[\s,]+(district|taluk|dt|tk|மாவட்டம்|வட்டம்)\.?$/i, "");
   }
+  if (own.some((d) => d.kind && INDIAN.includes(d.kind)))
+    read.citizen = "Indian";
   const files: CustomerFile[] = Object.values(outputs).map((o) => {
     const need = service?.requirements.find((r) => r.id === o.requirementId);
     const doc = docs.find((d) => o.docIds.includes(d.id));

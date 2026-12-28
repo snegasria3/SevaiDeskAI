@@ -6,7 +6,7 @@ import pytest
 
 from backend.agent import Runner, Turn
 from backend.catalogue import services
-from backend.vision import is_aadhaar, read_look
+from backend.vision import is_aadhaar, read_look, read_portrait
 
 FOUND = '{"found": false}'
 INVENTED = "234123412346"  # Right check digit, no real card.
@@ -56,3 +56,34 @@ def test_a_checklist_answer_carries_its_official_source():
 def test_missing_details_are_names_only():
     with pytest.raises(ValueError):
         Turn.model_validate({"text": "hi", "missing_details": ["9000000001"]})
+
+
+def page(kind, title="", **fields):
+    return read_look(FOUND, json.dumps({"kind": kind, "title": title, "fields": fields}))
+
+
+@pytest.mark.parametrize(
+    "kind, title, fields, wanted",
+    [
+        ("other", "Unique Identification Authority of India", {}, "aadhaar"),
+        ("address_proof", "Government of India", {"aadhaar": INVENTED}, "aadhaar"),
+        ("other", "Notice of the meeting", {}, "other"),
+        ("birth_certificate", "Birth certificate", {}, "birth_certificate"),
+    ],
+)
+def test_the_heading_or_the_number_says_what_a_paper_is(kind, title, fields, wanted):
+    assert page(kind, title, **fields).kind == wanted
+
+
+def test_an_aadhaar_letter_gives_the_mobile_number_and_email():
+    fields = page("aadhaar", mobile="90000 00001", email="meena@example.com").fields
+    assert (fields.mobile, fields.email) == ("9000000001", "meena@example.com")
+    assert page("aadhaar", mobile="12345").fields.mobile == ""
+
+
+def test_a_head_outside_the_photo_is_not_used():
+    inside = {"photo": [100, 50, 900, 950], "head": [300, 200, 600, 600], "people": 1}
+    assert read_portrait(json.dumps(inside)).head == (0.3, 0.2, 0.6, 0.6)
+    outside = {**inside, "photo": [700, 700, 990, 990]}
+    assert read_portrait(json.dumps(outside)).head is None
+    assert read_portrait("I see a man").photo is None

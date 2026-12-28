@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { answersTo } from "../components/NextCard";
 import { TOOL_LIST } from "../pages/tools/toolList";
 import { api } from "./api";
+import { APP_STATUS, type Application, type AppStatus } from "./applications";
+import { NEWS, statusIn } from "./calls";
 import { errorCode, type Message } from "./case";
 import { detailsIn, forAi } from "./chatDetails";
+import { appsIn } from "./clients";
 import { customersIn, withoutCustomers } from "./customers";
 import { detailFor, detailName, PRIVATE_BOX, type Customer } from "./details";
 import { missingDetails } from "./formDetails";
@@ -36,16 +39,23 @@ export function useRequests() {
     service?: string;
     said: Message;
   } | null>(null);
+  /** Several applications fit what was said about one, so the operator picks it. */
+  const [which, setWhich] = useState<{
+    list: Application[];
+    status: AppStatus;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const { service, docs } = job;
-  useEffect(() => {
+  const forget = () => {
     setFound(null);
     setPeople(null);
-  }, [service?.id]);
+    setWhich(null);
+  };
+  useEffect(forget, [service?.id]);
 
   const reply = (text: string) => {
     post({ who: "ai", text });
-    if (ai === "live" && w.settings.speak) void w.say(text);
+    if (ai === "live" && w.speaks()) void w.say(text);
   };
   const problem = (e: unknown) =>
     post({ who: "problem", text: ERROR[errorCode(e)][lang] });
@@ -134,9 +144,17 @@ export function useRequests() {
     await during(() => w.startFor(c, serviceId, [said]));
   }
 
+  /** Writes into the register what the operator said about an application. */
+  async function settle(a: Application, status: AppStatus) {
+    setWhich(null);
+    await w.changeApplication(a.id, { status });
+    // News gets a card of its own, from where the customer is told.
+    if (!NEWS.includes(status))
+      reply(`${a.person}: ${APP_STATUS[status][lang]}.`);
+  }
+
   async function send(text: string, files: File[]) {
-    setFound(null);
-    setPeople(null);
+    forget();
     if (!files.length && answered(text)) return;
     if (PRIVATE_BOX.test(text) && /\d{3,}/.test(text))
       return post({
@@ -160,11 +178,36 @@ export function useRequests() {
       const words = FROM_WORDS.includes(w.openJob.tool) ? cardWords(text) : {};
       if (files.length || Object.keys(words).length) {
         w.feedJob(files, words);
-        return post({ ...said, given: files.map((f) => f.name) });
+        return post(
+          { ...said, given: files.map((f) => f.name) },
+          {
+            who: "ai",
+            text: L(
+              "Added to the work above.",
+              "மேலே உள்ள வேலையில் சேர்த்துவிட்டேன்.",
+            ),
+          },
+        );
       }
     }
     if (!files.length && !asksService && REGISTER.test(text))
       return post(said, { who: "register", shelf: "todo" });
+    const status = files.length ? null : statusIn(text);
+    if (status) {
+      const list = appsIn(
+        text,
+        status,
+        w.applications,
+        named,
+        hit?.services.map((s) => s.id) ?? [],
+      );
+      if (list.length) {
+        post(said);
+        return list.length === 1
+          ? settle(list[0], status)
+          : setWhich({ list: list.slice(0, 6), status });
+      }
+    }
 
     // Somebody who was here before: their papers and details come back.
     const other = named.filter((c) => c.id !== job.customer);
@@ -216,5 +259,16 @@ export function useRequests() {
     await during(() => show(hit, forModel || text));
   }
 
-  return { send, begin, busy, during, found, people, startFor, reply };
+  return {
+    send,
+    begin,
+    busy,
+    during,
+    found,
+    people,
+    startFor,
+    which,
+    settle,
+    reply,
+  };
 }

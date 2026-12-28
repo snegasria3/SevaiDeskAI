@@ -1,4 +1,4 @@
-import { SquarePen } from "lucide-react";
+import { ExternalLink, SquarePen } from "lucide-react";
 import { useState } from "react";
 import { practiceFor } from "../lib/portals";
 import { go } from "../lib/router";
@@ -25,26 +25,38 @@ export function ToPortal({
     if (name && !extension) go("/fill");
   };
   const stopped = busy || openConflicts.length > 0;
-  // An invented customer goes to the practice portal only.
+  const real = service.apply_url || service.official_url;
+  // An invented customer is filled into the practice portal only. The real one can be looked at.
   if (job.trial)
     return (
-      <button
-        className={"btn" + (main ? " main" : "")}
-        disabled={stopped}
-        onClick={() => void start(practiceFor(service))}
-      >
-        <SquarePen aria-hidden size={16} />
-        {extension
-          ? L("Fill the practice portal", "பயிற்சி போர்டலை நிரப்பு")
-          : L("Add the extension first", "முதலில் நீட்டிப்பைச் சேர்")}
-      </button>
+      <>
+        <button
+          className={"btn" + (main ? " main" : "")}
+          disabled={stopped}
+          onClick={() => void start(practiceFor(service))}
+        >
+          <SquarePen aria-hidden size={16} />
+          {extension
+            ? L("Fill the practice portal", "பயிற்சி போர்டலை நிரப்பு")
+            : L("Add the extension first", "முதலில் நீட்டிப்பைச் சேர்")}
+        </button>
+        <a
+          className="btn"
+          href={real}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <ExternalLink aria-hidden size={16} />
+          {L("See the real portal", "உண்மையான போர்டலைப் பார்")}
+        </a>
+      </>
     );
   return (
     <>
       <button
         className={"btn" + (main ? " main" : "")}
         disabled={stopped}
-        onClick={() => void start(service.official_url)}
+        onClick={() => void start(real)}
       >
         <SquarePen aria-hidden size={16} />
         {L("Fill on the portal", "போர்டலில் நிரப்பு")}
@@ -55,7 +67,7 @@ export function ToPortal({
           disabled={stopped}
           onClick={() => void start(practiceFor(service))}
         >
-          {L("Practise first", "முதலில் பயிற்சி")}
+          {L("Practice portal", "பயிற்சி போர்டல்")}
         </button>
       )}
       {nameless && (

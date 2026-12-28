@@ -1,3 +1,4 @@
+import { NO_CALLS, type CallAccount } from "./calls";
 import type { Lang } from "./types";
 
 export type AgentModel =
@@ -18,6 +19,8 @@ export interface Settings {
   keepWork: boolean;
   keepDays: number;
   lockMinutes: number;
+  /** The operator's own agent for calls to customers. */
+  calls: CallAccount;
 }
 
 export const DEFAULTS: Settings = {
@@ -31,6 +34,7 @@ export const DEFAULTS: Settings = {
   keepWork: true,
   keepDays: 7,
   lockMinutes: 15,
+  calls: NO_CALLS,
 };
 
 export const MODELS: { id: AgentModel; name: string; price: string }[] = [

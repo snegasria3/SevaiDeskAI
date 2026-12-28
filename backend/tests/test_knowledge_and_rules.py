@@ -122,6 +122,9 @@ def test_vague_or_unknown_search_does_not_guess():
     assert len(find_services("pension")) > 1
     assert find_services("qwerty zxcv") == []
     assert find_services("8 passport size photos") == []
+    assert find_services("8 passport photos") == []
+    assert find_services("பாஸ்போர்ட் போட்டோ 8 வேணும்") == []
+    assert [s.id for s in find_services("new passport")] == ["passport-new"]
 
 
 def test_tool_search():

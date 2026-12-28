@@ -7,13 +7,22 @@ import {
   learn,
   matchPage,
   matchWithAi,
+  partFor,
   pathOf,
   rowValue,
   toFill,
   type Row,
 } from "./matching";
 import * as portal from "./portal";
-import { load, save, type Form, type Person, type Prefs } from "./store";
+import {
+  isPractice,
+  load,
+  recall,
+  save,
+  type Form,
+  type Person,
+  type Prefs,
+} from "./store";
 
 export type Stop =
   /** CAPTCHA, OTP, password or a declaration. */
@@ -75,6 +84,10 @@ export const needs = (rows: Row[]) => rows.filter(wrong);
 const waitsForYou = (rows: Row[]) =>
   rows.some((r) => r.state === "yours" && r.box.empty);
 
+/** An invented customer goes into practice portals only, whoever asks. */
+export const mayFill = async (tab: number, person: Person | null) =>
+  !person?.trial || isPractice((await chrome.tabs.get(tab)).url);
+
 /** Fills some rows and notes what really stands in the boxes afterwards. */
 export async function fillRows(
   tab: number,
@@ -83,6 +96,7 @@ export async function fillRows(
   prefs: Prefs,
   only: (r: Row) => boolean = () => true,
 ): Promise<Row[]> {
+  if (!(await mayFill(tab, person))) return rows;
   const ready = rows.filter(
     (r) => only(r) && !r.unsure && r.state !== "yours" && rowValue(r, person),
   );
@@ -149,10 +163,13 @@ export async function look(
   signal: AbortSignal,
 ): Promise<{ page: portal.Page; rows: Row[]; aiFailed: boolean }> {
   const page = await portal.scan(tab);
+  const applying = await recall("applying");
+  const mine = applying?.person === person?.id && applying?.tab === tab;
   let rows = matchPage(
     page,
     person,
     formFor((await load("forms")) ?? [], page),
+    (mine && applying?.service) || person?.wants,
   );
   let aiFailed = false;
   if (ai && rows.some((r) => r.state === "unknown"))
@@ -323,7 +340,10 @@ export async function afterYou(
     control.now = false;
     from = 0;
     hooks.count(0);
-    if (!(await hooks.verify())) return "changed";
+    const same = await hooks.verify().catch(() => null);
+    if (same === false) return "changed";
+    // The page left while it was read back.
+    if (same === null) continue;
     if (signal.aborted) return null;
     const pressed = await portal.press(tab, button.id, true);
     const after =
@@ -356,7 +376,7 @@ export async function stillThere(
     .map((r) => ({
       id: r.box.id,
       value: rowValue(r, person),
-      part: r.once ? null : r.part,
+      part: partFor(r),
       file: null,
     }));
   const now = new Map(

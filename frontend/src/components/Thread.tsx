@@ -1,6 +1,5 @@
 import {
   Check,
-  ChevronDown,
   Copy,
   ExternalLink,
   FileText,
@@ -11,91 +10,18 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Source } from "../lib/api";
-import type { Message, Run } from "../lib/case";
-import { ERROR, LANGUAGE, TOOL } from "../lib/words";
+import type { Message } from "../lib/case";
+import { ERROR, LANGUAGE } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Brief } from "./Brief";
 import { CustomerLine } from "./CustomerLine";
 import { JobCard } from "./JobCard";
 import { Kolam } from "./Kolam";
+import { NewsCard } from "./NewsCard";
 import { NextCard } from "./NextCard";
-import { PaperCard } from "./Papers";
 import { RegisterCard } from "./RegisterCard";
-
-/** What the agent did for one message. Open while it works, one line when it is done. */
-function RunCard({ run }: { run: Run }) {
-  const { L, lang, job } = useWorkspace();
-  const live = run.state === "working";
-  const [open, setOpen] = useState<boolean | null>(null);
-  const docs = run.steps.flatMap(
-    (s) => job.docs.find((d) => d.id === s.docId) ?? [],
-  );
-  const lines = run.steps.filter((s) => !s.docId);
-  if (!live && !run.steps.length) return null;
-  // The papers are the result, so they stay in view. The steps fold away.
-  const shown = open ?? (live || docs.length > 0);
-  const seconds = Math.max(1, Math.round(run.ms / 1000));
-  const title = {
-    working: L("Working…", "செய்கிறது…"),
-    done: docs.length
-      ? L(
-          `Checked ${docs.length} ${docs.length === 1 ? "paper" : "papers"} in ${seconds} s`,
-          `${docs.length} ஆவணங்கள் ${seconds} விநாடியில் சரிபார்க்கப்பட்டன`,
-        )
-      : L(`Done in ${seconds} s`, `${seconds} விநாடியில் முடிந்தது`),
-    stopped: L("Stopped", "நிறுத்தப்பட்டது"),
-    failed: L("Could not finish", "முடிக்க இயலவில்லை"),
-  }[run.state];
-  return (
-    <section className={"run " + run.state} aria-label={title}>
-      <button
-        className="run-head"
-        aria-expanded={shown}
-        disabled={!run.steps.length}
-        onClick={() => setOpen(!shown)}
-      >
-        {live ? (
-          <LoaderCircle aria-hidden size={16} className="spin" />
-        ) : run.state === "done" ? (
-          <Check aria-hidden size={16} />
-        ) : (
-          <TriangleAlert aria-hidden size={16} />
-        )}
-        <span>{title}</span>
-        {run.steps.length > 0 && (
-          <ChevronDown aria-hidden size={16} className="turn-arrow" />
-        )}
-      </button>
-      {shown && run.steps.length > 0 && (
-        <div className="run-body">
-          {docs.length > 0 && (
-            <div className="papers-grid">
-              {docs.map((d) => (
-                <PaperCard key={d.id} doc={d} />
-              ))}
-            </div>
-          )}
-          {lines.length > 0 && (
-            <ol>
-              {lines.map((s) => (
-                <li key={s.id} className={s.status}>
-                  {s.status === "running" ? (
-                    <LoaderCircle aria-hidden size={14} className="spin" />
-                  ) : s.status === "done" ? (
-                    <Check aria-hidden size={14} />
-                  ) : (
-                    <TriangleAlert aria-hidden size={14} />
-                  )}
-                  <span>{s.text ?? TOOL[s.tool]?.[lang] ?? s.tool}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
+import { Thinking } from "./Thinking";
+import { Words } from "./Words";
 
 function CustomerNote({
   message: m,
@@ -143,7 +69,7 @@ function Reply({
   const [copied, setCopied] = useState(false);
   return (
     <div className="turn">
-      <p className="say ai">{text}</p>
+      <Words text={text} fresh={last} />
       {sources.length > 0 && (
         <div className="sources">
           <span>{L("Sources", "ஆதாரங்கள்")}</span>
@@ -253,8 +179,17 @@ function Sent({
 
 /** The conversation, ending with whatever the agent needs now. */
 export function Thread({ children }: { children?: ReactNode }) {
-  const { L, lang, messages, runs, job, openJob, voiceError, thinking } =
-    useWorkspace();
+  const {
+    L,
+    lang,
+    messages,
+    runs,
+    job,
+    openJob,
+    isSettled,
+    voiceError,
+    thinking,
+  } = useWorkspace();
   const end = useRef<HTMLDivElement>(null);
   const last = messages.findLastIndex((m) => m.who === "ai");
   const run = runs.at(-1);
@@ -290,7 +225,7 @@ export function Thread({ children }: { children?: ReactNode }) {
       case "you":
         return (
           <div key={i} className="you">
-            {(m.docs || m.given?.length) && (
+            {(m.docs || Boolean(m.given?.length)) && (
               <Sent docs={m.docs} names={m.names} given={m.given} />
             )}
             {m.text && <p className="say you">{m.text}</p>}
@@ -298,7 +233,7 @@ export function Thread({ children }: { children?: ReactNode }) {
         );
       case "run": {
         const r = runs.find((x) => x.id === m.run);
-        return r && <RunCard key={i} run={r} />;
+        return r && <Thinking key={i} run={r} />;
       }
       case "problem":
         return (
@@ -311,6 +246,20 @@ export function Thread({ children }: { children?: ReactNode }) {
         return <CustomerLine key={i} message={m} />;
       case "job":
         return <JobCard key={m.id} message={m} />;
+      case "news":
+        return (
+          <NewsCard
+            key={i}
+            message={m}
+            last={
+              !messages
+                .slice(i + 1)
+                .some(
+                  (x) => x.who === "news" && x.application === m.application,
+                )
+            }
+          />
+        );
       case "register":
         return <RegisterCard key={i} shelf={m.shelf} />;
       case "note":
@@ -359,7 +308,7 @@ export function Thread({ children }: { children?: ReactNode }) {
                 <>
                   {children}
                   {/* One thing at a time: a photo or PDF job comes before the application. */}
-                  {!openJob && <NextCard />}
+                  {!openJob && !isSettled && <NextCard />}
                 </>
               )}
             </div>

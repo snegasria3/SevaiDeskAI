@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .accounts import ACCESS, Accounts, account_routes
 from .agent import Turn, as_lines, run_turn
+from .calls import CallBody, CallProblem, Calls
 from .catalogue import categories, services
 from .config import ROOT, Settings
 from .desk import DeskTurn, MatchBody, desk_turn, match_boxes
@@ -49,7 +50,9 @@ SECURITY_HEADERS = {
 
 def spoken(text: str, limit: int = 420) -> str:
     """Whole sentences up to a limit, because speech is charged by the letter."""
-    text = " ".join(text.split())
+    # A list is read as sentences.
+    text = re.sub(r"(?m)^\s*(?:[-•*]|\d+[.)])\s+", "", text)
+    text = " ".join(re.sub(r"(?<![.?!:;,])\n+", ". ", text.strip()).split())
     if len(text) <= limit:
         return text
     cut = max(text.rfind(mark, 0, limit) for mark in (". ", "? ", "! "))
@@ -98,6 +101,8 @@ class SayBody(Body):
     text: str = Field(min_length=1, max_length=900)
     # The languages of the voice model. A customer's note may be in any of them.
     lang: Literal["ta", "en", "hi", "te", "kn", "ml", "bn", "mr", "gu"] = "ta"
+    # For a message to a customer: how it should sound, where the voice can do that.
+    feeling: Literal["", "warm", "happy"] = ""
 
 
 class Pair(Body):
@@ -129,10 +134,12 @@ def create_app(
     sarvam: Sarvam | None = None,
     official: Official | None = None,
     accounts: Accounts | None = None,
+    calls: Calls | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     official = official or Official(settings.live_sources)
     accounts = accounts or Accounts(settings)
+    calls = calls or Calls()
     ledger = sarvam.ledger if sarvam else Ledger(settings)
     has_key = bool(settings.sarvam_api_key.get_secret_value().strip())
 
@@ -316,27 +323,31 @@ def create_app(
         await call(live(request).check_key)
         return {"ok": True}
 
+    async def picture(request: Request, consent: bool, most: int = 1_500_000) -> bytes:
+        if not consent:
+            raise HTTPException(400, {"code": "consent"})
+        data = await request.body()
+        if not data.startswith(b"\xff\xd8\xff") or len(data) > most:
+            raise HTTPException(415, {"code": "file_type"})
+        return data
+
     @app.post("/api/look")
     async def look(request: Request, consent: bool = False):
         """Finds, turns, names and first-reads one photographed page."""
         provider = live(request)
-        if not consent:
-            raise HTTPException(400, {"code": "consent"})
-        data = await request.body()
-        if not data.startswith(b"\xff\xd8\xff") or len(data) > 1_500_000:
-            raise HTTPException(415, {"code": "file_type"})
-        return await call(provider.look, data)
+        return await call(provider.look, await picture(request, consent))
+
+    @app.post("/api/portrait")
+    async def portrait(request: Request, consent: bool = False):
+        """Finds the photo and the head in a picture of a person. The browser cuts it."""
+        provider = live(request)
+        return await call(provider.portrait, await picture(request, consent))
 
     @app.post("/api/look/again")
     async def look_again(request: Request, consent: bool = False):
         """A third, independent reading for a page that two models read differently."""
         provider = live(request)
-        if not consent:
-            raise HTTPException(400, {"code": "consent"})
-        data = await request.body()
-        if not data.startswith(b"\xff\xd8\xff") or len(data) > 2_000_000:
-            raise HTTPException(415, {"code": "file_type"})
-        return await call(provider.third_look, data)
+        return await call(provider.third_look, await picture(request, consent, 2_000_000))
 
     @app.post("/api/tamil-name")
     async def tamil_name(body: NameBody, request: Request):
@@ -408,8 +419,20 @@ def create_app(
         """Reads a reply or a customer's note aloud."""
         provider = live(request)
         no_identity_numbers(body.text)
-        audio = await call(provider.speak, spoken(body.text), f"{body.lang}-IN")
+        audio = await call(provider.speak, spoken(body.text), f"{body.lang}-IN", body.feeling)
         return Response(audio, media_type="audio/mpeg")
+
+    @app.post("/api/call")
+    async def ring(body: CallBody, request: Request):
+        """Rings one customer through the operator's own calling agent."""
+        key = request.headers.get("x-calling-key", "").strip()
+        if not OWN_KEY.fullmatch(key):
+            raise HTTPException(422, {"code": "call_key"})
+        no_identity_numbers(body.words)
+        try:
+            return {"id": await asyncio.to_thread(calls.ring, body, key)}
+        except CallProblem as error:
+            raise HTTPException(502, {"code": error.code}) from error
 
     @app.post("/api/extract")
     async def extract(

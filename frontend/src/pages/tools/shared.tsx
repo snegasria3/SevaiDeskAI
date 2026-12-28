@@ -9,6 +9,8 @@ import { pdfInfo, renderPages } from "../../lib/pdf";
 import { printFile } from "../../lib/print";
 import { useFeed, useInChat } from "../../lib/toolFeed";
 import { ERROR, NOTE } from "../../lib/words";
+import { findPortrait, portraitCrop } from "../../lib/portrait";
+import type { Crop, Portrait } from "../../lib/types";
 import { useWorkspace } from "../../lib/workspace";
 
 export interface Made {
@@ -149,6 +151,50 @@ export function usePicture(onError: (code: string | null) => void) {
     }
   }
   return { picture, open };
+}
+
+const WHOLE: Crop = { x: 0, y: 0, w: 1, h: 1 };
+/**
+ * What to cut from a photo of a person. The head is found once for each picture; another size
+ * only cuts it again. `ratio` null means the picture is not a portrait, so nothing is looked for.
+ */
+export function usePortrait(
+  picture: Picture | null,
+  ratio: number | null,
+  share: number,
+) {
+  const { ai, settings } = useWorkspace();
+  const [found, setFound] = useState<{ of: Picture; at: Portrait } | null>(
+    null,
+  );
+  const [crop, setCrop] = useState(WHOLE);
+  const wanted = ratio !== null;
+  const mayAsk = ai === "live" && settings.readPapers;
+  const known = found !== null && found.of === picture;
+  useEffect(() => {
+    if (!picture || !wanted || known) return;
+    const stop = new AbortController();
+    void findPortrait(picture.file, mayAsk, stop.signal)
+      .catch(() => ({ photo: null, head: null }))
+      .then((at) => {
+        if (!stop.signal.aborted) setFound({ of: picture, at });
+      });
+    return () => stop.abort();
+  }, [known, mayAsk, picture, wanted]);
+  useEffect(() => {
+    setCrop(
+      picture && ratio && known
+        ? portraitCrop(found.at, picture.width, picture.height, ratio, share)
+        : WHOLE,
+    );
+  }, [found, known, picture, ratio, share]);
+  return {
+    crop,
+    setCrop,
+    /** Where the photo is in the picture, without rulers and frame. */
+    photo: (known && found.at.photo) || WHOLE,
+    ready: Boolean(picture && (known || !wanted)),
+  };
 }
 
 /** The first page of a PDF as a picture, so an e-Aadhaar can be used like a photo of the card. */

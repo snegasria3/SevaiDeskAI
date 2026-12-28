@@ -29,7 +29,9 @@ import { useAccount, useIdle } from "./useAccount";
 import { useAgent } from "./useAgent";
 import { useCaseStore } from "./useCaseStore";
 import { useAttachments } from "./useAttachments";
+import type { Application } from "./applications";
 import { useApplications } from "./useApplications";
+import { useCalls } from "./useCalls";
 import { useCustomerCase } from "./useCustomerCase";
 import { useCustomers } from "./useCustomers";
 import { useFiles } from "./useFiles";
@@ -89,9 +91,15 @@ function useWorkspaceValue() {
   const files = useFiles(store);
   const { rebuild, place, arrange, addFiles } = files;
   const onSent = useRef<(form: SentForm) => Promise<void>>(async () => {});
+  const onNews = useRef<(a: Application) => void>(() => undefined);
   const clients = useCustomers(session, settings, ai, store, onSent);
   const { customers, fillOnPortal, knownCustomer } = clients;
   const { voice, voiceError, say, hush } = useVoice(lang);
+  /** The operator talks instead of typing: listen, answer aloud, listen again. */
+  const [talk, setTalk] = useState(false);
+  const aloud = useRef(false);
+  aloud.current = talk || settings.speak;
+  const speaks = useCallback(() => aloud.current, []);
   const [askClear, setAskClear] = useState(false);
   const [caseStep, setCaseStep] = useState<CaseStep>("list");
   const { startJob, forgetJobs, endJob, ...toolJobs } = useToolJobs();
@@ -364,6 +372,7 @@ function useWorkspaceValue() {
     knownCustomer,
     say,
     hush,
+    speaks,
   });
 
   // The checklist goes into the talk once, after the reply that opened it.
@@ -397,6 +406,8 @@ function useWorkspaceValue() {
     job,
     person: person.fields.name ?? "",
     onSent,
+    onNews,
+    catalogue,
     session,
     settings,
     evaluation,
@@ -408,11 +419,46 @@ function useWorkspaceValue() {
     rebuild,
   });
 
-  const { applications, deleteApplication } = register;
-  /** True once the portal has taken this application. Then its line in the register stays. */
-  const isSent = applications.some(
-    (a) => a.id === caseId.current && a.status !== "open",
+  const { applications, deleteApplication, changeApplication } = register;
+  const { centre, name: operator } = session?.account ?? {};
+  const calls = useCalls({
+    settings,
+    customers,
+    shop: centre || operator || "SevaiDesk",
+    changeApplication,
+  });
+  const { callWithNews } = calls;
+  const { watchFor } = clients;
+  useEffect(
+    () =>
+      watchFor(
+        applications.flatMap((a) =>
+          a.status === "sent" && a.number && a.number.length > 5
+            ? [
+                {
+                  app: a.id,
+                  customer: a.customer ?? "",
+                  person: a.person,
+                  title: a.label_en,
+                  number: a.number,
+                },
+              ]
+            : [],
+        ),
+      ),
+    [applications, watchFor],
   );
+  useEffect(() => {
+    onNews.current = (a) => {
+      post({ who: "news", application: a.id, status: a.status });
+      callWithNews(a);
+    };
+  }, [callWithNews, post]);
+  /** True once the portal has taken this application. Then its line in the register stays. */
+  const status = applications.find((a) => a.id === caseId.current)?.status;
+  const isSent = status !== undefined && status !== "open";
+  /** Nothing is left to ask, unless the office sent it back. */
+  const isSettled = isSent && status !== "returned";
   /** Ends this application. One that was never submitted is also deleted from this computer. */
   const discard = useCallback(() => {
     if (!isSent) void deleteApplication(caseId.current);
@@ -498,12 +544,16 @@ function useWorkspaceValue() {
     ...register,
     ...clients,
     ...linked,
+    ...calls,
     keeps,
     ...attachments,
     voice,
     voiceError,
     say,
     hush,
+    speaks,
+    talk,
+    setTalk,
     session,
     settings,
     change,
@@ -526,6 +576,7 @@ function useWorkspaceValue() {
     askClear,
     setAskClear,
     isSent,
+    isSettled,
     discard,
     clear,
     newCase,

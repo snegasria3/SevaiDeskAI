@@ -9,11 +9,18 @@ import {
   type IdCard,
 } from "../../lib/cards";
 import { valueOf, type Customer } from "../../lib/details";
-import { decode, encode } from "../../lib/image";
+import { decode, encode, render } from "../../lib/image";
 import { cardSheet } from "../../lib/pdf";
+import { HEAD } from "../../lib/portrait";
 import { useAuto, useGiven, useGivenValues } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
-import { CustomerPick, photoOf, useMaker, usePicture } from "./shared";
+import {
+  CustomerPick,
+  photoOf,
+  useMaker,
+  usePicture,
+  usePortrait,
+} from "./shared";
 
 const EMPTY: IdCard = {
   org: "",
@@ -27,11 +34,15 @@ const EMPTY: IdCard = {
   address: "",
 };
 
+/** The shape of the photo on the card. */
+const PHOTO = 0.8;
+
 /** A new card for the staff of a shop or the pupils of a school. Never one of the state. */
 export function NewCardTool() {
   const { L, session } = useWorkspace();
   const { busy, make, reset, view, setError } = useMaker();
   const { picture, open } = usePicture(setError);
+  const { crop, ready: cut } = usePortrait(picture, PHOTO, HEAD.card);
   const [card, setCard] = useState<IdCard>({
     ...EMPTY,
     org: session?.account.centre ?? "",
@@ -64,25 +75,29 @@ export function NewCardTool() {
     set(Object.fromEntries(known));
   });
 
+  const portrait = useCallback(async () => {
+    if (!picture || !cut) return null;
+    const whole = await decode(picture.file);
+    const wide = Math.min(900, crop.w * whole.width);
+    const photo = render(whole, { width: wide, height: wide / PHOTO, crop });
+    whole.close();
+    return photo;
+  }, [crop, cut, picture]);
   // The card on the screen is the card that will be printed.
   useEffect(() => {
     let gone = false;
     void (async () => {
       await fontsReady();
-      const photo = picture && (await decode(picture.file));
-      const front = cardFront(card, photo, colour, upright);
-      photo?.close();
+      const front = cardFront(card, await portrait(), colour, upright);
       if (!gone) setLook(front.toDataURL("image/jpeg", 0.85));
     })();
     return () => void (gone = true);
-  }, [card, colour, picture, upright]);
+  }, [card, colour, portrait, upright]);
 
   const run = () =>
     make(async () => {
       await fontsReady();
-      const photo = picture && (await decode(picture.file));
-      const front = cardFront(card, photo, colour, upright);
-      photo?.close();
+      const front = cardFront(card, await portrait(), colour, upright);
       const back = cardBack(card, colour, upright);
       const [a, b] = await Promise.all(
         [front, back].map((c) => encode(c, "image/png")),
@@ -99,7 +114,7 @@ export function NewCardTool() {
       ];
     });
   const ready = Boolean(card.org.trim() && card.name.trim() && !refused);
-  useAuto(ready && Boolean(picture), () => void run());
+  useAuto(ready && cut, () => void run());
   const field = (key: keyof IdCard, en: string, ta: string, max = 40) => (
     <label key={key}>
       {L(en, ta)}
@@ -195,7 +210,7 @@ export function NewCardTool() {
       )}
       <button
         className="btn main"
-        disabled={!ready || busy}
+        disabled={!ready || busy || Boolean(picture && !cut)}
         onClick={() => void run()}
       >
         {L("Make the card", "அட்டையைத் தயாரி")}

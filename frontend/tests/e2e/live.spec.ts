@@ -29,7 +29,7 @@ test("the sample case with real AI: read, place, catch the wrong date, speak", a
   await shot("working");
   const next = page.locator(".next");
   await expect(next).toContainText("21/04/1998", { timeout: 75_000 });
-  console.log("REPLY ", await page.locator(".turn .say").last().innerText());
+  console.log("REPLY ", await page.locator(".turn .words").last().innerText());
   await page.waitForTimeout(500);
   await shot("difference");
   const audio = await heard;

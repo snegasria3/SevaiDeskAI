@@ -32,8 +32,14 @@ README.md describes the code. The `sevaidesk-readiness` skill defines document p
 - To match boxes, AI gets the words on the form and the names of the details, never their values.
 - **Fill on the portal** is the operator's go-ahead, so the extension fills the first real form in that tab by itself (`auto` in `store.ts`).
 - What the operator says beside a form is read by `frontend/src/lib/spoken.ts` first. Only sentences it does not understand go to AI, with long numbers replaced by marks (`hideNumbers`). A sentence about a password, OTP or CAPTCHA goes nowhere.
-- The ten practice applications (`TRIALS` in `trials.ts`, `job.trial`) must work without AI and never offer a real portal. A practice customer is never saved.
+- The ten practice applications (`TRIALS` in `trials.ts`, `job.trial`) must work without AI. The real portal may be opened to look at, but the extension never fills it for them (`mayFill` in `work.ts`). A practice customer is never saved.
 - A customer is saved by itself once the papers give a name with a mobile, date of birth or Aadhaar and no open difference about it (owner, 28 December 2026), when the operator keeps data on this computer. The number that the portal shows goes into the register.
+- Applications are part of the Customers page, and what the agent did is under each reply (`components/Thinking.tsx`). There is no Applications or Activity page (owner, 28 December 2026).
+- After "submitted", "approved" or "sent back" the customer may be called (owner, 28 December 2026). `backend/calls.py` is the only code that places a call. The words come from `callWords` in `lib/calls.ts`: no name, number or amount, and they say that an AI speaks. Never call for a practice customer. A call that starts by itself has a countdown that can be stopped.
+- The extension reads a decision only from a portal's status page and only beside a known application number (`decisionIn` in `receipt.ts`). Doubt changes nothing.
+- Mobile, PAN and bank details are read from papers for the operator's browser only.
+- `EXPRESSIVE_TTS_MODEL` names a voice that is not public yet. Never write its name into code, tests, docs or posts. It is "Sarvam's latest TTS model".
+- There is one voice button, Talk.
 - Shop jobs are found by `find_tool` in `backend/search.py` without AI and run in the browser. A new job needs a line in `JOBS`, a view in `pages/tools/views.tsx` and a test. Match Tamil words by their stem.
 - Never make a card, certificate or seal that looks like the government's. `looksOfficial` in `cards.ts` refuses it.
 - Letters and closing words use `writer_model`. The planning model can use up its whole length on thinking in Tamil and return nothing.

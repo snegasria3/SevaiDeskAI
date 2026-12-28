@@ -19,9 +19,15 @@ def contains(text: str, term: str) -> bool:
     return term.removesuffix("\u0bcd") in text
 
 
+PASSPORT_PHOTO = re.compile(
+    r"passport[ -]?(?:size|photos?|போட்டோ|புகைப்பட)|பாஸ்போர்ட் ?(?:சைஸ்|அளவு|போட்டோ|புகைப்பட)"
+)
+
+
 def find_services(query: str, limit: int = 5) -> list[Service]:
     text = normalize(query)
-    text = text.replace("passport size", " ")
+    # A passport photo is a job at the counter, not an application for a passport.
+    text = PASSPORT_PHOTO.sub(" ", text)
     scored: list[tuple[int, Service]] = []
     for s in services().values():
         terms = [normalize(t) for t in (*s.aliases, s.label_en, s.label_ta)]

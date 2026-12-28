@@ -1,4 +1,5 @@
 import { plain } from "./details";
+import { splitName, type NamePart } from "./names";
 
 /** Words that official lists use for the same thing. */
 const SAME: string[][] = [
@@ -15,6 +16,8 @@ const SAME: string[][] = [
   ["obc", "other backward class", "other backward classes"],
   ["tamil nadu", "tamilnadu", "tn", "தமிழ்நாடு"],
   ["yes", "y", "ஆம்"],
+  // "Citizen of India?" is answered by a box with yes and no, or by a list of countries.
+  ["indian", "india", "indian citizen", "இந்தியர்", "இந்தியா", "yes"],
   ["no", "n", "இல்லை"],
 ];
 const MONTHS = [
@@ -70,7 +73,7 @@ export function pickOption(options: string[], value: string): number {
   return only(part);
 }
 
-export type Part = "day" | "month" | "year" | "first" | "middle" | "last";
+export type Part = "day" | "month" | "year" | NamePart;
 
 /** Which part of a date a list of options holds, going by the options themselves. */
 export function datePart(options: string[]): "day" | "month" | "year" | null {
@@ -101,10 +104,7 @@ export function partOf(value: string, part: Part): string {
   if (part === "day") return date?.[3] ?? "";
   if (part === "month") return date?.[2] ?? "";
   if (part === "year") return date?.[1] ?? "";
-  const words = value.split(/\s+/).filter(Boolean);
-  if (part === "first") return words[0] ?? "";
-  if (part === "last") return words.length > 1 ? words[words.length - 1] : "";
-  return words.slice(1, -1).join(" ");
+  return splitName(value)[part];
 }
 
 /** Picks a date part, where lists may say 4, 04, Apr or April. */

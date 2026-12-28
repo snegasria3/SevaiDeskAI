@@ -1,5 +1,6 @@
 /** Decides which detail goes into which box. Words first, then AI for what is left. */
 import { api } from "../src/lib/api";
+import { choiceFor } from "../src/lib/choices";
 import {
   customKeys,
   detailFor,
@@ -8,6 +9,7 @@ import {
   valueOf,
 } from "../src/lib/details";
 import { readLimits } from "../src/lib/fileLimits";
+import { namePartOf, splitName } from "../src/lib/names";
 import { datePart, type Part } from "../src/lib/options";
 import { fileFor, fileFrom } from "./files";
 import { fitFile } from "./fit";
@@ -22,8 +24,8 @@ export interface Row {
   fixed: string | null;
   /** The operator's choice for this customer only. It is not learned. */
   once?: string;
-  /** Who decided: words on the form, an earlier visit, AI, or the operator. */
-  how: "words" | "learned" | "ai" | "you" | null;
+  /** Who decided: words on the form, the open application, an earlier visit, AI, the operator. */
+  how: "words" | "service" | "learned" | "ai" | "you" | null;
   state: FillState | "unknown" | "yours" | "waiting" | "too_big";
   /** AI was not certain of the box or worked out the value, so the operator looks first. */
   unsure?: boolean;
@@ -35,14 +37,13 @@ export interface Row {
 const asWords = (hint: string) =>
   hint.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_\-.[\]]+/g, " ");
 
-const partOfName = (label: string): Part | null =>
-  /first name|given name/i.test(label)
-    ? "first"
-    : /middle name/i.test(label)
-      ? "middle"
-      : /last name|surname/i.test(label)
-        ? "last"
-        : null;
+/** "Father's details: First name" asks for the father, not for the applicant. */
+const SECTION_OF =
+  /^(name of |details of )?(the )?(father|mother|spouse|husband)|^(father|mother|spouse|husband)('?s)? /i;
+const whose = (key: string | null, section: string) =>
+  key === "name" && SECTION_OF.test(section)
+    ? (detailFor(section) ?? key)
+    : key;
 
 export const sameMark = (a: Mark, b: Mark) =>
   a.type === b.type &&
@@ -56,10 +57,12 @@ export function matchPage(
   page: Page,
   person: Person | null,
   form: Form | null,
+  /** The application that is being filled, when the web app opened this page for it. */
+  service = "",
 ): Row[] {
   const custom = customKeys(person?.fields ?? {});
   let date: string | null = null;
-  return page.boxes.map((box): Row => {
+  const rows = page.boxes.map((box): Row => {
     const row: Row = {
       box,
       key: null,
@@ -69,23 +72,30 @@ export function matchPage(
       state: "waiting",
     };
     if (box.yours) return { ...row, state: "yours" };
+    const { label, hint } = box.mark;
+    const namePart = namePartOf(label) ?? namePartOf(asWords(hint));
+    // Not learned: the next application on this form may be of another kind.
+    const set = choiceFor(service, box.options);
+    if (set) return { ...row, fixed: set, how: "service" };
     const known = form?.rules.find((r) => sameMark(r.mark, box.mark));
     if (known)
       return {
         ...row,
         key: known.key,
-        part: known.part,
+        part: known.part ?? (known.key?.endsWith("name") ? namePart : null),
         fixed: known.fixed,
         how: "learned",
       };
-    const { label, hint } = box.mark;
     if (box.type === "file") row.key = fileFor(label || asWords(hint), person);
     else {
       row.part = datePart(box.options);
-      row.key = detailFor(label, custom) ?? detailFor(asWords(hint), custom);
+      row.key = whose(
+        detailFor(label, custom) ?? detailFor(asWords(hint), custom),
+        box.mark.section,
+      );
       // Day, month and year often share one label, or have none of their own.
       if (row.part) row.key = row.key === "date_of_birth" ? row.key : date;
-      else row.part = row.key?.endsWith("name") ? partOfName(label) : null;
+      else if (row.key?.endsWith("name")) row.part = namePart;
       if (
         box.type !== "text" &&
         box.type !== "date" &&
@@ -100,6 +110,17 @@ export function matchPage(
       how: row.key ? "words" : null,
       state: row.key ? "waiting" : "unknown",
     };
+  });
+  return rows.map((r) => {
+    if (r.part !== "last" || !r.key || !person) return r;
+    const value = person.fields[r.key] ?? "";
+    // Portals refuse initials in a name, so the written out one is looked at first.
+    if (splitName(value).initial)
+      return { ...r, unsure: r.key !== "name" || !person.fields.surname };
+    // Where only the last name is a must, a person with one name has it there.
+    const first = rows.find((x) => x.part === "first" && x.key === r.key);
+    const single = r.box.required && !first?.box.required;
+    return single && !/\s/.test(value.trim()) ? { ...r, part: null } : r;
   });
 }
 
@@ -152,8 +173,17 @@ export const rowValue = (r: Row | Rule, person: Person | null): string => {
   if (r.fixed !== null) return r.fixed;
   if (!r.key || !person) return "";
   if (r.key.startsWith("file:")) return fileFrom(person, r.key)?.name ?? "";
-  return valueOf(person.fields, r.key);
+  const value = valueOf(person.fields, r.key);
+  if (r.part !== "first" && r.part !== "middle" && r.part !== "last")
+    return value;
+  // Only the applicant's father is known, so only their initial can be written out.
+  const own = r.key === "name" ? person.fields : {};
+  const cut = splitName(value, own.father_name);
+  return (cut.initial && r.part === "last" && own.surname) || cut[r.part];
 };
+/** The page itself cuts only a date. A name is cut here, where the father's name is known. */
+export const partFor = (r: Row): Part | null =>
+  r.once || ["first", "middle", "last"].includes(r.part ?? "") ? null : r.part;
 
 /** The value, and the file itself when the box wants one. */
 export async function toFill(
@@ -181,7 +211,7 @@ export async function toFill(
   return {
     id: row.box.id,
     value: rowValue(row, person),
-    part: row.once ? null : row.part,
+    part: partFor(row),
     file: null,
   };
 }
@@ -189,7 +219,9 @@ export async function toFill(
 /** What to remember about a form, so the next visit needs no thinking. */
 export const learn = (rows: Row[]): Rule[] =>
   rows
-    .filter((r) => (r.key || r.fixed !== null) && !r.unsure)
+    .filter(
+      (r) => (r.key || r.fixed !== null) && !r.unsure && r.how !== "service",
+    )
     .map(({ box, key, part, fixed }) => ({
       mark: box.mark,
       type: box.type,

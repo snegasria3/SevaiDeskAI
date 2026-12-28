@@ -117,40 +117,6 @@ export function compareDates(a: string, b: string): Conflict["reason"] | null {
   return "value";
 }
 
-const LABELS: [keyof Fields, RegExp][] = [
-  [
-    "father_name",
-    /^\s*(?:father(?:'s)?(?:\s+name)?|s\/o|d\/o|தந்தை(?:\s*பெயர்|யின் பெயர்)?)\s*[:-]\s*(.+)$/i,
-  ],
-  [
-    "name",
-    /^\s*(?:name(?:\s+of\s+[a-z ]+)?|applicant name|பெயர்|விண்ணப்பதாரர் பெயர்)\s*[:-]\s*(.+)$/i,
-  ],
-  [
-    "date_of_birth",
-    /^\s*(?:date of birth|dob|birth date|பிறந்த தேதி)\s*[:-]\s*(.+)$/i,
-  ],
-  ["address", /^\s*(?:address|முகவரி)\s*[:-]\s*(.+)$/i],
-  [
-    "monthly_income",
-    /^\s*(?:monthly (?:income|salary)|gross salary|மாத வருமானம்)\s*[:-]\s*(.+)$/i,
-  ],
-];
-
-/** Reads labelled lines from text already in a digital PDF. No AI is involved. */
-export function fieldsFromText(text: string): Fields {
-  const fields: Fields = {};
-  for (const line of text.split("\n"))
-    for (const [key, pattern] of LABELS) {
-      const value = line.match(pattern)?.[1].trim();
-      if (value && !fields[key]) {
-        fields[key] = value.slice(0, 200);
-        break;
-      }
-    }
-  return fields;
-}
-
 /** The one of two readings that a third reader also saw, or null when it helps neither. */
 function agreed(
   a: string,

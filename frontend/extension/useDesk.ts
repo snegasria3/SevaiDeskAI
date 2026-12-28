@@ -23,6 +23,7 @@ import {
   fillRows,
   goButton,
   look,
+  mayFill,
   needs,
   rememberForm,
   stillThere,
@@ -43,6 +44,7 @@ import * as portal from "./portal";
 import type { Mark, Recorded } from "./shapes";
 import {
   changePerson,
+  isApp,
   load,
   PREFS,
   recall,
@@ -185,23 +187,54 @@ export function useDesk() {
     await remember({ done: all.slice(0, 100) });
   }, []);
 
-  /** The portal took the form. The web app gets its number for the register. */
+  /** Remembers whose application is in a tab, until the portal has taken it. */
+  const track = useCallback(async (tab: number, who: Person) => {
+    const old = await recall("applying");
+    const same = old?.person === who.id && old.tab === tab;
+    if (same && old.before !== undefined) return;
+    const { title } = await portal.scan(tab);
+    const seen = await portal.received(tab);
+    await remember({
+      applying: {
+        ...(same
+          ? old
+          : { person: who.id, tab, app: "", service: who.wants ?? "" }),
+        at: Date.now(),
+        title,
+        before: seen ? seen.number || "*" : "",
+      },
+    });
+  }, []);
+  /** The portal took the form. The web app gets its number for the register, once. */
+  const taking = useRef(false);
   const accepted = useCallback(
-    async (title: string, tab: number, who: Person) => {
-      void note(title, who.fields.name ?? "", true);
+    async (
+      tab: number,
+      who: Person,
+      here = tab,
+    ): Promise<"taken" | "failed" | "other"> => {
+      if (taking.current) return "other";
+      taking.current = true;
       const applying = await recall("applying");
       const mine = applying?.person === who.id && applying.tab === tab;
-      const number = await portal.received(tab).catch(() => "");
-      setReceipt(number);
-      if (!number && !mine) return;
-      await remember({ applying: undefined });
+      if (mine) await remember({ applying: undefined });
+      taking.current = false;
+      if (!mine) return "other";
+      const got = await portal.received(here, true).catch(() => null);
+      const title = applying.title ?? "";
+      void note(title, who.fields.name ?? "", !got?.failed);
+      setReceipt(got?.number ?? "");
+      if (got?.failed) return "failed";
       await tellSent({
-        app: mine ? applying.app : "",
+        app: applying.app,
+        service: applying.service,
         customer: who.id,
         person: who.fields.name ?? "",
         title,
-        number,
+        number: got?.number ?? "",
+        ...(who.trial ? { trial: true as const } : {}),
       });
+      return "taken";
     },
     [note],
   );
@@ -298,6 +331,71 @@ export function useDesk() {
     };
   }, [peek]);
 
+  // The operator often ends the form by hand: pays, uploads, presses the last button. So the tab
+  // is watched until the portal says that it took the application.
+  useEffect(() => {
+    let looking = false;
+    /** A status page that the operator opened says what the office decided. */
+    const news = async () => {
+      const waiting = (await recall("waiting")) ?? [];
+      const tab = waiting.length ? await currentTab() : null;
+      // The web app shows the same numbers, and is no portal.
+      if (!tab?.id || !tab.url || isApp(tab.url)) return;
+      if (await portal.needsLeave(tab.url)) return;
+      const numbers = waiting.map((w) => w.number);
+      for (const { number, status } of await portal.decided(tab.id, numbers)) {
+        const left = (await recall("waiting")) ?? [];
+        const one = left.find((w) => w.number === number);
+        if (!one) continue;
+        await remember({ waiting: left.filter((w) => w !== one) });
+        void note(one.title, one.person, status === "approved");
+        await tellSent({ ...one, status });
+      }
+    };
+    const watch = async () => {
+      if (looking || stopper.current) return;
+      looking = true;
+      try {
+        await news();
+        const applying = await recall("applying");
+        const who = applying && now.current.people[applying.person];
+        if (!who || Date.now() - applying.at > 3 * 3_600_000) return;
+        const tab = await currentTab();
+        // Some portals show the receipt in a new tab.
+        const its =
+          tab?.id === applying.tab || tab?.openerTabId === applying.tab;
+        if (!tab?.id || !its || !tab.url) return;
+        if (await portal.needsLeave(tab.url)) return;
+        const seen = await portal.scan(tab.id);
+        if (seen.payment || seen.buttons.some((b) => b.role === "next")) return;
+        const form = seen.boxes.length > 1;
+        if (applying.before === undefined)
+          return void (form && (await track(tab.id, who)));
+        const got = await portal.received(tab.id);
+        if (!got || got.failed || stopper.current) return;
+        // While the form is still there, only a new number counts.
+        if ((got.number || "*") === applying.before) return;
+        if (form && !got.number) return;
+        if ((await accepted(applying.tab, who, tab.id)) !== "taken") return;
+        setPage(seen);
+        setRows([]);
+        setResult({
+          stop: "done",
+          page: seen,
+          rows: [],
+          pages: 1,
+          filled: 0,
+        });
+      } catch {
+        // The page is just changing. The next look is soon.
+      } finally {
+        looking = false;
+      }
+    };
+    const timer = setInterval(() => void watch(), 3_000);
+    return () => clearInterval(timer);
+  }, [accepted, note, track]);
+
   const say = useCallback((en: string, ta: string, tone: "" | "bad" = "") => {
     setWords({ text: { en, ta }, tone });
   }, []);
@@ -370,6 +468,15 @@ export function useDesk() {
         return null;
       }
       try {
+        if (!(await mayFill(tab, who))) {
+          say(
+            "This is a practice customer, so I only show the real portal and write nothing.",
+            "இவர் பயிற்சி வாடிக்கையாளர். உண்மையான போர்டலைப் பார்க்க மட்டும் முடியும், எதுவும் எழுதமாட்டேன்.",
+          );
+          finish(mine);
+          return null;
+        }
+        await track(tab, who);
         const out = await workForm(
           tab,
           who,
@@ -389,7 +496,7 @@ export function useDesk() {
         setRows(out.rows);
         setResult(out);
         if (out.stop === "done" && !out.page.boxes.length)
-          void accepted(out.page.title, tab, who);
+          void accepted(tab, who);
         finish(mine);
         if (["yours", "submit"].includes(out.stop)) goOn.current(out, tab);
         settle(out.stop);
@@ -405,7 +512,7 @@ export function useDesk() {
         return null;
       }
     },
-    [accepted, begin, finish, openTab, say, settle],
+    [accepted, begin, finish, openTab, say, settle, track],
   );
   autoStart.current = (tab, list) => {
     void (async () => {
@@ -470,12 +577,26 @@ export function useDesk() {
         return next;
       };
       if (after.payment) return void show("payment");
-      if (after.boxes.length) return void fillAll(who, true);
+      // A result page can still have a box, for example to search.
+      const took = after.boxes.length
+        ? await portal.received(tab).catch(() => null)
+        : null;
+      if (after.boxes.length && (!took || took.failed))
+        return void fillAll(who, true);
       if (start.boxes.some((b) => b.yours === "password"))
         return goOn.current(show("home"), tab);
       show("done");
-      void accepted(out.page.title, tab, who);
-    })();
+      if ((await accepted(tab, who)) === "failed")
+        say(
+          "The portal shows an error. Check there whether it was submitted.",
+          "போர்டல் பிழை காட்டுகிறது. சமர்ப்பிக்கப்பட்டதா என்று அங்கு பார்க்கவும்.",
+          "bad",
+        );
+    })().catch(() => {
+      // The tab was closed, or the extension was updated.
+      finish(mine);
+      settle("stuck");
+    });
   };
 
   /** Submits now, on the operator's word. The page still refuses while a box is open. */
@@ -548,7 +669,16 @@ export function useDesk() {
   const setRow = useCallback(
     async (id: string, part: Partial<Row>) => {
       const old = now.current.rows.find((r) => r.box.id === id);
-      const known = now.current.person;
+      let known = now.current.person;
+      // An initial that was written out once is remembered as the surname.
+      if (old?.unsure && old.key === "name" && old.part === "last" && known) {
+        const surname = part.once ?? rowValue(old, known);
+        known = { ...known, fields: { ...known.fields, surname } };
+        const next = known;
+        setPeople((all) => ({ ...all, [next.id]: next }));
+        now.current.person = next;
+        await changePerson(next);
+      }
       // Confirmed once, it counts as a normal detail of the customer.
       if (old?.unsure && old.key && known?.guessed?.includes(old.key)) {
         const { key } = old;
@@ -675,7 +805,7 @@ export function useDesk() {
       const tab = await openTab();
       const id = tab && (await portal.focused(tab).catch(() => null));
       const who = now.current.person;
-      if (!tab || !id || !who)
+      if (!tab || !id || !who || !(await mayFill(tab, who)))
         return say(
           "Click a box in the form first.",
           "முதலில் படிவத்தில் ஒரு கட்டத்தைச் சொடுக்கவும்.",

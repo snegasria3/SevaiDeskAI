@@ -19,6 +19,8 @@ export interface ServiceSummary {
   authority: string;
   window_status: "open" | "closed" | "not_cycle_based" | "unknown";
   official_url: string;
+  /** The form itself, or "" when the official page is where it starts. */
+  apply_url?: string;
   last_checked: string;
   summary_en: string;
   summary_ta: string;
@@ -155,8 +157,17 @@ export interface Fields {
   district?: string;
   state?: string;
   pincode?: string;
-  /** From an Aadhaar only. It stays on this device. */
+  community?: string;
+  religion?: string;
+  birth_place?: string;
+  /** Numbers and contacts. They stay on this device and never go to the planning model. */
+  income?: string;
+  mobile?: string;
+  email?: string;
   aadhaar?: string;
+  pan?: string;
+  bank_account?: string;
+  ifsc?: string;
 }
 
 export interface Quality {
@@ -168,6 +179,12 @@ export interface Quality {
 export interface Corner {
   x: number;
   y: number;
+}
+
+/** Where a portrait is in its picture: the photo itself, and the head from hair to chin. */
+export interface Portrait {
+  photo: Crop | null;
+  head: Crop | null;
 }
 
 /** Where the paper is in the picture and how to turn it upright. */
@@ -199,6 +216,8 @@ export interface Doc {
   fieldSource: "none" | "pdf_text" | "sarvam" | "typed";
   /** null until the page has been found. Then every copy is made from this shape. */
   page: PageShape | null;
+  /** Of a photo of a person: what to cut. */
+  portrait?: Portrait;
   /** The straightened page, small, for the screen. */
   cleanThumb: string | null;
   kind: string | null;

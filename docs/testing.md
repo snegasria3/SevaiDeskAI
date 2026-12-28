@@ -4,9 +4,9 @@ Last full run: 28 December 2026, Windows 11.
 
 | Check | Result |
 |---|---|
-| Backend tests | 182 passed |
-| Unit tests | 210 passed |
-| Browser tests, 1440×900 and 390×844 | 86 passed, 25 of them with the real extension in Edge. One more needs paid AI; it was run by itself and passed |
+| Backend tests | 203 passed |
+| Unit tests | 265 passed |
+| Browser tests, 1440×900 and 390×844 | 88 passed, 25 of them with the real extension in Edge. Five needed a second run after a fix in the tests or the app. One more needs paid AI and was last run before the evening's changes |
 | Rule search, 44 fixed questions | 43 correct |
 | Type checks and lint | No errors |
 
@@ -30,11 +30,15 @@ Whether the real model finds the Aadhaar number on a real card has not been test
 
 ## Ten applications
 
-`tests/e2e/practice.spec.ts` does all ten with the real extension and AI off: income, community, nativity, first graduate, old age pension, new PAN, PAN correction, voter registration, PM-Kisan and Udyam. Each run starts at **Fill forms**, takes the invented papers, fills the practice portal and attaches the files. The test then types the OTP or CAPTCHA and ticks the declaration, as an operator would, and checks that the number from the portal is in **Applications**.
+`tests/e2e/practice.spec.ts` does all ten with the real extension and AI off: income, community, nativity, first graduate, old age pension, new PAN, PAN correction, voter registration, PM-Kisan and Udyam. Each run starts at **Fill forms**, takes the invented papers, fills the practice portal and attaches the files. The test then types the OTP or CAPTCHA and ticks the declaration, as an operator would, and checks that the number from the portal is in the chat and with the customer. One of them then opens the portal's status page, and "Approved" must appear in the chat by itself.
 
 ## Shop jobs and Talk
 
 `jobs.spec.ts` makes an ID card, a passport photo sheet and other files in the chat, and fails if anything is sent to AI. `talk.spec.ts` gives the browser an invented recording as its microphone: the app notices that the speaker has finished, answers aloud, listens again without a press, and stops at **End**. That test found a fault: Talk switched itself off after the first sentence, because the message box was built again when the chat opened. It is fixed.
+
+## Calls to customers
+
+`calls.spec.ts` uses an invented calling service. An approval said in the chat starts the countdown; **Stop** must mean that nothing goes out, and the next one goes out once, with the right number and without the customer's name in the words. Without a calling agent, the message can be heard, sent or phoned by hand. `test_calls.py` checks the hours, the errors and that nothing is kept. **No real call has been made.**
 
 ## Form filling
 
@@ -121,6 +125,15 @@ They found four faults, now fixed:
 
 Both failed sentences were then asked in similar words and worked. This is a small sample.
 
+**28 December, evening: photo crop and the voice for customers.** Invented data only, under ₹1 by our own estimate.
+
+| Asked | Result |
+|---|---|
+| A drawn portrait inside a frame, with rulers and "3.4 cm" and "4.5 cm" beside it | The photo was found within a few pixels of its frame, and the sheet shows only the face and shoulders |
+| The message "approved" in Tamil and "sent back" in English with Sarvam's latest TTS model | Both were spoken in about 5 s. Nobody has judged yet how they sound on a phone |
+
+One drawing is not a sample. Try your own photos before you rely on it.
+
 ## Live Sarvam check
 
 Run on invented data only. All four services answered: chat with tools, text to speech, speech to text, and Document AI. Total estimated cost was ₹3.02, over several runs.
@@ -161,5 +174,6 @@ $env:E2E_URL="https://sevaidesk-ai.vercel.app"; npm.cmd --prefix frontend run te
 - Real microphones in a noisy shop, or real operators
 - Firefox and Safari
 - An independent security review of sign-in and the encrypted cases
+- A real phone call to a customer
 - Filling or uploading on any real portal, and the question the browser asks before the extension may work on a new site
 - The extension in Chrome, and its microphone

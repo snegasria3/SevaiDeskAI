@@ -1,4 +1,4 @@
-import { fieldsFromText } from "./compare";
+import { fieldsFromText, kindFromText } from "./paperText";
 import { bestPapers, cleanScan, papersIn, toPortalType } from "./enhance";
 import {
   bytesOf,
@@ -17,6 +17,7 @@ import {
   type Drawable,
 } from "./image";
 import { compressPdf, pdfInfo, pdfText, renderPages, scansToPdf } from "./pdf";
+import { findPortrait, HEAD, portraitCrop } from "./portrait";
 import type { Crop, Doc, Output, PageShape, Requirement } from "./types";
 
 export interface PrepareOptions {
@@ -119,11 +120,12 @@ export async function readUpload(
       1,
     );
     guess ??= suggest(text.slice(0, 200), wanted);
+    doc.kind = kindFromText(text);
     const fields = fieldsFromText(text);
     if (Object.keys(fields).length) {
       doc.fields = fields;
       doc.fieldSource = "pdf_text";
-      // The PDF already holds its text, so nothing has to be sent to be read.
+      // Good enough without AI. With AI the page is still looked at, for what has no label.
       doc.stage = "read";
     }
   } else {
@@ -327,11 +329,7 @@ async function preparePicture(
     const signature = r.media === "signature";
     const crop =
       options.crop ??
-      (signature
-        ? inkBox(bitmap)
-        : ratio
-          ? centreCrop(bitmap.width, bitmap.height, ratio)
-          : { x: 0, y: 0, w: 1, h: 1 });
+      (signature ? inkBox(bitmap) : cutPortrait(doc, bitmap, ratio));
     const notes =
       ratio || options.crop || crop.w * crop.h < 0.98 ? ["cropped"] : [];
     let width = spec?.width_px ?? crop.w * bitmap.width;
@@ -377,6 +375,44 @@ async function preparePicture(
   } finally {
     original.close();
   }
+}
+
+/** The face in the middle where AI found it, else the middle of the photo. */
+function cutPortrait(
+  { portrait }: Doc,
+  { width, height }: Drawable,
+  ratio: number | null,
+): Crop {
+  const whole = { x: 0, y: 0, w: 1, h: 1 };
+  if (!ratio) return portrait?.photo ?? whole;
+  return portrait
+    ? portraitCrop(portrait, width, height, ratio, HEAD.card)
+    : centreCrop(width, height, ratio);
+}
+
+/** Looks for the person in a photo. A printed frame, rulers and sizes are left out of every copy. */
+export async function portraitOf(
+  doc: Doc,
+  signal?: AbortSignal,
+): Promise<Partial<Doc>> {
+  if (doc.mime === "application/pdf" || doc.page?.turns) return {};
+  const portrait = await findPortrait(doc.file, true, signal);
+  if (!portrait.photo && !portrait.head) return {};
+  return { portrait, page: { corners: null, turns: 0, by: "ai" } };
+}
+
+/** A photo or signature without what lies around it. */
+function pictureAlone(doc: Doc, bitmap: ImageBitmap): Drawable {
+  const { portrait, page } = doc;
+  if (doc.kind === "photo" && portrait) {
+    const ratio = 35 / 45;
+    const { width: w, height: h } = bitmap;
+    const crop = portrait.head
+      ? portraitCrop(portrait, w, h, ratio, HEAD.card)
+      : portrait.photo!;
+    return render(bitmap, { width: crop.w * w, height: crop.h * h, crop });
+  }
+  return page ? cutOut(bitmap, page) : bitmap;
 }
 
 function cutOut(source: Drawable, page: PageShape): Drawable {
@@ -449,10 +485,9 @@ export async function showClean(doc: Doc): Promise<Partial<Doc>> {
   const picture = doc.kind === "photo" || doc.kind === "signature";
   const bitmap = await decode(doc.file);
   try {
-    const canvas =
-      picture && doc.page
-        ? cutOut(bitmap, doc.page)
-        : clean(doc.file, bitmap, doc.page).canvas;
+    const canvas = picture
+      ? pictureAlone(doc, bitmap)
+      : clean(doc.file, bitmap, doc.page).canvas;
     return {
       cleanThumb: await thumbnail(canvas),
       quality: inspect(
@@ -471,12 +506,9 @@ export async function copyOf(doc: Doc): Promise<Blob> {
   const bitmap = await decode(doc.file);
   try {
     const picture = doc.kind === "photo" || doc.kind === "signature";
-    const page =
-      picture && doc.page
-        ? cutOut(bitmap, doc.page)
-        : picture
-          ? bitmap
-          : clean(doc.file, bitmap, doc.page).canvas;
+    const page = picture
+      ? pictureAlone(doc, bitmap)
+      : clean(doc.file, bitmap, doc.page).canvas;
     return (await fitScan(page, 900_000)).blob;
   } finally {
     bitmap.close();

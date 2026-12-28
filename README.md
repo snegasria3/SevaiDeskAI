@@ -10,9 +10,9 @@ Built for the Sarvam AI Year-End Hackathon, December 2026.
 
 ![Home page](docs/images/home.png)
 
-![Notes for a new PAN: which papers count as each proof, the cost, and the official pages](docs/images/agent.png)
+![What a new PAN needs: which papers count as each proof, and the size of each file](docs/images/agent.png)
 
-![The end of a practice application: checked details, and one button to fill the portal](docs/images/end.png)
+![An approved application in the chat, with the message for the customer](docs/images/news.png)
 
 ## Why it exists
 
@@ -24,7 +24,7 @@ A certificate application can fail because one paper has a different date of bir
 2. Type "make an id card", add any photo, then type "Meena Ravi, teacher, Example School". The card is ready to print. No key is needed.
 3. Open **Fill forms** and add the extension once, as described below. Then press one of the **10 practice applications**. The customer, the papers and the portal are invented.
 4. Press **Fill the practice portal**. The extension fills every box and attaches the papers. You type the OTP or CAPTCHA and tick the declaration, and it submits.
-5. Open **Applications**. The application number from the portal is already there, with the customer.
+5. Open the agent again. It says that the application was submitted, with the number from the portal, and offers to tell the customer. The same line is under **Customers**.
 
 **More to try**, below the ten, has a sample case with phone photos and two dates of birth that do not match. To see the agent read papers, open **Settings** and add your own Sarvam API key. One sample case costs about ₹6.
 
@@ -34,8 +34,9 @@ A certificate application can fail because one paper has a different date of bir
 |---|---|---|
 | A customer comes | Says what they want in the chat: "பான் கார்டு புதுசா எடுக்கணும்" | Nothing yet |
 | Papers | Adds photos of all papers at once and answers short questions | Once the papers give a name, the customer is saved under **Customers** by itself |
-| The form | Presses **Fill on the portal**, then does the OTP, CAPTCHA, declaration and payment | The number from the portal goes into **Applications** |
+| The form | Presses **Fill on the portal**, then does the OTP, CAPTCHA, declaration and payment | The number from the portal is saved with the customer, and the customer can be called |
 | Between customers | "8 passport photos", "print this Aadhaar front and back", "make this PDF 100 KB" | Nothing |
+| The office decides | Opens the portal's status page beside the assistant, or types "Lakshmi's certificate is approved" | The new status. The customer is called to come and collect, or to bring what is missing |
 | The same customer again | "Lakshmi-க்கு வருமானச் சான்றிதழ்". The saved details are used, so nothing is typed twice | A new line for that customer |
 | Evening | "What is pending?" shows what to submit, follow up or hand over, and what is unpaid | Status, reminder and charge |
 
@@ -46,7 +47,7 @@ A certificate application can fail because one paper has a different date of bir
 3. Press one of the ten practice applications, or add a customer under **Customers**.
 4. Open a practice portal, press the SevaiDesk button in the browser bar, choose the customer, and press **Fill this form**.
 
-From checked papers it is one press: **Fill on the portal** saves the customer, opens the portal in a new tab, opens the assistant beside it, and fills the first form it finds. On a site you use for the first time, press **Allow** once in the panel.
+From checked papers it is one press: **Fill on the portal** saves the customer, opens the real portal in a new tab, opens the assistant beside it, and fills the first form it finds. On a site you use for the first time, press **Allow** once in the panel. **Practice portal** opens our invented copy of the form instead. Invented customers can only look at the real portal, never fill it.
 
 One sign-in covers both: the extension takes it from the app, so keep the app open in a tab.
 
@@ -67,9 +68,12 @@ One sign-in covers both: the extension takes it from the app, so keep the app op
 
 - **Does the jobs of a shop inside the chat.** Say "make an id card", "8 passport photos", "hide the Aadhaar number" or "write a letter to the bank". It asks for the photo or the words, makes the file and offers print and download. These jobs run in the browser, free and without AI; only a letter draft uses AI. It never makes a card or certificate that looks like the government's.
 - **Remembers the customer.** Once the papers give a name with a date of birth, mobile or Aadhaar, and no difference about it is open, the customer is saved or updated by itself. Every application has a line with its number, status, reminder and charge.
-- **Talk mode.** Press **Talk** and keep your hands on the scanner. It listens, notices when you have finished, answers aloud and listens again.
-- **Makes a voice note for the customer**, such as "your certificate is ready", without their name or number in it.
-- **Works as an agent.** It plans, uses tools, checks the result and goes on until it needs a decision. It asks one question at a time, with buttons. Papers are read as soon as they are added; Settings can turn that off. Every step, model, time and cost is in **Activity**.
+- **Calls the customer.** When an application is submitted, approved or sent back, an AI voice can phone the customer from the centre's number and say what to do next. The words hold no name, number or amount, and say that an AI is speaking. A countdown of ten seconds can be stopped. This needs the operator's own calling agent at Sarvam ([how to set it up](docs/deploy.md#part-5-calls-to-customers-optional)). Without it, the operator hears the same message, plays it over their own phone, or sends it by WhatsApp.
+- **Notices the result.** The extension reads "approved" or "returned" from a portal's status page beside the application number, and says so in the chat.
+- **One voice button.** Press **Talk** and keep your hands on the scanner. It listens, notices when you have finished, answers aloud and listens again.
+- **Shows its work.** Each reply opens to the steps it took, the models, the time and the cost, and that record can be saved.
+- **Knows what a paper is.** A full Aadhaar letter, a card or a PDF is named by what it shows, not by its file. The address, mobile number and date of birth on it are used, so nobody types them again.
+- **Works as an agent.** It plans, uses tools, checks the result and goes on until it needs a decision. It asks one question at a time, with buttons. Papers are read as soon as they are added; Settings can turn that off.
 - **Finds the page in any photo**: tilted, sideways, shadowed, or white paper on a white table. A corner can be moved by hand.
 - **Understands both sides of a card**, in one photo or two. It keeps front and back and puts them on one page.
 - **Reads each page twice.** A vision model and Document AI read separately. Where they differ, a third model reads without seeing the first two. If two of three agree, that is settled; if not, the operator chooses.
@@ -85,6 +89,7 @@ One sign-in covers both: the extension takes it from the app, so keep the app op
 - **Writes a note for the customer** in ten languages, listing what to bring next time.
 - **Answers questions from official rules.** "Is Aadhaar enough as birth proof?" is answered from the reviewed rules, with a link to the official page. If the rules do not cover it, the agent says so.
 - **Needs a sign-in.** Email and password, or Google. Settings, the API key and saved cases stay on the operator's computer, encrypted. The app signs out when idle.
+- **Crops a portrait by the face.** Printed rulers, frames and size labels around a photo are left out. AI only points at the face; the picture itself is not changed.
 - **18 photo and print tools**, by chat or from **Photo & PDF**: fix any file, resize, passport sheet, white background, pictures on A4, ID card maker, card front and back, hide a number, compress, join, split, straighten, PDF to JPG, rename many files, letter, bio-data, QR code for UPI or WhatsApp, and age on a date.
 
 21 services have a checklist taken from official pages. The other 29 only link to the official site, because their documents are not verified. [See the full list with sources](docs/coverage.md).
@@ -130,6 +135,8 @@ Browser                                   Server (keeps nothing)
 | Transliterate | The customer's name in Tamil letters. The operator confirms it before it is written |
 | `dictate-v1-2026-11-05` | Spoken messages as clean text |
 | `saaras:v4`, `bulbul:v4-flash` | Speech beside a portal and as a fallback, and spoken replies |
+| Sarvam's latest TTS model | Messages to customers with a warm voice, where the account has it. Otherwise `bulbul:v4-flash` |
+| Sarvam Voice Agents | The phone call itself, with the operator's own agent and number |
 
 All are called through Sarvam. The model that plans sees document kinds and which details differ. It does not see names, dates or file names from the papers.
 
@@ -144,7 +151,7 @@ All are called through Sarvam. The model that plans sees document kinds and whic
 | Human approval | A form is submitted only after the operator did their own part on it or said "submit". Payment and declarations are always theirs. Papers go to AI only after a yes. Two papers that differ are cleared only by the operator |
 | Self-correction | After filling, every box is read back. A refused file is made again to the size the portal names. Two of three readers settle a misread word |
 | Evaluation | 44 fixed questions in Tamil and English measure the rule search: `python -m scripts.evaluate`. It is free |
-| Audit | Every step, model, time and cost is in Activity |
+| Audit | Every step, model, time and cost is under the reply it belongs to |
 
 The model chooses tools. It does not decide requirements, sizes or readiness; those come from reviewed files in `knowledge/` and code in `backend/rules.py`. An answer is recorded only if the model quotes the operator's own words, and the server checks the quote.
 
@@ -153,6 +160,7 @@ The model chooses tools. It does not decide requirements, sizes or readiness; th
 | `backend/` | API, rules, agent, page reading, Sarvam client, spending limit |
 | `backend/desk.py` | Matching a form's boxes, and the agent beside a portal |
 | `frontend/extension/` | The browser extension: `page.ts` works inside the portal, `work.ts` is the autopilot, `jobs.ts` records and runs |
+| `backend/calls.py` | The only code that places a phone call. Between 9:00 and 21:00 only |
 | `frontend/public/practice/` | Invented portals for practice and tests. `forms.js` holds the ten applications |
 | `frontend/src/pages/tools/` | The photo, PDF and print jobs, used by the chat and by the tools page |
 | `backend/official.py`, `knowledge/official.json` | Live reading of official pages, and the dated copy used when they are down |
@@ -180,6 +188,7 @@ The server stores no customer data. Customers and applications are saved only on
 - **Customers** are kept the same way until the operator deletes them. The extension holds a copy in memory only; signing out or closing the browser empties it. Forms and jobs it learns hold the names of boxes, not what was written.
 - **Without Supabase settings**, for example on your own computer, accounts exist only in that browser. The password makes the key (PBKDF2, 600,000 rounds) and cannot be recovered.
 - **Sent to Sarvam:** messages and voice recordings, and the first page of each paper that is added while **Read papers with AI** is on in Settings. The app does not ask each time, so tell your customers. Turn it off and papers stay on the computer. Pairs of names that differ are then sent for an opinion. Sarvam keeps data until the period set in the Sarvam account (Settings, Workspace, Data policy). If no period is set, it is kept.
+- **Calls:** the customer's mobile number and the message go to Sarvam's calling service through this app's server, which keeps neither. Call only customers who agreed to be called.
 - **Your API key** goes through this app's server with each request and is not stored or logged there. The hosted app has no key of its own.
 
 ## Limits
@@ -187,7 +196,9 @@ The server stores no customer data. Customers and applications are saved only on
 - It does not do literally everything that is asked. It has the jobs listed here; for others it says so. It cannot browse any site on its own, and it never makes government cards.
 - It does not type passwords, pass a CAPTCHA, tick a declaration, pay, decide eligibility or check that a document is genuine. The operator does.
 - It submits after your part, so look at the form before you type the CAPTCHA. Some offices may not allow this; turn it off in the panel's settings.
-- Sarvam Cowork and Content Studio are not part of this app, because they are websites without an API. Sarvam's phone voice agents are not used either: at a counter, Talk mode does the same work for less.
+- Sarvam Cowork and Content Studio are not part of this app, because they are websites without an API. No real phone call has been made in our tests: that needs a rented number and identity papers (KYC) from the centre.
+- It learns of an approval only when the operator opens the portal's status page beside the assistant, or says so. It does not sign in to portals to look.
+- With an Aadhaar, birth certificate or similar paper, "Indian citizen" is chosen on a form. An Aadhaar is not legal proof of citizenship, so look at that box before the declaration.
 - Form filling was tested only on our own practice portals. A real portal may be built differently, change, or block extensions. Try each one with care, and check its rules on such tools.
 - The extension is loaded from a folder. It is not in the Chrome Web Store. It needs a computer with Edge or Chrome.
 - Customers do not sync between computers or with Google Sheets.

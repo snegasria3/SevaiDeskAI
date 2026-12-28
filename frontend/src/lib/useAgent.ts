@@ -28,7 +28,14 @@ import {
   openItems,
   personOf,
 } from "./nextStep";
-import { pageForLooking, pageForReading, shapeOf, showClean } from "./prepare";
+import { practiceFor } from "./portals";
+import {
+  pageForLooking,
+  pageForReading,
+  portraitOf,
+  shapeOf,
+  showClean,
+} from "./prepare";
 import type { AiMode, Answer, Fields } from "./types";
 import type { useAccount } from "./useAccount";
 import type { CaseStore } from "./useCaseStore";
@@ -60,6 +67,8 @@ interface Needs {
   knownCustomer: () => Customer | null;
   say: (text: string) => Promise<void>;
   hush: () => void;
+  /** Replies are spoken: always when the operator talks, else if they chose it. */
+  speaks: () => boolean;
 }
 
 /** The browser's half of the agent: it does the file work and reports back to the server. */
@@ -78,6 +87,7 @@ export function useAgent({
   knownCustomer,
   say,
   hush,
+  speaks,
 }: Needs) {
   const { lang } = account.settings;
   const [messages, setMessages] = useState<Message[]>([]);
@@ -138,19 +148,30 @@ export function useAgent({
         const fromEye: Fields = Object.fromEntries(
           Object.entries(eye.fields).filter(([, v]) => v),
         );
-        const typed = ["typed", "pdf_text"].includes(doc()!.fieldSource);
+        const { fieldSource, fields: before, kind: byText } = doc()!;
+        // Text inside a PDF is exact. What it does not name still comes from the reading.
+        const exact = fieldSource === "pdf_text";
+        const typed = exact || fieldSource === "typed";
         patchDoc(id, {
           page,
-          kind: eye.kind,
+          kind: eye.kind === "other" ? (byText ?? "other") : eye.kind,
           side: eye.side,
           legible: eye.legible,
           cutOff: eye.cut_off,
           readings: { eye: fromEye },
+          ...(exact ? { fields: { ...fromEye, ...before } } : {}),
           ...(typed ? {} : { fields: fromEye, fieldSource: "sarvam" as const }),
         });
+        if (eye.kind === "photo" && !byHand)
+          patchDoc(id, await portraitOf(doc()!, signal));
+        if (gone()) return { ...seen, ok: false, problem: "stopped" };
         patchDoc(id, await showClean(doc()!));
         const picture = ["photo", "signature"].includes(eye.kind);
-        if (!picture && account.latest.current.reading === "careful") {
+        if (
+          !picture &&
+          !exact &&
+          account.latest.current.reading === "careful"
+        ) {
           patchDoc(id, { stage: "reading" });
           try {
             const reader = await api.extract(
@@ -353,7 +374,10 @@ export function useAgent({
             );
             return [];
           }
-          const url = latest.current.service?.official_url ?? null;
+          // An invented customer is never taken to a real portal.
+          const { service: s, trial } = latest.current;
+          const url =
+            s && (trial ? practiceFor(s) : s.apply_url || s.official_url);
           const name = await fillOnPortal(url);
           line(
             key,
@@ -466,7 +490,12 @@ export function useAgent({
         setMessages((m) => [...m, { who: "run", run: id }]);
         working.current = id;
         let seen: Observation[] = [];
-        const unread = added.filter((d) => d.stage !== "read");
+        // The text of a PDF is known already. AI still looks at the page for the rest.
+        const unread = added.filter(
+          (d) =>
+            d.stage !== "read" ||
+            (d.fieldSource === "pdf_text" && account.latest.current.readPapers),
+        );
         if (unread.length)
           seen = await readDocs(
             unread.map((d) => d.id),
@@ -543,6 +572,7 @@ export function useAgent({
                   id: `${round}-${e.id}`,
                   tool: e.tool,
                   status: e.status,
+                  ...(e.about ? { about: e.about } : {}),
                   ms: e.ms,
                 });
             },
@@ -582,7 +612,7 @@ export function useAgent({
           .filter(Boolean)
           .join(" ")
           .slice(0, 900);
-        if (spoken && account.latest.current.speak) void say(spoken);
+        if (spoken && speaks()) void say(spoken);
         return null;
       } catch (error) {
         if (!alive()) return null;
@@ -612,6 +642,7 @@ export function useAgent({
       readDocs,
       refreshAi,
       say,
+      speaks,
       step,
     ],
   );

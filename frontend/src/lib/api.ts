@@ -1,3 +1,4 @@
+import type { CallAccount } from "./calls";
 import type {
   AiMode,
   Answer,
@@ -174,6 +175,7 @@ export type AgentEvent =
       id: number;
       tool: string;
       status: "running" | "done" | "failed";
+      about?: string;
       ms?: number;
     }
   | ({ type: "done" } & AgentResult)
@@ -190,6 +192,9 @@ export interface Look {
   cut_off: boolean;
   fields: Fields;
 }
+
+/** Left, top, right and bottom in 0..1 of the picture. */
+type Box4 = [number, number, number, number];
 
 export interface AgentResult {
   reply: string;
@@ -268,12 +273,40 @@ export const api = {
   /** A draft with marks such as {name}. The browser puts the values in. */
   letter: (about: string, lang: Lang) =>
     post<{ text: string }>("/letter", { about, lang }),
-  say: async (text: string, lang: string) =>
+  /** Rings one customer through the operator's own calling agent. */
+  call: async (
+    account: CallAccount,
+    to: string,
+    words: string,
+    lang: Lang,
+  ): Promise<void> => {
+    const { org, workspace, agent, connection } = account;
+    await request("/call", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Calling-Key": account.key.trim(),
+      },
+      body: JSON.stringify({
+        org: org.trim(),
+        workspace: workspace.trim(),
+        agent: agent.trim(),
+        connection: connection.trim(),
+        version: +account.version,
+        caller: account.caller.replace(/[\s-]/g, ""),
+        to,
+        words,
+        lang,
+      }),
+    });
+  },
+  /** `feeling` is for messages to customers, where the voice can show it. */
+  say: async (text: string, lang: string, feeling = "") =>
     (
       await request("/say", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, lang }),
+        body: JSON.stringify({ text, lang, feeling }),
       })
     ).blob(),
   health: async (): Promise<{ ai: AiMode }> =>
@@ -330,6 +363,18 @@ export const api = {
         method: "POST",
         headers: { "Content-Type": "image/jpeg" },
         body: page,
+        signal,
+      })
+    ).json(),
+  portrait: async (
+    picture: Blob,
+    signal?: AbortSignal,
+  ): Promise<{ photo: Box4 | null; head: Box4 | null; people: number }> =>
+    (
+      await request("/portrait?consent=true", {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg" },
+        body: picture,
         signal,
       })
     ).json(),

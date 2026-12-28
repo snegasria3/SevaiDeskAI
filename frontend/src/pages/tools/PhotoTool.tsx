@@ -9,11 +9,12 @@ import {
   FileProblem,
   render,
 } from "../../lib/image";
+import { HEAD } from "../../lib/portrait";
 import type { Crop } from "../../lib/types";
 import { useAuto, useFeed, useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
-import { Num, number, useMaker, usePicture } from "./shared";
+import { Num, number, useMaker, usePicture, usePortrait } from "./shared";
 
 /** Sizes operators type every day. The official notice decides which one is right. */
 const COMMON = [
@@ -21,6 +22,8 @@ const COMMON = [
   { en: "Signature", ta: "கையொப்பம்", w: "35", h: "15", max: "20" },
   { en: "Thumb print", ta: "கைரேகை", w: "30", h: "30", max: "20" },
 ];
+
+const WHOLE: Crop = { x: 0, y: 0, w: 1, h: 1 };
 
 export function PhotoTool() {
   const { L, lang } = useWorkspace();
@@ -36,20 +39,25 @@ export function PhotoTool() {
   const [format, setFormat] = useState<"image/jpeg" | "image/png">(
     "image/jpeg",
   );
-  const [crop, setCrop] = useState<Crop>({ x: 0, y: 0, w: 1, h: 1 });
   const scale =
     unit === "px" ? 1 : (Number(dpi) || 200) / (unit === "mm" ? 25.4 : 2.54);
   const width = number(w) && Math.round(number(w)! * scale);
   const height = number(h) && Math.round(number(h)! * scale);
   const ratio = width && height ? width / height : null;
+  // A signature or thumb print has another shape, so no face is looked for in it.
+  const face = ratio !== null && ratio > 0.6 && ratio < 0.95;
+  const portrait = usePortrait(picture, face ? ratio : null, HEAD.passport);
+  const [free, setFree] = useState<Crop>(WHOLE);
   useEffect(() => {
-    if (picture)
-      setCrop(
-        ratio
-          ? centreCrop(picture.width, picture.height, ratio)
-          : { x: 0, y: 0, w: 1, h: 1 },
-      );
+    setFree(
+      picture && ratio
+        ? centreCrop(picture.width, picture.height, ratio)
+        : WHOLE,
+    );
   }, [picture, ratio]);
+  const [crop, setCrop] = face
+    ? [portrait.crop, portrait.setCrop]
+    : [free, setFree];
   useEffect(reset, [w, h, unit, dpi, min, max, crop, format, picture]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = () =>
     make(async () => {
@@ -184,7 +192,7 @@ export function PhotoTool() {
       </p>
       <button
         className="btn main"
-        disabled={!picture || busy}
+        disabled={!picture || busy || (face && !portrait.ready)}
         onClick={() => void run()}
       >
         {L("Make the photo", "போட்டோவைத் தயாரி")}

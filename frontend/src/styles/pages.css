@@ -64,9 +64,6 @@
   --columns: minmax(0, 1fr) 110px 170px 18px;
   overflow: hidden;
 }
-.case-list {
-  --columns: minmax(0, 1fr) 190px 110px 130px;
-}
 .service,
 .case-open,
 .columns {
@@ -123,29 +120,8 @@
 .service-list .error {
   padding: 0 16px 10px;
 }
-/* The button at the end of a row has a fixed place, so the columns stand under their names. */
-.case-list li,
-.case-list .columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 118px;
-  align-items: center;
-  padding-right: 12px;
-}
-.case-list .columns {
-  grid-template-columns: var(--columns) 118px;
-}
-.case-list li + li {
-  border-top: 1px solid var(--line);
-}
-.case-list li > .btn {
-  justify-self: end;
-}
-.case-list .tag,
-.client-list .tag {
+.two-line .tag {
   margin-left: 8px;
-}
-.case-open > span > .tag {
-  margin-left: 0;
 }
 .late {
   color: var(--amber);
@@ -217,13 +193,25 @@
 .mine {
   display: grid;
 }
-.mine li {
+.mine li + li {
+  border-top: 1px solid var(--line);
+}
+.mine button {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mine button:hover {
+  background: var(--paper);
 }
 
 /* Ten applications to practise */
@@ -322,7 +310,7 @@
   color: var(--teal);
 }
 
-/* Activity */
+/* What a centre wants to know in the evening */
 .figures {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -338,63 +326,17 @@
   color: var(--soft);
   font-size: 0.88rem;
 }
+.figures dd small {
+  color: var(--soft);
+  font-size: 0.86rem;
+  font-weight: 400;
+}
 .figures dd {
   font-size: 1.4rem;
   font-weight: 640;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
 }
-.scroll {
-  overflow-x: auto;
-}
-.data .num {
-  text-align: right;
-}
-.data tbody th {
-  white-space: nowrap;
-}
-.panel .data tr:last-child > * {
-  border-bottom: 0;
-}
-.panel .data :is(th, td) {
-  padding-inline: 16px;
-}
-.runs > li {
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr) 70px;
-  gap: 16px;
-  padding: 14px 16px;
-}
-.runs time,
-.runs .num {
-  color: var(--soft);
-  font-variant-numeric: tabular-nums;
-}
-.runs > li > .num {
-  text-align: right;
-}
-.runs ul {
-  display: grid;
-  gap: 6px;
-}
-.runs ul li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.runs ul svg {
-  flex: none;
-  margin-top: calc((1lh - 15px) / 2);
-  color: var(--teal);
-}
-.runs ul .num {
-  margin-left: auto;
-}
-.runs .failed,
-.runs .failed svg {
-  color: var(--amber);
-}
-
 /* Settings and help: what it is on the left, the controls on the right */
 .setting-group {
   display: grid;
@@ -596,15 +538,6 @@
   .service .code {
     display: none;
   }
-  .case-list {
-    --columns: minmax(0, 1fr) auto;
-  }
-  .panel.case-list > ul {
-    border: 0;
-  }
-  .case-list li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
   .shelves {
     flex: 1 1 100%;
     overflow-x: auto;
@@ -616,13 +549,6 @@
   .practice,
   .say-list li {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .case-open {
-    gap: 8px 12px;
-  }
-  .case-open .meter {
-    grid-column: 1;
-    grid-row: 2;
   }
   .figures {
     grid-template-columns: 1fr 1fr;
@@ -645,34 +571,51 @@
   .field select {
     flex: none;
   }
-  .runs > li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .runs ul {
-    grid-row: 2;
-    grid-column: 1 / -1;
-  }
   .signin {
     padding: 24px 20px;
   }
 }
 
 /* Customers and form filling */
-.client-list {
-  --columns: minmax(0, 1fr) 130px 80px 70px;
-}
+/* Name, application, status, date and one button. Every row stands under the headings. */
 .client-list li,
 .client-list .columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 200px;
+  grid-template-columns:
+    minmax(0, 1.1fr) minmax(0, 1.5fr) 160px minmax(112px, auto)
+    112px;
   align-items: center;
-  padding-right: 8px;
+  column-gap: 16px;
+  padding: 0 16px;
 }
 .client-list .columns {
-  grid-template-columns: var(--columns) 200px;
+  padding-block: 10px;
 }
-.client-list li > .row {
-  justify-content: flex-end;
+.client-list li:hover {
+  background: var(--paper);
+}
+.client-list .case-open {
+  padding: 10px 0;
+}
+.client-list .case-open:hover {
+  background: none;
+}
+.client-list .case-open strong {
+  color: var(--teal-dark);
+}
+.client-list .case-open:not(.app) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.client-list :is(.app, .no-app) {
+  grid-column: span 3;
+  grid-template-columns: subgrid;
+}
+.client-list .what {
+  color: inherit;
+  font-size: 1rem;
+}
+.client-list li > .btn {
+  justify-self: end;
 }
 .client-list li + li,
 .portals li + li {
@@ -756,18 +699,23 @@ dialog.sheet {
   color: var(--teal);
 }
 @media (max-width: 760px) {
-  .client-list {
-    --columns: minmax(0, 1fr) auto;
-  }
-  .client-list .columns,
-  .client-list .case-open > .quiet-text {
+  .client-list .columns {
     display: none;
   }
   .client-list li {
     grid-template-columns: minmax(0, 1fr) auto;
+    padding: 6px 12px;
   }
-  .client-list li > .row .btn.small:first-child {
-    font-size: 0;
-    gap: 0;
+  .client-list .case-open {
+    min-height: 48px;
+  }
+  .client-list :is(.app, .no-app) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+  .client-list .app > .quiet-text {
+    display: none;
   }
 }

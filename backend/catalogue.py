@@ -134,6 +134,8 @@ class Service(Strict):
     priority: str
     authority: str
     official_url: str = Field(pattern=r"^https://")
+    # The form itself, where the official page only leads to it.
+    apply_url: str = Field(default="", pattern=r"^(https://.+)?$")
     link_checked: bool
     version: str
     coverage: Literal[

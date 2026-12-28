@@ -13,7 +13,7 @@ import { practiceFor, TEN } from "../src/lib/portals";
 import { listener } from "../src/lib/silence";
 import { TRIALS, trialPapers } from "../src/lib/trials";
 import type { Service } from "../src/lib/types";
-import { noteWords } from "../src/lib/voiceNote";
+import { callWords } from "../src/lib/calls";
 import { newNames } from "../src/pages/tools/newNames";
 import { TOOL_GROUPS, TOOL_LIST } from "../src/pages/tools/toolList";
 
@@ -191,7 +191,7 @@ describe("speaking", () => {
     for (let at = 0; at < 8000; at += 80) expect(check(0.03, at)).toBe("wait");
     expect(check(0.03, 8080)).toBe("nobody");
   });
-  it("a voice note never holds a name or an application number", () => {
+  it("a call never says a name or an application number, and says that it is AI", () => {
     const made = {
       customer: "Meena Ravi",
       number: "TN-7120260001",
@@ -201,7 +201,13 @@ describe("speaking", () => {
     };
     for (const status of ["open", "sent", "returned", "approved", "given"])
       for (const lang of ["ta", "en"]) {
-        const words = noteWords({ ...made, status } as never, lang);
+        const words = callWords(
+          { ...made, status } as never,
+          "Example Centre",
+          lang as "ta" | "en",
+        );
+        expect(words).toMatch(/AI/);
+        expect(words.length).toBeLessThan(500);
         expect(words).not.toMatch(/Meena|Ravi|TN-|7120/);
         expect(words).toContain(lang === "ta" ? made.label_ta : made.label_en);
       }

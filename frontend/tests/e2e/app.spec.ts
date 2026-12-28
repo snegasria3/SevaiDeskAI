@@ -452,7 +452,7 @@ test("assistant shows what it did and falls back to search", async ({
   const box = page.getByRole("textbox").first();
   await box.fill("income, father gets a salary");
   await box.press("Enter");
-  await expect(page.locator(".turn .say")).toHaveText(
+  await expect(page.locator(".turn .words")).toHaveText(
     "The income certificate is open.",
   );
   // The salary question was answered already, so the next one is asked.
@@ -486,7 +486,7 @@ test("pages share one left edge and never scroll sideways @phone", async ({
     "/about",
     "/prepare",
     "/cases",
-    "/activity",
+    "/applications",
     "/settings",
   ]) {
     await page.goto(path);
@@ -657,14 +657,14 @@ test("replies are spoken in the language of the screen and can be silenced", asy
   };
   await send();
   await expect.poll(() => spoken.length).toBe(1);
-  expect(spoken[0]).toEqual({ text: "சரி. OK.", lang: "ta" });
+  expect(spoken[0]).toMatchObject({ text: "சரி. OK.", lang: "ta" });
   await page.getByRole("button", { name: "English" }).click();
   await send();
   await expect.poll(() => spoken.length).toBe(2);
   expect(spoken[1].lang).toBe("en");
   await page.getByRole("button", { name: "Speak replies" }).click();
   await send();
-  await expect(page.locator(".turn .say")).toHaveCount(3);
+  await expect(page.locator(".turn .words")).toHaveCount(3);
   expect(spoken).toHaveLength(2);
 });
 
@@ -744,13 +744,13 @@ test("agent crops, reads and compares without asking for permission @phone", asy
   await page.getByLabel(/Reading papers/).selectOption("quick");
   await page.getByRole("link", { name: "Agent" }).click();
   await sendPapers(page, [await shot(page, "wood"), await shot(page, "cloth")]);
-  await expect(page.locator(".turn .say")).toHaveText("Check the dates.", {
+  await expect(page.locator(".turn .words")).toHaveText("Check the dates.", {
     timeout: 30_000,
   });
-  // The work folds into one line, and opens again.
-  await page.getByRole("button", { name: /^Checked 2 papers/ }).click();
-  await expect(page.locator(".run .paper.read")).toHaveCount(0);
-  await page.getByRole("button", { name: /^Checked 2 papers/ }).click();
+  // The thinking folds into one line and opens again. The papers stay in view.
+  await expect(page.locator(".run ol")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Thought for/ }).click();
+  await expect(page.locator(".run ol")).toContainText("Read a paper: ");
   await expect(page.locator(".run .paper.read")).toHaveCount(2);
   // The app itself asks, first the open questions, then the difference with both values.
   const next = page.locator(".next");
@@ -839,7 +839,7 @@ test("with AI reading off, every paper stays on the computer", async ({
   await page.getByLabel("Read papers with AI").uncheck();
   await page.getByRole("link", { name: "Agent" }).click();
   await sendPapers(page, await shot(page, "wood"));
-  await expect(page.locator(".turn .say")).toHaveText("I kept them here.");
+  await expect(page.locator(".turn .words")).toHaveText("I kept them here.");
   expect(paths).not.toContain("/api/look");
   expect(paths).not.toContain("/api/extract");
 });
@@ -871,7 +871,7 @@ async function misread(page: Page, third: string | null) {
   await page.getByRole("link", { name: "Back to the agent" }).click();
   await sendPapers(page, await shot(page, "wood"));
   // The internal id is never shown.
-  await expect(page.locator(".turn .say")).toHaveText(
+  await expect(page.locator(".turn .words")).toHaveText(
     "Please check Salary certificate.",
     { timeout: 30_000 },
   );
@@ -1005,6 +1005,8 @@ async function signUp(page: Page) {
 test("account keeps cases and the key encrypted, and opens them again", async ({
   page,
 }) => {
+  // The password is made slow to guess, so this takes long on a busy computer.
+  test.setTimeout(90_000);
   const key = "sk_practice_not_real_000";
   const keys: (string | undefined)[] = [];
   await page.route("**/api/key", (r) => {
@@ -1060,7 +1062,7 @@ test("account keeps cases and the key encrypted, and opens them again", async ({
   await expect(page.getByRole("alert")).toContainText("not right");
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("link", { name: "Applications", exact: true }).click();
+  await page.getByRole("link", { name: "Customers", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await toForm(page);
   await step(page, 2);
@@ -1093,7 +1095,7 @@ test("a rejected key is not kept", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Remove key" })).toHaveCount(0);
 });
 
-test("activity shows models and cost, and the export has no customer details", async ({
+test("the thinking shows steps, models and cost, and its record has no customer details", async ({
   page,
 }) => {
   await aiOn(page);
@@ -1101,9 +1103,16 @@ test("activity shows models and cost, and the export has no customer details", a
   await page.route("**/api/agent", (r) =>
     r.fulfill(
       stream(
-        "Two papers are missing.",
+        "Two papers are missing:\n- **Address** proof\n- Photo",
         [],
         [
+          {
+            type: "tool",
+            id: 2,
+            tool: "search_rules",
+            status: "done",
+            about: "which papers",
+          },
           { type: "tool", id: 1, tool: "check_readiness", status: "running" },
           {
             type: "tool",
@@ -1119,12 +1128,20 @@ test("activity shows models and cost, and the export has no customer details", a
   await english(page);
   await page.locator(".composer textarea").fill("What is missing for Meena?");
   await page.locator(".composer textarea").press("Enter");
-  await page.getByRole("button", { name: /^Done in/ }).click();
-  await expect(page.locator(".run")).toContainText("Checked what is ready");
-  await page.getByRole("link", { name: "Activity" }).click();
-  await expect(page.locator(".data")).toContainText("sarvam-105b");
-  await expect(page.locator(".data")).toContainText("₹0.02");
-  const record = (await saved(page, "Export record")).toString();
+  // The reply is a sentence and a list, not raw marks.
+  await expect(page.locator(".words li")).toHaveText([
+    "Address proof",
+    "Photo",
+  ]);
+  await expect(page.locator(".words strong")).toHaveText("Address ");
+  await page.getByRole("button", { name: /^Thought for/ }).click();
+  const run = page.locator(".run");
+  await expect(run).toContainText("Checked what is ready");
+  await expect(run).toContainText("Searched the official rules: which papers");
+  await expect(run.locator(".models")).toContainText("sarvam-105b");
+  await expect(run.locator(".models")).toContainText("₹0.02");
+  await page.screenshot({ path: "test-results/thinking.png" });
+  const record = (await saved(page, "Save this record")).toString();
   expect(record).toContain("check_readiness");
   expect(record).not.toContain("Meena");
 });
@@ -1277,8 +1294,10 @@ test("cases of an online account open again after signing in", async ({
   await page.getByLabel("Email").fill("operator@example.com");
   await page.getByLabel("Password").fill("practice words 42");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("link", { name: "Applications", exact: true }).click();
-  await expect(page.locator(".case-open")).toContainText("Income Certificate");
+  await page.getByRole("link", { name: "Customers", exact: true }).click();
+  await expect(page.locator(".client-list li")).toContainText(
+    "Income Certificate",
+  );
 });
 
 test("PAN: the 2023 question is only for a child", async ({ page }) => {
@@ -1334,7 +1353,7 @@ test("customers are added, found, imported and backed up @phone", async ({
   page,
 }) => {
   await english(page, "/customers");
-  await page.getByRole("button", { name: "Add the first one" }).click();
+  await page.getByRole("button", { name: "Add customer" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Meena Ravi");
   await page.getByLabel("Mobile number").fill("9000000001");
   await page.getByText("Address and more").click();
@@ -1370,10 +1389,8 @@ test("customers are added, found, imported and backed up @phone", async ({
   expect(csv).toContain('"Salem"');
   expect(csv).toContain('"S-9"');
 
-  await rows
-    .filter({ hasText: "Kavin" })
-    .getByRole("button", { name: "Delete Kavin Raja" })
-    .click();
+  await rows.filter({ hasText: "Kavin" }).locator(".case-open").click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Delete for good" }).click();
   await expect(rows).toHaveCount(1);
   // They stay after a reload, sealed.

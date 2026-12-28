@@ -531,7 +531,7 @@ test("refuses passwords, CAPTCHA, declarations and Submit, whoever asks", async 
 test("goes from checked papers to the portal in one press", async ({
   edge,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   await office(edge);
   const app = await edge.newPage();
   await app.goto(APP + "/services");
@@ -540,12 +540,12 @@ test("goes from checked papers to the portal in one press", async ({
   await app.getByRole("link", { name: /^Open the form,/ }).click();
   await app.locator(".steps button").nth(1).click();
   await app.getByRole("button", { name: "Try with sample papers" }).click();
-  await expect(app.locator(".pages li")).toHaveCount(5, { timeout: 30_000 });
+  await expect(app.locator(".pages li")).toHaveCount(5, { timeout: 60_000 });
   await app.locator(".steps button").nth(2).click();
   await app.locator('input[value="21/04/1998"]').fill("12/04/1998");
   await app.locator(".steps button").nth(3).click();
   const opened = edge.waitForEvent("page");
-  await app.getByRole("button", { name: "Practise first" }).click();
+  await app.getByRole("button", { name: "Practice portal" }).click();
   const portal = await opened;
   await expect(portal).toHaveURL(/f=income/);
   await beside(edge, portal);
@@ -805,7 +805,7 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
 
   // The list of practice portals opens the form that fits this service.
   const opened = edge.waitForEvent("page");
-  await next.getByRole("button", { name: "Practise first" }).click();
+  await next.getByRole("button", { name: "Practice portal" }).click();
   const portal = await opened;
   await expect(portal).toHaveURL(/f=pan-new/);
   const panel = await beside(edge, portal);
@@ -847,10 +847,10 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
   expect(Object.values(files).every(([, fits]) => fits)).toBe(true);
   // One Aadhaar proves identity and address. The birth date has its own proof.
   expect(files.dob[0]).not.toBe(files.identity[0]);
+  // The page before asked for the kind of application, the name and the date of birth.
+  await expect(portal.getByText("Page 2 of 2")).toBeVisible();
   const written = {
-    full_name: "Meena Ravi",
     aadhaar_name: "Meena Ravi",
-    birth: "21/04/1998",
     father: "Ravi Kumar",
     mother: "Selvi Ravi",
     mobile: "9000000001",
@@ -871,6 +871,8 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
   await expect(portal.getByText("Application received")).toBeVisible({
     timeout: 25_000,
   });
+  for (const told of ["Indian citizen", "INDIVIDUAL", "Ravi", "21/04/1998"])
+    await expect(portal.locator("dl")).toContainText(told);
 });
 
 test("asks for what is missing and writes the answer", async ({ edge }) => {

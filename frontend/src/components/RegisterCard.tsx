@@ -23,7 +23,7 @@ export function RegisterCard({ shelf }: { shelf: Shelf }) {
             ? L("Submitted", "சமர்ப்பித்தவை")
             : L("Still to do", "செய்ய வேண்டியவை")}
         </h3>
-        <Link to="/applications">{L("All", "எல்லாம்")}</Link>
+        <Link to="/customers">{L("All", "எல்லாம்")}</Link>
       </header>
       {all.length ? (
         <ul>

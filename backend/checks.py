@@ -47,5 +47,6 @@ def promises_work(reply: str) -> bool:
 
 def without_questions(reply: str) -> str:
     """The reply without the sentences that ask something."""
-    parts = re.split(r"(?<=[.!?。])\s+", reply.strip())
-    return " ".join(p for p in parts if not p.rstrip("\"')”’ ").endswith("?")).strip()
+    # The space after a sentence stays with it, so a list keeps its lines.
+    parts = re.split(r"(?<=[.!?。])(?=\s)", reply.strip())
+    return "".join(p for p in parts if not p.rstrip("\"')”’ ").endswith("?")).strip()

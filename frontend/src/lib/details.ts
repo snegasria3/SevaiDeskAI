@@ -27,6 +27,8 @@ export interface Customer {
   guessed?: string[];
   /** An invented customer, for practice. */
   trial?: true;
+  /** The service they came for last, by id. A form may ask what kind of application it is. */
+  wants?: string;
 }
 
 interface Detail {
@@ -86,6 +88,13 @@ export const DETAILS: Detail[] = [
     en: "Main activity of the business",
     ta: "தொழிலின் முதன்மைச் செயல்பாடு",
     words: /main activity|major activity|முதன்மைச் செயல்/i,
+    sure: true,
+  },
+  {
+    key: "citizen",
+    en: "Citizen of",
+    ta: "குடியுரிமை",
+    words: /(?<!senior )citizen|nationality|குடியுரிமை|குடிமக/i,
     sure: true,
   },
   {
@@ -243,6 +252,14 @@ export const DETAILS: Detail[] = [
     words: /name.*(in tamil|\(tamil\))|தமிழில் பெயர்|பெயர்.*தமிழில்/i,
   },
   { key: "name", en: "Name", ta: "பெயர்", words: /\bname\b|பெயர்/i },
+  {
+    // A box for it is found as the last part of the name. This is only kept for a name with an
+    // initial, once the operator has confirmed how it is written out.
+    key: "surname",
+    en: "Surname in full",
+    ta: "முழுக் குடும்பப் பெயர்",
+    words: /(?!)/,
+  },
 ];
 
 /** Boxes only the operator may fill. Never read, matched, recorded or stored. */
@@ -256,6 +273,9 @@ const RELATIVE = /father|mother|guardian|spouse|husband|wife|parent|nominee/i;
 /** "Name as per Aadhaar" asks for a name. The card is only where it is printed. */
 const PRINTED_ON =
   /\b(as per|as in|as on|(as )?(printed|given|mentioned) (in|on)|per|in|on) (the |your )?(aadh?aar|pan)\b( card)?|(ஆதார்|பான்)( அட்டை)?(யில்|படி|இல்)( உள்ளபடி| உள்ள)?|ஆதாரில்( உள்ளபடி| உள்ள)?/gi;
+/** "Type of application" and "applicant category" ask about the form, not about the customer. */
+const ABOUT_FORM =
+  /application type|(type|kind|mode|purpose) of (the )?application|applicant('s)? (category|type|status)|(category|type|status) of (the )?applicant|விண்ணப்ப வகை|விண்ணப்பதாரர் வகை/i;
 /** A custom detail is kept as "x:" with the words the operator gave it. */
 export const CUSTOM = "x:";
 
@@ -271,7 +291,8 @@ export function detailFor(
   label: string,
   custom: Iterable<string> = [],
 ): string | null {
-  if (!label.trim() || PRIVATE_BOX.test(label)) return null;
+  if (!label.trim() || PRIVATE_BOX.test(label) || ABOUT_FORM.test(label))
+    return null;
   const wanted = plain(label);
   for (const key of custom)
     if (key.startsWith(CUSTOM) && plain(key.slice(CUSTOM.length)) === wanted)

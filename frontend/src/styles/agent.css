@@ -118,6 +118,10 @@
 .log > * {
   flex: none;
 }
+/* In line with the words of the agent, beside its picture. */
+.log > .error {
+  padding-left: 42px;
+}
 .log:focus-visible {
   outline-offset: -3px;
 }
@@ -461,6 +465,16 @@
 }
 .run-head:disabled {
   cursor: default;
+  color: var(--ink);
+}
+.run-head .num,
+.run li .num {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.run li .num {
+  margin-left: auto;
+  padding-left: 16px;
 }
 .run-head:hover:not(:disabled) {
   color: var(--ink);
@@ -498,6 +512,137 @@
 }
 .run ol svg {
   margin-top: calc((1lh - 14px) / 2);
+}
+.run > .papers-grid {
+  margin-top: 10px;
+}
+.models {
+  width: min(460px, 100%);
+  margin-left: 14px;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.models caption {
+  padding-bottom: 4px;
+  text-align: left;
+  color: var(--ink);
+}
+.models :is(th, td) {
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+}
+.models td {
+  width: 72px;
+  text-align: right;
+}
+.models tfoot :is(th, td) {
+  color: var(--ink);
+  font-weight: 600;
+}
+.run-body > .btn {
+  justify-self: start;
+  margin-left: 4px;
+}
+/* Light moves over the words while it thinks. */
+.shine {
+  background: linear-gradient(
+      90deg,
+      var(--soft) 35%,
+      #a9b8b3 50%,
+      var(--soft) 65%
+    )
+    0 / 250% 100%;
+  background-clip: text;
+  color: transparent;
+}
+
+/* A reply: paragraphs and lists */
+.words {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+.words :is(ul, ol) {
+  display: grid;
+  gap: 4px;
+  padding-left: 22px;
+}
+.words ul {
+  list-style: disc;
+}
+.words ol {
+  list-style: decimal;
+}
+.words li::marker {
+  color: var(--teal);
+}
+
+/* What the customer is told, and how */
+.news > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.news > header > svg {
+  flex: none;
+  color: var(--teal);
+}
+.news.returned > header > svg {
+  color: var(--amber);
+}
+.news > header .two-line {
+  flex: 1;
+}
+.news .call {
+  padding: 14px 16px;
+  border-top: 1px solid var(--line);
+}
+.call {
+  display: grid;
+  gap: 12px;
+}
+.call-words {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.call-words p {
+  flex: 1;
+  padding-left: 12px;
+  border-left: 3px solid var(--teal-pale);
+}
+.call-words select {
+  flex: none;
+  width: auto;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+.call-bar {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 10px 12px 10px 16px;
+  border-radius: 12px;
+  background: var(--teal-dark);
+  color: #fff;
+  box-shadow: 0 8px 28px rgb(20 33 30 / 0.28);
+}
+.call-bar.bad {
+  background: var(--red);
+}
+.call-bar .btn.quiet {
+  color: inherit;
 }
 
 /* What it needs */
@@ -682,6 +827,10 @@
   pointer-events: none;
 }
 @media (max-width: 900px) {
+  .call-bar {
+    right: 16px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
   .start {
     padding: 20px 16px 72px;
   }
@@ -697,6 +846,9 @@
   .avatar {
     display: none;
   }
+  .log > .error {
+    padding-left: 0;
+  }
   .you {
     margin-left: 8%;
   }
@@ -710,6 +862,12 @@
   .note,
   .turn {
     animation: rise 0.25s ease-out;
+  }
+  .shine {
+    animation: shimmer 1.8s linear infinite;
+  }
+  .words.fresh :is(p, li) > * {
+    animation: word 0.28s ease-out var(--at) backwards;
   }
   .wave i {
     animation: wave 0.8s ease-in-out infinite alternate;

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Cropper } from "../../components/Cropper";
 import { FilePick, PICTURES } from "../../components/FilePick";
-import { centreCrop, decode, encodeWithin, render } from "../../lib/image";
+import { decode, encodeWithin, render } from "../../lib/image";
 import { photoSheet, sheetLayout } from "../../lib/pdf";
-import type { Crop } from "../../lib/types";
+import { HEAD, onWhite } from "../../lib/portrait";
 import { useAuto, useFeed, useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
-import { Num, number, useMaker, usePicture } from "./shared";
+import { Num, number, useMaker, usePicture, usePortrait } from "./shared";
 
 export function SheetTool() {
   const { L } = useWorkspace();
@@ -19,9 +19,10 @@ export function SheetTool() {
   const asked = useFeed().about.match(/\b[1-9]\d?\b(?!\s*(?:mm|cm|kb|x|×))/i);
   const [copies, setCopies] = useState(asked?.[0] ?? "8");
   const [marks, setMarks] = useState(true);
-  const [crop, setCrop] = useState<Crop>({ x: 0, y: 0, w: 1, h: 1 });
+  const [white, setWhite] = useState(true);
   const size: [number, number] = [number(w) ?? 35, number(h) ?? 45];
   const ratio = size[0] / size[1];
+  const { crop, setCrop, ready } = usePortrait(picture, ratio, HEAD.passport);
   const options = {
     paper,
     photoMm: size,
@@ -30,10 +31,7 @@ export function SheetTool() {
     marks,
   };
   const { room, spots } = sheetLayout(options);
-  useEffect(() => {
-    if (picture) setCrop(centreCrop(picture.width, picture.height, ratio));
-  }, [picture, ratio]);
-  useEffect(reset, [paper, w, h, copies, marks, crop, picture]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(reset, [paper, w, h, copies, marks, white, crop, picture]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = () =>
     make(async () => {
       const bitmap = await decode(picture!.file);
@@ -43,19 +41,21 @@ export function SheetTool() {
         crop,
       });
       bitmap.close();
-      const jpeg = (await encodeWithin(canvas, {}))!.blob;
+      const behind = white ? onWhite(canvas) : { canvas, plain: true };
+      const jpeg = (await encodeWithin(behind.canvas, {}))!.blob;
       return [
         {
           blob: await photoSheet(jpeg, options),
           look: jpeg,
           name: "photo-sheet.pdf",
           detail: `${spots.length} × ${size[0]}×${size[1]} mm`,
+          notes: behind.plain ? [] : ["not_plain"],
           print: true,
         },
       ];
     });
   useGiven(([f]) => void open(f));
-  useAuto(Boolean(picture && spots.length), () => void run());
+  useAuto(ready && spots.length > 0, () => void run());
   return (
     <>
       <FilePick
@@ -64,7 +64,12 @@ export function SheetTool() {
         label={L("Choose a photo", "போட்டோவைத் தேர்வு செய்")}
         onFiles={([f]) => void open(f)}
       />
-      {picture && (
+      {picture && !ready && (
+        <p className="hint" role="status">
+          {L("Finding the face…", "முகத்தைக் கண்டறிகிறது…")}
+        </p>
+      )}
+      {picture && ready && (
         <Cropper
           src={picture.url}
           crop={crop}
@@ -105,6 +110,14 @@ export function SheetTool() {
           />
           {L("Cutting lines", "வெட்டும் கோடுகள்")}
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={white}
+            onChange={(e) => setWhite(e.target.checked)}
+          />
+          {L("White background", "வெள்ளைப் பின்னணி")}
+        </label>
       </div>
       <p className="hint">
         {L(
@@ -114,7 +127,7 @@ export function SheetTool() {
       </p>
       <button
         className="btn main"
-        disabled={!picture || busy || !spots.length}
+        disabled={!ready || busy || !spots.length}
         onClick={() => void run()}
       >
         {L("Make the sheet", "தாளைத் தயாரி")}

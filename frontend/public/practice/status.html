@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Application status (practice)</title>
+    <link rel="stylesheet" href="practice.css" />
+  </head>
+  <body style="--tone: #34507a">
+    <header>
+      <b>Application status (practice)</b><span>விண்ணப்ப நிலை, பயிற்சி</span>
+    </header>
+    <main>
+      <h1>Application status</h1>
+      <p>In this practice you also choose what the office says.</p>
+      <form id="status-form">
+        <div class="grid">
+          <label
+            >Application number
+            <input name="number" required maxlength="40" autocomplete="off"
+          /></label>
+          <label
+            >The office says
+            <select name="office">
+              <option>Under process</option>
+              <option>Approved</option>
+              <option>Rejected</option>
+            </select></label
+          >
+        </div>
+        <button>Show the status</button>
+      </form>
+      <div id="status" hidden>
+        <h2>Result</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Number</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="status-row"></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+    <script src="practice.js"></script>
+  </body>
+</html>

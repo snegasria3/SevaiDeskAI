@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     tts_model: str = "bulbul:v4-flash"
     tts_speaker_ta: str = "vijay_ta_narration"
     tts_speaker_en: str = "ishita_en_customer"
+    # A voice that can show feeling, for messages to customers. Named in the environment only,
+    # because not every key may use it. Without it the voice above speaks these too.
+    expressive_tts_model: str = ""
+    expressive_tts_speaker_ta: str = ""
+    expressive_tts_speaker_en: str = ""
 
     @property
     def hosted(self) -> bool:

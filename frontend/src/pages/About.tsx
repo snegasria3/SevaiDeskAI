@@ -29,12 +29,12 @@ const DAY: [string, string][] = [
     "OTP அல்லது CAPTCHA எழுதி, உறுதிமொழியை டிக் செய்து, கட்டணம் செலுத்தவும்.",
   ],
   [
-    "In Applications, check the number and note the charge. Send the customer the message or a receipt.",
-    "விண்ணப்பங்களில் எண்ணைச் சரிபார்த்து, கட்டணத்தைக் குறிக்கவும். வாடிக்கையாளருக்குச் செய்தி அல்லது ரசீது தரவும்.",
+    "The application number comes back to the chat, and the customer gets a call. Note your charge in Customers.",
+    "விண்ணப்ப எண் உரையாடலுக்கு வரும்; வாடிக்கையாளருக்கு அழைப்பு போகும். உங்கள் கட்டணத்தை வாடிக்கையாளர் பக்கத்தில் குறிக்கவும்.",
   ],
   [
-    "Next morning, open Applications. To do shows what to finish and whom to ask about.",
-    "மறுநாள் காலை விண்ணப்பங்களைத் திறக்கவும். முடிக்க வேண்டியவையும் கேட்க வேண்டியவையும் அங்கே இருக்கும்.",
+    "When the office decides, open its status page beside the extension or say it in the chat. The customer is called again.",
+    "அலுவலகம் முடிவு செய்ததும், நீட்டிப்புடன் அதன் நிலைப் பக்கத்தைத் திறக்கவும் அல்லது உரையாடலில் சொல்லவும். வாடிக்கையாளருக்கு மீண்டும் அழைப்பு போகும்.",
   ],
 ];
 const SAY: [string, string, string, string][] = [
@@ -63,10 +63,44 @@ const SAY: [string, string, string, string][] = [
     "கோப்பை இணைக்கவும். முடிவு உரையாடலிலேயே வரும்.",
   ],
   [
+    "Meena Ravi's income certificate is approved",
+    "மீனா ரவி வருமானச் சான்றிதழ் ஒப்புதல் ஆனது",
+    "Notes it and calls the customer to collect it.",
+    "அதைக் குறித்து, பெற்றுக்கொள்ள வாடிக்கையாளரை அழைக்கும்.",
+  ],
+  [
     "What is pending?",
     "நிலுவையில் என்ன?",
     "Shows the applications that wait for you.",
     "உங்களுக்காகக் காத்திருக்கும் விண்ணப்பங்களைக் காட்டும்.",
+  ],
+];
+
+/** The website of Sarvam's calling agents is in English, so its words stay in English here. */
+const CALLS: [string, string][] = [
+  [
+    "Sign in at indus.sarvam.ai and open Agents. Press Create from Scratch.",
+    "indus.sarvam.ai-இல் உள்நுழைந்து Agents திறக்கவும். Create from Scratch அழுத்தவும்.",
+  ],
+  [
+    "Here, open Settings, Calls to customers, Set up. Press Copy the agent's instructions and paste them into the agent's Instruction tab.",
+    "இங்கே அமைப்புகள், வாடிக்கையாளர் அழைப்புகள், அமை என்பதைத் திறக்கவும். முகவரின் அறிவுரையை நகலெடுத்து, அங்குள்ள Instruction பகுதியில் ஒட்டவும்.",
+  ],
+  [
+    "In the agent's Settings choose Tamil and English and a voice. Then press Commit agent.",
+    "முகவரின் Settings-இல் Tamil, English, ஒரு குரலைத் தேர்வு செய்யவும். பிறகு Commit agent அழுத்தவும்.",
+  ],
+  [
+    "Open Deploy, Phone Numbers, Add Connection, Rent from Sarvam. Sarvam asks for your business papers before it rents a number.",
+    "Deploy, Phone Numbers, Add Connection, Rent from Sarvam திறக்கவும். எண் தரும் முன் உங்கள் தொழில் ஆவணங்களை Sarvam கேட்கும்.",
+  ],
+  [
+    "Open Settings, API Key there and make a key for the workspace.",
+    "அங்கே Settings, API Key திறந்து, பணியிடத்திற்கு ஒரு விசை உருவாக்கவும்.",
+  ],
+  [
+    "Copy the IDs, the version, the number and the key into Settings here and press Save. Try it first with your own number.",
+    "ID-கள், பதிப்பு, எண், விசை ஆகியவற்றை இங்குள்ள அமைப்புகளில் எழுதிச் சேமிக்கவும். முதலில் உங்கள் சொந்த எண்ணில் முயலவும்.",
   ],
 ];
 
@@ -115,6 +149,30 @@ export function About() {
               {L(
                 "While AI reading is on, the first page of each paper you add goes to Sarvam AI to be read. You can turn it off in Settings. Sarvam keeps it for the period set in the Sarvam account (indus.sarvam.ai: Settings, Workspace, Data policy). Clearing this tab does not delete that copy.",
                 "AI படிப்பது இயக்கத்தில் இருந்தால், நீங்கள் சேர்க்கும் ஒவ்வொரு ஆவணத்தின் முதல் பக்கம் Sarvam AI-க்குச் செல்லும். அமைப்புகளில் இதை அணைக்கலாம். Sarvam கணக்கில் அமைத்த காலம் வரை அங்கு இருக்கும் (indus.sarvam.ai: Settings, Workspace, Data policy). இங்கே நீக்கினாலும் அந்த நகல் நீங்காது.",
+              )}
+            </p>
+          </Topic>
+          <Topic
+            title={L(
+              "How do I set up calls to customers?",
+              "வாடிக்கையாளர் அழைப்புகளை எப்படி அமைப்பது?",
+            )}
+          >
+            <ol className="help-steps plain">
+              {CALLS.map(([en, ta]) => (
+                <li key={en}>{L(en, ta)}</li>
+              ))}
+            </ol>
+            <p>
+              {L(
+                "Sarvam charges about ₹4 for each minute and ₹59 a month for the number. Without this you can still call from your own phone, or make a voice note and send it on WhatsApp.",
+                "ஒரு நிமிடத்திற்குச் சுமார் ₹4, எண்ணுக்கு மாதம் ₹59 Sarvam வசூலிக்கும். இது இல்லாமலும் உங்கள் போனில் அழைக்கலாம், அல்லது குரல் செய்தி தயாரித்து WhatsApp-இல் அனுப்பலாம்.",
+              )}
+            </p>
+            <p>
+              {L(
+                "Tell customers at the counter that an AI voice will call, and stop when somebody does not want it. The voice never says a name, number or amount.",
+                "AI குரல் அழைக்கும் என்று மையத்திலேயே சொல்லவும்; வேண்டாம் என்பவர்களை அழைக்க வேண்டாம். பெயர், எண், தொகை எதையும் குரல் சொல்லாது.",
               )}
             </p>
           </Topic>

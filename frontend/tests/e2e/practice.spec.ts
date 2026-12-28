@@ -42,6 +42,9 @@ for (const [id, service] of Object.entries(NAMES))
     await expect(
       app.getByRole("button", { name: "Fill on the portal" }),
     ).toHaveCount(0);
+    await expect(
+      app.getByRole("link", { name: "See the real portal" }),
+    ).toHaveAttribute("href", /^https:\/\/(?!.*127)/);
 
     const opened = edge.waitForEvent("page");
     await app.getByRole("button", { name: "Fill the practice portal" }).click();
@@ -63,19 +66,22 @@ for (const [id, service] of Object.entries(NAMES))
           // A page without an own box of the operator moves on by itself.
           if (!boxes.some((e) => theirs.slice(0, 3).includes(e.name)))
             return ["the next page"];
-          return boxes
-            .filter((e) =>
-              e.type === "radio"
-                ? !document.querySelector(`[name="${e.name}"]:checked`)
-                : e.type === "checkbox"
-                  ? !e.checked
-                  : e.type === "file"
-                    ? !e.files?.length ||
-                      e.files[0].size > +e.dataset.maxKb! * 1000
-                    : !e.value,
-            )
-            .map((e) => e.name)
-            .filter((n) => !theirs.includes(n));
+          return (
+            boxes
+              .filter((e) =>
+                e.type === "radio"
+                  ? !document.querySelector(`[name="${e.name}"]:checked`)
+                  : e.type === "checkbox"
+                    ? !e.checked
+                    : e.type === "file"
+                      ? !e.files?.length ||
+                        e.files[0].size > +e.dataset.maxKb! * 1000
+                      : !e.value,
+              )
+              .map((e) => e.name)
+              // Nobody here has a middle name.
+              .filter((n) => ![...theirs, "middleName"].includes(n))
+          );
         })
         // The page moved on while it was being looked at.
         .catch(() => ["a new page"]);
@@ -110,7 +116,8 @@ for (const [id, service] of Object.entries(NAMES))
         );
       if (await box("declaration").count()) await box("declaration").check();
       if (await box("captcha").count()) await captcha(portal);
-      await portal.waitForURL((u) => u.href !== url, { timeout: 30_000 });
+      // Two pages can follow each other at once, so only the address counts.
+      await expect.poll(() => portal.url(), { timeout: 30_000 }).not.toBe(url);
     }
     await expect(done).toBeVisible();
     const number = await portal.locator("#number").innerText();
@@ -119,9 +126,31 @@ for (const [id, service] of Object.entries(NAMES))
 
     // The number the portal gave is in the register, with nothing typed.
     await app.bringToFront();
-    await app.getByRole("link", { name: "Applications", exact: true }).click();
+    const news = app.locator(".news").last();
+    await expect(news).toContainText(number);
+    await expect(news).toContainText("Submitted");
+    await app.getByRole("link", { name: "Customers", exact: true }).click();
     await app.getByRole("button", { name: /^Submitted/ }).click();
-    const row = app.locator(".case-list li");
+    const row = app.locator(".client-list li");
     await expect(row).toContainText(details.name);
     await expect(row).toContainText(number);
+    await expect(app.locator(".figures")).toContainText("and 1 for practice");
+    if (id !== "income") return;
+
+    // Later the office decides. The extension sees it on the portal's status page.
+    await portal.bringToFront();
+    await portal.getByRole("link", { name: /status of this/ }).click();
+    await portal.getByRole("button", { name: "Show the status" }).click();
+    await expect(portal.locator("#status-row")).toContainText("Under process");
+    await portal.waitForTimeout(3_500);
+    await expect(row).toContainText("Submitted");
+    await portal.getByLabel("The office says").selectOption("Approved");
+    await portal.getByRole("button", { name: "Show the status" }).click();
+    await expect(app.locator(".client-list li")).toHaveCount(0, {
+      timeout: 15_000,
+    });
+    await app.bringToFront();
+    await app.getByRole("link", { name: "Agent" }).click();
+    await expect(news).toContainText("Approved");
+    await app.screenshot({ path: "test-results/practice-approved.png" });
   });

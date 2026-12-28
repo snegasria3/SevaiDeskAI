@@ -88,6 +88,24 @@ New values work only after a new deployment.
 
 The app checks the key with Sarvam. It is kept encrypted in that browser and passes through the server with each request, where it is not stored or logged. AI is paid from that operator's own credits. On another device, add the key again. Without a key, search, the checklists and all file tools still work.
 
+## Part 5: Calls to customers (optional)
+
+The app works without this. Then the operator hears the message, and phones or sends it by WhatsApp. For calls that an AI voice makes by itself, you need an agent and a phone number at Sarvam. Seen in December 2026: about ₹4 a minute, and ₹59 for an Indian number every 30 days. Check the prices there. You pay Sarvam, and Sarvam asks for identity papers (KYC) before it gives a number.
+
+1. Sign in at [indus.sarvam.ai](https://indus.sarvam.ai) and open **Agents**. Press **Create from Scratch**.
+2. In SevaiDesk, open **Settings → Calls to customers → Set up** and press **Copy the agent's instructions**. Paste them into the agent's **Instruction** tab.
+3. In the agent's settings choose Tamil and English, and a voice. Then press **Commit agent**. Note the version number.
+4. Open **⋯ → Copy agent ID**.
+5. Open **Deploy → Phone Numbers → Add Connection → Rent from Sarvam**, finish the KYC, and note the number and the connection ID.
+6. Open **Settings → API Key** and make a key for the workspace. It is not the key you use for speech and chat.
+7. The organisation and workspace IDs are usually in the address bar of the dashboard. If you cannot find them, ask Sarvam support.
+8. Type all of these into SevaiDesk and press **Save**. They are kept encrypted in that browser.
+9. Change one of your own applications to **Approved** with your own mobile number, and listen to the call.
+
+Call only people who agreed to it. The app calls between 9:00 and 19:00 by itself, and the server refuses calls before 9:00 and after 21:00.
+
+**The voice of the message (optional).** If your Sarvam account may use a newer voice model, set `EXPRESSIVE_TTS_MODEL`, `EXPRESSIVE_TTS_SPEAKER_TA` and `EXPRESSIVE_TTS_SPEAKER_EN` in Vercel, as in step 7, and publish again. Leave them out otherwise. Never write the name of a model that is not public yet into the code, a post or a picture.
+
 ## Later
 
 **Updating.** Every push to `main` updates the live app in about a minute. Another branch gets its own preview link.

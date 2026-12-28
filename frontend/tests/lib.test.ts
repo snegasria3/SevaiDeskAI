@@ -4,7 +4,6 @@ import { api, ApiError } from "../src/lib/api";
 import {
   compareDates,
   compareNames,
-  fieldsFromText,
   findConflicts,
   settle,
 } from "../src/lib/compare";
@@ -63,18 +62,6 @@ describe("conflicts", () => {
         doc("f2", "applicant", { date_of_birth: dob }),
       ])[0].id;
     expect(id("21/04/1998")).not.toBe(id("22/04/1998"));
-  });
-});
-
-it("reads labelled PDF lines without mixing up the father", () => {
-  expect(
-    fieldsFromText(
-      "Father's name: Ravi Kumar\nName: Meena Ravi\nபிறந்த தேதி: 12/04/1998",
-    ),
-  ).toEqual({
-    father_name: "Ravi Kumar",
-    name: "Meena Ravi",
-    date_of_birth: "12/04/1998",
   });
 });
 

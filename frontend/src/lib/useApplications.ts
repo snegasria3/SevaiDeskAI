@@ -6,11 +6,12 @@ import {
   type RefObject,
 } from "react";
 import { withChange, type Application } from "./applications";
+import { NEWS } from "./calls";
 import { EMPTY, type Job, type Message, type Run } from "./case";
 import type { SentForm } from "./extension";
 import { go } from "./router";
 import type { Settings } from "./settings";
-import type { Evaluation } from "./types";
+import type { Evaluation, ServiceSummary } from "./types";
 import type { CaseStore } from "./useCaseStore";
 import * as vault from "./vault";
 
@@ -29,6 +30,9 @@ interface Needs {
   thinking: boolean;
   /** Set here: writes a form that a portal accepted into the register. */
   onSent: RefObject<(form: SentForm) => Promise<void>>;
+  /** Told when a portal took an application or the office decided about it. */
+  onNews: RefObject<(a: Application) => void>;
+  catalogue: ServiceSummary[];
   clear: () => void;
   reset: (kept: { messages: Message[]; runs: Run[] }) => void;
   rebuild: (requirementId: string) => Promise<unknown>;
@@ -49,6 +53,8 @@ export function useApplications({
   runs,
   thinking,
   onSent,
+  onNews,
+  catalogue,
   clear,
   reset,
   rebuild,
@@ -66,11 +72,12 @@ export function useApplications({
   }, []);
   const put = useCallback(
     async (a: Application) => {
-      if (!session) return;
-      await vault.put(session, "summary/" + a.id, bytesOfJson(a));
+      // Shown even when nothing may be kept. Then it is gone with the page.
       show([a, ...register.current.filter((x) => x.id !== a.id)]);
+      if (session && keeps)
+        await vault.put(session, "summary/" + a.id, bytesOfJson(a));
     },
-    [session, show],
+    [keeps, session, show],
   );
 
   // A cleared case is a new one, so the next save must not overwrite it.
@@ -118,6 +125,18 @@ export function useApplications({
       const id = caseId.current;
       if (!closing) setSaved("saving");
       try {
+        const body = await vault.pack({
+          job: { ...j, outputs: {} },
+          messages: messages.filter(
+            (m) =>
+              m.who !== "job" && (m.who !== "news" || m.application === id),
+          ),
+          runs,
+        });
+        // Cleared while it was being packed: nothing of it may come back.
+        if (caseId.current !== id && !closing) return setSaved(null);
+        await vault.put(session, "case/" + id, body);
+        // Read only now: a portal may have taken the application meanwhile.
         const old = register.current.find((a) => a.id === id);
         const line: Application = {
           status: "open",
@@ -135,14 +154,6 @@ export function useApplications({
           total: evaluation?.total ?? 0,
         };
         delete line.gone;
-        const body = await vault.pack({
-          job: { ...j, outputs: {} },
-          messages: messages.filter((m) => m.who !== "job"),
-          runs,
-        });
-        // Cleared while it was being packed: nothing of it may come back.
-        if (caseId.current !== id && !closing) return setSaved(null);
-        await vault.put(session, "case/" + id, body);
         await put(line);
         if (!closing) setSaved("saved");
       } catch {
@@ -194,35 +205,50 @@ export function useApplications({
   const changeApplication = useCallback(
     async (id: string, part: Partial<Application>) => {
       const a = register.current.find((x) => x.id === id);
-      if (a) await put(withChange(a, part, Date.now()));
+      if (!a) return;
+      const next = withChange(a, part, Date.now());
+      await put(next);
+      if (next.status !== a.status && NEWS.includes(next.status))
+        onNews.current(next);
     },
-    [put],
+    [onNews, put],
   );
   /** The assistant saw the portal accept a form. */
   const markSent = useCallback(
     async (form: SentForm) => {
-      if (!keeps) return;
       await loading.current;
+      if (form.status)
+        return changeApplication(form.app, { status: form.status });
+      // Without a number for the case it is the customer's open application, if that is clear.
+      const open = register.current.filter(
+        (a) => a.status === "open" && a.customer === form.customer,
+      );
+      const service = catalogue.find((s) => s.id === form.service);
       const line: Application = register.current.find(
         (a) => a.id === form.app,
-      ) ?? {
-        id: crypto.randomUUID(),
-        at: form.at,
-        customer: form.customer,
-        person: form.person,
-        service: "",
-        label_en: form.title,
-        label_ta: form.title,
-        papers: 0,
-        done: 0,
-        total: 0,
-        status: "open",
-        gone: true,
-      };
+      ) ??
+        open.find((a) => a.service === form.service) ??
+        (open.length === 1 && !service ? open[0] : null) ?? {
+          id: crypto.randomUUID(),
+          at: form.at,
+          customer: form.customer,
+          person: form.person,
+          service: service?.id ?? "",
+          label_en: service?.label_en ?? form.title,
+          label_ta: service?.label_ta ?? form.title,
+          ...(form.trial ? { trial: true as const } : {}),
+          papers: 0,
+          done: 0,
+          total: 0,
+          status: "open",
+          gone: true,
+        };
       const number = form.number ? { number: form.number } : {};
-      await put(withChange(line, { status: "sent", ...number }, form.at));
+      const next = withChange(line, { status: "sent", ...number }, form.at);
+      await put(next);
+      onNews.current(next);
     },
-    [keeps, put],
+    [catalogue, changeApplication, onNews, put],
   );
   useEffect(() => {
     onSent.current = markSent;

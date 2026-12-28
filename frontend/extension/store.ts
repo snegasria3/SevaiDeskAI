@@ -39,6 +39,10 @@ export interface Person {
   guessed?: string[];
   files: FileNote[];
   dirty?: boolean;
+  /** Invented, for practice. The extension never writes them into a real portal. */
+  trial?: true;
+  /** The service they came for last, by id. */
+  wants?: string;
 }
 
 /** What goes into one box of a known form. */
@@ -99,6 +103,10 @@ export const PREFS: Prefs = {
 /** A form a portal took. The web app writes it into its register and then says so. */
 export interface Sent {
   id: string;
+  service?: string;
+  trial?: true;
+  /** What the office decided, when a status page said so. Without it the form was just taken. */
+  status?: "approved" | "returned";
   /** The application of the web app, or "" when the operator opened the portal alone. */
   app: string;
   customer: string;
@@ -107,11 +115,32 @@ export interface Sent {
   number: string;
   at: number;
 }
+/** A submitted application of the web app that waits for the office. */
+export interface Waiting {
+  app: string;
+  customer: string;
+  person: string;
+  title: string;
+  number: string;
+}
 export interface Done {
   at: number;
   what: string;
   who: string;
   ok: boolean;
+}
+
+export interface Applying {
+  person: string;
+  tab: number;
+  /** The application of the web app, or "" when the operator opened the portal alone. */
+  app: string;
+  service: string;
+  at: number;
+  /** The form's title, once a form was seen in that tab. */
+  title?: string;
+  /** What the form's own page already said, so that it is not taken for a receipt. */
+  before?: string;
 }
 
 interface Memory {
@@ -120,9 +149,10 @@ interface Memory {
   chosen: string;
   /** The tab the web app opened for a customer. It is filled without another press. */
   auto?: { person: string; tab: number; at: number };
-  /** The application that is being filled in that tab. */
-  applying?: { person: string; tab: number; app: string };
+  /** The application that is being filled in a tab, until the portal has taken it. */
+  applying?: Applying;
   sent?: Sent[];
+  waiting?: Waiting[];
   done: Done[];
 }
 interface Disk {
@@ -139,6 +169,14 @@ export async function load<K extends keyof Disk>(k: K) {
   return (await chrome.storage.local.get(k))[k] as Disk[K] | undefined;
 }
 export const save = (part: Partial<Disk>) => chrome.storage.local.set(part);
+
+/** Portals that belong to SevaiDesk itself and take nothing for real. */
+export const isPractice = (url = "") =>
+  APP_ORIGINS.some((o) => url.startsWith(o + "/practice/"));
+
+/** The web app itself, without its practice portals. */
+export const isApp = (url = "") =>
+  APP_ORIGINS.some((o) => url.startsWith(o + "/")) && !isPractice(url);
 
 const fileKey = (person: string, file: string) => `file/${person}/${file}`;
 export async function fileOf(
@@ -180,8 +218,9 @@ export type FromApp =
       link: Omit<Link, "origin">;
       people: Person[];
       saved: string[];
+      waiting?: Waiting[];
     }
   | { op: "file"; person: string; file: string; data: FileData }
   | { op: "choose"; person: string }
-  | { op: "open"; person: string; url: string; app: string }
+  | { op: "open"; person: string; url: string; app: string; service?: string }
   | { op: "out" };
