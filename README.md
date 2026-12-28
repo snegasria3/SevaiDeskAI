@@ -6,13 +6,13 @@
 
 Built for the Sarvam AI Year-End Hackathon, December 2026.
 
-![A practice portal filled by the extension. The declaration and the CAPTCHA are left to the operator](docs/extension.png)
+![A practice portal filled by the extension. The declaration and the CAPTCHA are left to the operator](docs/images/extension.png)
 
-![Home page](docs/home.png)
+![Home page](docs/images/home.png)
 
-![Before papers go to AI, the agent shows the steps, what is sent and the cost](docs/agent.png)
+![Before papers go to AI, the agent shows the steps, what is sent and the cost](docs/images/agent.png)
 
-![The end of a case: the difference was answered, and the form is one click away](docs/end.png)
+![The end of a case: the difference was answered, and the form is one click away](docs/images/end.png)
 
 ## Why it exists
 
@@ -25,7 +25,7 @@ A certificate application can fail because one paper has a different date of bir
 3. Answer the agent's questions with the buttons. It shows two dates of birth that do not match.
 4. Press **Open the form**, check everything once, and download the ZIP.
 
-This works without a key. To see the agent read papers, open **Settings** and add your own Sarvam API key, or enter the access code. One sample case costs about ₹4.50.
+This works without a key. To see the agent read papers, open **Settings** and add your own Sarvam API key. One sample case costs about ₹4.50.
 
 ## Fill a portal form
 
@@ -83,9 +83,9 @@ npm.cmd --prefix frontend run build
 .venv\Scripts\python.exe -m scripts.serve
 ```
 
-Open <http://localhost:8200>. Everything except AI works without a key. For AI, copy `.env.example` to `.env`, add `SARVAM_API_KEY`, and restart.
+Open <http://localhost:8200>. Everything except AI works without a key. For AI, open **Settings** in the app and add your Sarvam API key.
 
-To deploy your own copy, follow [the deployment guide](docs/deploy.md). For a five-minute demonstration, follow [the demo script](docs/demo.md).
+To put it online with Supabase and Vercel, follow [the setup guide](docs/deploy.md). For a five-minute demonstration, follow [the demo script](docs/demo.md).
 
 ## How it works
 
@@ -160,7 +160,7 @@ The server stores no customer data. Unless the operator chooses to keep cases, a
 - **Customers** are kept the same way until the operator deletes them. The extension holds a copy in memory only; signing out or closing the browser empties it. Forms and jobs it learns hold the names of boxes, not what was written.
 - **Without Supabase settings**, for example on your own computer, accounts exist only in that browser. The password makes the key (PBKDF2, 600,000 rounds) and cannot be recovered.
 - **Sent to Sarvam:** messages and voice recordings, and the first page of each paper after the customer agrees. Pairs of names that differ are then sent for an opinion. Sarvam keeps data until the period set in the Sarvam account (Settings, Workspace, Data policy). If no period is set, it is kept.
-- **Your API key** goes through this app's server with each request and is not stored or logged there.
+- **Your API key** goes through this app's server with each request and is not stored or logged there. The hosted app has no key of its own.
 
 ## Limits
 

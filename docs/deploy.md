@@ -1,30 +1,96 @@
-# Deployment
+# Setup guide: Supabase and Vercel
 
 **Live app:** <https://sevaidesk-ai.vercel.app>
 
-Run the commands below in PowerShell from the project folder. `npx.cmd` is used because Windows often blocks plain `npx`.
-
-## Update the site automatically
-
-Do this once:
-
-1. Open [Vercel login connections](https://vercel.com/account/settings/authentication) and connect GitHub.
-2. Connect the repository:
-
-   ```powershell
-   npx.cmd vercel@latest git connect --yes
-   ```
-
-   If it says that Vercel cannot access the repository, install the [Vercel app for GitHub](https://github.com/apps/vercel), allow `SevaiDeskAI`, and run the command again.
-
-After that:
-
-| You push to | Result |
+| Service | What it does here |
 |---|---|
-| `main` | The live app updates in about a minute |
-| Any other branch | Vercel makes a separate preview link |
+| GitHub | Keeps the code |
+| Vercel | Runs the website |
+| Supabase | Keeps operator accounts. Never customers |
+| Sarvam | The AI. **Each operator adds their own key in the app's Settings** |
 
-A commit alone changes nothing online. It must be pushed:
+You need two values for Vercel: `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Do not put a Sarvam key in Vercel; the hosted app ignores it.
+
+## Part 1: Supabase
+
+### 1. Create the project
+
+1. Open [supabase.com/dashboard](https://supabase.com/dashboard) and sign in.
+2. Press **New project**. Name it `sevaidesk` and choose the region **Mumbai** and the **Free** plan.
+3. Let it generate a database password, and keep it somewhere private. The app does not need it.
+4. Press **Create new project** and wait until the project page opens.
+
+### 2. Create the account table
+
+1. On GitHub, open [`supabase/schema.sql`](../supabase/schema.sql) and press the **Copy raw file** icon.
+2. In Supabase, open **SQL Editor** and start a new query.
+3. Delete anything in the box, paste, and press **Run**.
+4. If a warning appears, confirm it. The file removes public access to the table, which Supabase points out.
+5. You should see **Success. No rows returned**. Running it again does no harm.
+
+### 3. Set the website address
+
+1. Open **Authentication → URL Configuration**.
+2. Set **Site URL** to `https://sevaidesk-ai.vercel.app` and save.
+3. Under **Redirect URLs**, add `https://sevaidesk-ai.vercel.app/api/auth/callback` and save.
+
+### 4. Set up email sign-in
+
+1. Open **Authentication → Sign In / Providers**.
+2. Turn **Confirm email** off and save. Supabase's own email service is only for trying things out and does not write to everyone. With it off, nobody's address is checked, so connect your own email service before real use.
+3. Open **Email**, set the minimum password length to `10`, and save.
+
+### 5. Copy two values
+
+1. Open **Project Settings → API Keys** and copy the **publishable** key. It starts with `sb_publishable_`.
+2. The project URL is `https://YOUR-PROJECT-ID.supabase.co`. The project id is in the address bar, after `/project/`.
+
+Never use the **secret** or `service_role` key.
+
+## Part 2: Vercel
+
+### 6. Connect the repository
+
+Skip this if the project is already in Vercel.
+
+1. Open [vercel.com/new](https://vercel.com/new) and sign in with GitHub.
+2. Press **Import** beside `SevaiDeskAI`. If it is missing, give the Vercel app access to it on GitHub.
+3. Change no build settings; `vercel.json` has them. Press **Deploy**.
+
+### 7. Add the two values
+
+1. Open the project, then **Settings → Environment Variables**.
+2. Add each one for **Production** and save it:
+
+| Key | Value |
+|---|---|
+| `SUPABASE_URL` | The project URL from step 5 |
+| `SUPABASE_PUBLISHABLE_KEY` | The publishable key from step 5 |
+
+### 8. Publish again
+
+New values work only after a new deployment.
+
+1. Open **Deployments**.
+2. On the top row press **⋯**, then **Redeploy**, and confirm.
+3. Wait until it says **Ready**.
+
+## Part 3: Check it
+
+1. Open [/api/auth/options](https://sevaidesk-ai.vercel.app/api/auth/options). `accounts` should say `cloud`. If it says `device`, a value is missing or misspelled, or step 8 was skipped.
+2. Open the app and create an account.
+3. Sign in with the same account on another device.
+
+## Part 4: Turn on AI, for each operator
+
+1. Create a key at [indus.sarvam.ai](https://indus.sarvam.ai/key-management).
+2. In the app, open **Settings**, paste it under **Your Sarvam API key**, and press **Save key**.
+
+The app checks the key with Sarvam. It is kept encrypted in that browser and passes through the server with each request, where it is not stored or logged. AI is paid from that operator's own credits. On another device, add the key again. Without a key, search, the checklists and all file tools still work.
+
+## Later
+
+**Updating.** Every push to `main` updates the live app in about a minute. Another branch gets its own preview link.
 
 ```powershell
 git add -A
@@ -32,78 +98,10 @@ git commit -m "Describe the change"
 git push
 ```
 
-## Turn on online accounts
-
-Until this is done, sign-in is still required, but each account exists only in one browser.
-
-1. Create a free project at [supabase.com](https://supabase.com/dashboard), region Mumbai.
-2. Open **SQL Editor**, paste all of [`supabase/schema.sql`](../supabase/schema.sql), and press **Run**.
-3. Open **Authentication → URL Configuration**. Set the Site URL to `https://sevaidesk-ai.vercel.app` and add the redirect URL `https://sevaidesk-ai.vercel.app/api/auth/callback`.
-4. Open **Authentication → Sign In / Providers → Email**. Set the minimum password length to 10. Supabase's own email service is only for trying things out and does not write to everyone. For the hackathon, turn **Confirm email** off, or connect your own email service.
-5. Copy the project URL and the **publishable** key from the API settings. Never use the secret key here.
-
-```powershell
-npx.cmd vercel@latest env add SUPABASE_URL production
-```
-
-```powershell
-npx.cmd vercel@latest env add SUPABASE_PUBLISHABLE_KEY production
-```
-
-Then publish again. To use the same accounts on your computer, put both lines in `.env` too.
-
 **Google button (optional).** Turn on Google under Sign In / Providers. It needs a client ID from the Google Cloud console. The button appears by itself.
 
-## Turn on AI
+**Online accounts on your computer (optional).** Put the same two lines in `.env`.
 
-Your Sarvam key stays in `.env` and is never uploaded. Add it to Vercel, with an access code that you choose. Each command asks for the value.
+**The extension.** The site's build also makes `sevaidesk-extension.zip`, which the **Fill forms** page offers. After a change, operators download it again and press **Reload** on the extensions page. If your copy has another address, add it in three places before you build: `APP_ORIGINS` in `frontend/extension/store.ts`, `host_permissions` and `content_scripts` in `frontend/extension/manifest.json`, and the address list in `frontend/extension/background.ts`. Keep the `key` in the manifest: the server accepts only the extension id that follows from it.
 
-```powershell
-npx.cmd vercel@latest env add SARVAM_API_KEY production
-```
-
-```powershell
-npx.cmd vercel@latest env add DEMO_ACCESS_CODE production
-```
-
-Publish again so that they take effect:
-
-```powershell
-npx.cmd vercel@latest deploy --prod --yes
-```
-
-With a key but no code, AI stays off. Visitors enter the code on the home page or in Settings.
-
-Without either, a visitor can still use AI by adding their own Sarvam key in Settings. That spends their credits, not yours.
-
-**Spending.** `AI_BUDGET_INR` (default 10) is an estimate that each server copy keeps for itself. Vercel can run several copies and restarts them, so it does not cap your total. Watch the balance in the Sarvam dashboard, and remove the key after the event.
-
-## Check it
-
-Open [/api/health](https://sevaidesk-ai.vercel.app/api/health). `services` should be 50.
-
-| `ai` value | Meaning |
-|---|---|
-| `off` | The key or the code is missing |
-| `locked` | Working. Enter the access code |
-| `live` | Working, and the code was accepted |
-| `budget` | The spending limit was reached |
-
-On the income certificate page, the official panel should say "Live". The server runs in Mumbai (`bom1` in `vercel.json`) because some government sites refuse visitors from abroad.
-
-For errors, run `npx.cmd vercel@latest logs`. To publish without GitHub, run `npx.cmd vercel@latest deploy --prod --yes`.
-
-## The extension
-
-The site's build also makes `sevaidesk-extension.zip`, which the **Fill forms** page offers. After a change, operators download it again and press **Reload** on the extensions page.
-
-If your copy has another address, add it in three places before you build: `APP_ORIGINS` in `frontend/extension/store.ts`, `host_permissions` and `content_scripts` in `frontend/extension/manifest.json`, and the address list in `frontend/extension/background.ts`. Keep the `key` in the manifest: the server accepts only the extension id that follows from it.
-
-## Deploy your own copy
-
-```powershell
-npx.cmd vercel@latest login
-npx.cmd vercel@latest project create my-sevaidesk
-npx.cmd vercel@latest link --yes --project my-sevaidesk
-npx.cmd vercel@latest deploy --prod --yes
-```
+**Problems.** In Vercel, open the project and then **Logs**. [/api/health](https://sevaidesk-ai.vercel.app/api/health) should show 50 services. It says `"ai":"off"` there because the key travels only with an operator's own requests. The server runs in Mumbai (`bom1` in `vercel.json`) because some government sites refuse visitors from abroad.

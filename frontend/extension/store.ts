@@ -21,7 +21,6 @@ export interface Link {
   lang: Lang;
   ai: AiMode;
   apiKey: string;
-  accessCode: string;
 }
 export interface FileNote {
   id: string;

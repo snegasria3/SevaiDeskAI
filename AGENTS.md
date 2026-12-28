@@ -15,6 +15,7 @@ README.md describes the code. The `sevaidesk-readiness` skill defines document p
 - On the device, store data only through `frontend/src/lib/vault.ts`, encrypted, for an operator who chose it.
 - The planning model gets document kinds and mismatch reasons, never names, dates or file names from papers.
 - AI may point out a difference between papers. Only the operator can clear it. A third reading may settle how one page was read.
+- On the hosted app AI runs only on the key an operator adds in Settings (owner, 28 December 2026). A key in `.env` serves this computer only, for development.
 - Every paid call goes through `backend/sarvam.py` and the ledger. Tests must not reach the network.
 - Use invented data only. Never print or commit `.env`.
 - The extension fills boxes and presses "Next". Passwords, OTP, CAPTCHA, declarations and payment always belong to the operator. `frontend/extension/page.ts` refuses them in code, so no plan, job or model can do them.

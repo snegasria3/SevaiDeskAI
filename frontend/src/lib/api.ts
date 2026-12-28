@@ -15,12 +15,10 @@ export class ApiError extends Error {
   }
 }
 
-let accessCode = "";
 let ownKey = "";
 /** Sent only to this app's own server, which uses the key for one request and forgets it. */
-export function setKeys(key: string, code: string) {
+export function setKey(key: string) {
   ownKey = key.trim();
-  accessCode = code.trim();
 }
 
 let server = "";
@@ -62,7 +60,6 @@ async function request(
   const headers = new Headers(init.headers);
   if (init.method === "POST") headers.set("X-SevaiDesk", "1");
   if (ownKey) headers.set("X-Sarvam-Key", ownKey);
-  if (accessCode) headers.set("X-Access-Code", accessCode);
   let response: Response;
   try {
     response = await fetch(server + "/api" + path, {

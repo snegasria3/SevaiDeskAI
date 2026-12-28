@@ -312,15 +312,13 @@
 .toggle input:checked::after {
   translate: 16px 0;
 }
-.key-form,
-.access {
+.key-form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: 10px;
 }
-.key-form label,
-.access label {
+.key-form label {
   flex: 1 1 220px;
 }
 .key-box {
@@ -384,8 +382,7 @@
   gap: 16px;
 }
 .signin form > label:not(.check),
-.key-form label,
-.access label {
+.key-form label {
   display: grid;
   gap: 6px;
   font-size: 0.92rem;

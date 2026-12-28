@@ -5,7 +5,6 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { AccessCode } from "../components/AccessCode";
 import { Info } from "../components/Info";
 import { Page } from "../components/Page";
 import { api } from "../lib/api";
@@ -93,10 +92,9 @@ export function SettingsPage() {
   const mode = {
     live: s.apiKey
       ? L("On, your key", "இயக்கத்தில், உங்கள் விசை")
-      : L("On, shared key", "இயக்கத்தில், பொது விசை"),
-    locked: L("Needs a code or key", "குறியீடு அல்லது விசை தேவை"),
-    off: L("Off", "நிறுத்தத்தில்"),
-    budget: L("Shared limit used up", "பொது வரம்பு முடிந்தது"),
+      : L("On, this computer's key", "இயக்கத்தில், இந்தக் கணினியின் விசை"),
+    off: L("Add your key", "விசையைச் சேர்க்கவும்"),
+    budget: L("Spending limit reached", "செலவு வரம்பு முடிந்தது"),
   }[ai];
   async function save() {
     const before = s.apiKey;
@@ -200,7 +198,6 @@ export function SettingsPage() {
             </Info>
           </p>
         </div>
-        {ai === "locked" && <AccessCode />}
       </Group>
       <Group title={L("Agent", "முகவர்")}>
         <Field

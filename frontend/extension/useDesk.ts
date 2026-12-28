@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   api,
-  setKeys,
+  setKey,
   setServer,
   type DeskAction,
   type DeskSeen,
@@ -132,7 +132,7 @@ export function useDesk() {
   useEffect(() => {
     document.documentElement.lang = lang;
     setServer(link?.origin ?? "");
-    setKeys(link?.apiKey ?? "", link?.accessCode ?? "");
+    setKey(link?.apiKey ?? "");
   }, [lang, link]);
 
   const choose = useCallback(async (id: string) => {

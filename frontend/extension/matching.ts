@@ -1,7 +1,6 @@
 /** Decides which detail goes into which box. Words first, then AI for what is left. */
 import { api } from "../src/lib/api";
 import {
-  CUSTOM,
   customKeys,
   detailFor,
   detailName,
@@ -242,5 +241,3 @@ export const formFor = (forms: Form[], page: Page) => {
     null
   );
 };
-
-export const isCustom = (key: string) => key.startsWith(CUSTOM);

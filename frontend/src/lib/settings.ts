@@ -6,7 +6,6 @@ export type AgentModel =
 export interface Settings {
   lang: Lang;
   apiKey: string;
-  accessCode: string;
   agentModel: AgentModel;
   /** careful: two models read every page. quick: only the vision model. */
   reading: "careful" | "quick";
@@ -23,7 +22,6 @@ export interface Settings {
 export const DEFAULTS: Settings = {
   lang: "ta",
   apiKey: "",
-  accessCode: "",
   agentModel: "sarvam-105b",
   reading: "careful",
   autoRead: false,

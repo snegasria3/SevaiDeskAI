@@ -59,7 +59,7 @@ exports/
 *.zip
 *.pdf
 *.png
-!/docs/*.png
+!/docs/images/*.png
 !/frontend/extension/icon.png
 *.jpg
 *.jpeg

@@ -70,14 +70,3 @@ export function readLimits(words: string, accept = ""): FileLimits {
   if (/pdf/i.test(kinds)) out.types.push("pdf");
   return out;
 }
-
-/** The limit in a few words, such as "20–50 KB · 200×230 px". */
-export function limitWords(l: FileLimits): string {
-  const kb = (n: number) => Math.round(n / 1000);
-  return [
-    l.max && (l.min ? `${kb(l.min)}–${kb(l.max)} KB` : `≤ ${kb(l.max)} KB`),
-    l.width && `${l.width}×${l.height} px`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}

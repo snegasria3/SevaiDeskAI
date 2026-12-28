@@ -1,6 +1,5 @@
 import { CirclePlay, ClipboardList } from "lucide-react";
 import { useEffect, useState } from "react";
-import { AccessCode } from "../components/AccessCode";
 import { Composer } from "../components/Composer";
 import { DropArea } from "../components/DropArea";
 import { Link } from "../components/Link";
@@ -104,17 +103,13 @@ export function Agent() {
         onSend={(t, f) => void send(t, f)}
         placeholder={L("Type, speak or add papers", "எழுதவும், பேசவும்…")}
       />
-      {ai === "locked" ? (
-        <AccessCode />
-      ) : (
-        ai !== "live" && (
-          <p className="hint ai-state">
-            {ai === "budget"
-              ? ERROR.ai_budget[lang]
-              : L("AI is off.", "AI நிறுத்தத்தில் உள்ளது.")}{" "}
-            <Link to="/settings">{L("Turn on AI", "AI-ஐ இயக்கு")}</Link>
-          </p>
-        )
+      {ai !== "live" && (
+        <p className="hint ai-state">
+          {ai === "budget"
+            ? ERROR.ai_budget[lang]
+            : L("AI is off.", "AI நிறுத்தத்தில் உள்ளது.")}{" "}
+          <Link to="/settings">{L("Add your API key", "API விசையைச் சேர்")}</Link>
+        </p>
       )}
     </>
   );

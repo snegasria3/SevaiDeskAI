@@ -61,11 +61,8 @@ function useWorkspaceValue() {
     }
   }, []);
   useEffect(() => void load(), [load]);
-  // A new key or code changes what AI can do.
-  useEffect(
-    () => void refreshAi(),
-    [refreshAi, session, settings.apiKey, settings.accessCode],
-  );
+  // A new key changes what AI can do.
+  useEffect(() => void refreshAi(), [refreshAi, session, settings.apiKey]);
 
   // The open case.
   const { job, ...parts } = useCaseStore();

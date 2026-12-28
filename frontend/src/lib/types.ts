@@ -2,7 +2,7 @@ export type Lang = "ta" | "en";
 export type Mime =
   "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
 export type Answer = boolean | string;
-export type AiMode = "off" | "live" | "locked" | "budget";
+export type AiMode = "off" | "live" | "budget";
 
 export interface ServiceSummary {
   id: string;

@@ -218,12 +218,8 @@ export const ERROR: Record<string, Text> = {
     "ஆதார், தொலைபேசி, கணக்கு எண்களை நீக்கிவிட்டு மீண்டும் முயலவும்.",
   ),
   ai_off: t(
-    "AI is off. Search and all file tools still work.",
-    "AI நிறுத்தத்தில் உள்ளது. தேடலும் கோப்புக் கருவிகளும் வேலை செய்யும்.",
-  ),
-  ai_locked: t(
-    "Enter the access code to use AI.",
-    "AI-ஐப் பயன்படுத்த அணுகல் குறியீட்டை உள்ளிடவும்.",
+    "AI is off. Add your Sarvam API key in Settings.",
+    "AI நிறுத்தத்தில் உள்ளது. அமைப்புகளில் உங்கள் Sarvam API விசையைச் சேர்க்கவும்.",
   ),
   ai_budget: t(
     "The AI spending limit is reached. Everything else still works.",

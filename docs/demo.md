@@ -6,7 +6,7 @@ About four minutes. Use only invented customers and the practice portals. Never 
 
 - Sign in and keep the app open in a tab. Load the extension and pin its button.
 - Import `customers.csv` from **Fill forms**. Open Lakshmi and add a photo (under 50 KB) and a signature (under 20 KB).
-- Settings should show that AI is on. Without AI, say or type only the customer's name; the certificate and licence parts still work.
+- Add your Sarvam API key in Settings before you record, so that it is never on screen. It should then show that AI is on. Without AI, say or type only the customer's name; the certificate and licence parts still work.
 - Zoom the browser to 110%. Close other tabs.
 
 1. **The problem (20 s).** An operator types the same name, date and address into portal after portal, all day. One wrong date sends the customer home.

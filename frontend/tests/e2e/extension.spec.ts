@@ -116,6 +116,8 @@ const captcha = async (portal: Page) =>
 test("fills a long certificate form and leaves the rest to the operator", async ({
   edge,
 }) => {
+  // The longest test: two real countdowns take about 33 seconds. Each step keeps its own limit.
+  test.setTimeout(90_000);
   await office(edge);
   const portal = await edge.newPage();
   await portal.goto(APP + "/practice/certificate.html");

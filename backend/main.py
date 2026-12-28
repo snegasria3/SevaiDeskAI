@@ -140,7 +140,6 @@ def create_app(
         return key if OWN_KEY.fullmatch(key) else ""
 
     client = sarvam or Sarvam(settings, ledger)
-    code = settings.demo_access_code.get_secret_value().strip()
     fallback = secrets.token_hex()
     slots = asyncio.Semaphore(3)
     app = FastAPI(title="SevaiDesk AI", docs_url=None, redoc_url=None, openapi_url=None)
@@ -157,16 +156,10 @@ def create_app(
     def ai_mode(request: Request) -> str:
         if own_key(request):
             return "live"
-        if not has_key:
+        # The key in .env serves this computer only. Visitors always bring their own.
+        if not has_key or not on_this_computer(request):
             return "off"
-        if ledger.spent() >= ledger.budget:
-            return "budget"
-        if on_this_computer(request):
-            return "live"
-        if not code:
-            return "off"
-        given = request.headers.get("x-access-code", "")
-        return "live" if hmac.compare_digest(given.encode(), code.encode()) else "locked"
+        return "budget" if ledger.spent() >= ledger.budget else "live"
 
     def live(request: Request) -> Sarvam:
         mode = ai_mode(request)

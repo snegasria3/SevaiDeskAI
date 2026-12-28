@@ -17,7 +17,6 @@ export interface LinkFacts {
   lang: Lang;
   ai: AiMode;
   apiKey: string;
-  accessCode: string;
 }
 
 const waiting = new Map<string, (reply: unknown) => void>();

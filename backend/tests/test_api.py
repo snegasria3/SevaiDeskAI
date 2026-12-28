@@ -122,15 +122,13 @@ def test_ai_is_closed_to_strangers(make, monkeypatch):
     ask = {"text": "income"}
     client, fake = make(address="203.0.113.5")
     assert code(client.post("/api/agent", json=ask)) == "ai_off"
-    client, fake = make(address="203.0.113.5", demo_access_code="open-sesame")
-    assert client.get("/api/health").json()["ai"] == "locked"
-    wrong = client.post("/api/agent", json=ask, headers={"X-Access-Code": "nope"})
-    assert code(wrong) == "ai_locked"
-    good = client.get("/api/health", headers={"X-Access-Code": "open-sesame"})
-    assert good.json()["ai"] == "live"
-    # On Vercel the caller can look local, so the code is still needed.
+    assert client.get("/api/health", headers=OWN).json()["ai"] == "live"
+    # On Vercel the caller can look local. A key set there by mistake still serves nobody.
+    client, fake = make()
+    assert client.get("/api/health").json()["ai"] == "live"
     monkeypatch.setenv("VERCEL", "1")
-    assert client.get("/api/health").json()["ai"] == "locked"
+    assert client.get("/api/health").json()["ai"] == "off"
+    assert code(client.post("/api/agent", json=ask)) == "ai_off"
     assert not fake.sent
 
 
@@ -349,8 +347,8 @@ def test_say_speaks_whole_sentences_and_no_id_numbers(make):
     assert len(sent["text"]) <= 420 and sent["text"].endswith(".")
     bad = client.post("/api/say", json={"text": "1234 5678 9012", "lang": "en"})
     assert bad.status_code == 422
-    locked, _ = make(address="10.0.0.9", demo_access_code="x")
-    assert locked.post("/api/say", json={"text": "hi"}).status_code == 403
+    stranger, _ = make(address="10.0.0.9")
+    assert stranger.post("/api/say", json={"text": "hi"}).status_code == 403
 
 
 def test_official_endpoints_use_the_dated_copy_when_offline(make):

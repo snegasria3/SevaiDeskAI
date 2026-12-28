@@ -87,7 +87,6 @@ export function useCustomers(
     lang: settings.lang,
     ai,
     apiKey: settings.apiKey,
-    accessCode: settings.accessCode,
   };
   const share = useCallback(async () => {
     again.current = true;
@@ -127,16 +126,7 @@ export function useCustomers(
     if (!session || !ready) return;
     const timer = setTimeout(() => void share(), 250);
     return () => clearTimeout(timer);
-  }, [
-    session,
-    ready,
-    customers,
-    ai,
-    settings.lang,
-    settings.apiKey,
-    settings.accessCode,
-    share,
-  ]);
+  }, [session, ready, customers, ai, settings.lang, settings.apiKey, share]);
   useEffect(() => {
     void findExtension().then((found) =>
       setExtension((now) => now ?? Boolean(found)),

@@ -12,6 +12,7 @@ class Settings(BaseSettings):
         env_file=ROOT / ".env", env_file_encoding="utf-8", extra="ignore", hide_input_in_errors=True
     )
 
+    # For work on this computer only. On the hosted app each operator adds a key in Settings.
     sarvam_api_key: SecretStr = SecretStr("")
     # Operator accounts. Both values are public by design; row level security guards the data.
     supabase_url: str = Field(
@@ -23,9 +24,7 @@ class Settings(BaseSettings):
             "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY", "supabase_publishable_key"
         ),
     )
-    # Anyone outside this computer must type this code before live AI is used.
-    demo_access_code: SecretStr = SecretStr("")
-    # Estimated rupees this server may spend before AI switches itself off.
+    # Estimated rupees the key above may spend before AI switches itself off.
     ai_budget_inr: float = Field(default=10, ge=0, le=200)
     usage_file: Path | None = None
     # Read official pages when asked. Off in tests, which use the saved copy.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, setKeys } from "./api";
+import { api, setKey } from "./api";
 import { go } from "./router";
 import { DEFAULTS, type Settings } from "./settings";
 import * as vault from "./vault";
@@ -19,7 +19,7 @@ export function useAccount() {
   const active = useRef<vault.Session | null>(null);
   const apply = useCallback((next: Settings) => {
     latest.current = next;
-    setKeys(next.apiKey, next.accessCode);
+    setKey(next.apiKey);
     setLocal(next);
   }, []);
 
