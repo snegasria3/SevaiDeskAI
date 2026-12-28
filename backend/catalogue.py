@@ -32,6 +32,14 @@ class Option(Strict):
     ta: str
 
 
+class KnownBy(Strict):
+    """A question that a date of birth on the papers already answers."""
+
+    detail: Literal["date_of_birth"]
+    under: int | None = Field(None, ge=1, le=120)
+    since: str | None = Field(None, pattern=r"^\d{4}-\d\d-\d\d$")
+
+
 class Question(Strict):
     id: str
     label_en: str
@@ -40,6 +48,7 @@ class Question(Strict):
     options: list[Option] = []
     # Asked only when an earlier answer makes it matter. Otherwise the answer is "no".
     ask_if: dict[str, Any] | None = None
+    known_by: KnownBy | None = None
 
 
 class FileSpec(Strict):

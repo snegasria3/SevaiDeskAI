@@ -4,9 +4,9 @@ Last full run: 28 December 2026, Windows 11.
 
 | Check | Result |
 |---|---|
-| Backend tests | 129 passed |
-| Unit tests | 143 passed |
-| Browser tests, 1440×900 and 390×844 | 68 passed, 16 of them with the real extension in Edge. One more needs paid AI and was skipped |
+| Backend tests | 143 passed |
+| Unit tests | 173 passed |
+| Browser tests, 1440×900 and 390×844 | 70 passed, 16 of them with the real extension in Edge. One more needs paid AI and was skipped |
 | Rule search, 44 fixed questions | 43 correct |
 | Type checks and lint | No errors |
 
@@ -21,6 +21,12 @@ npm.cmd --prefix frontend run test:e2e
 ```
 
 Run `npm.cmd --prefix frontend run build` before the browser tests.
+
+## The chat
+
+A test on desktop and phone follows one PAN case with invented answers from AI. Two papers wait in the message box until they are sent. The age, Aadhaar number, door number and village then come from the papers, so nobody is asked. The checklist with notes and sources appears in the talk. The missing details are typed in one message, and the test searches everything sent to the chat model for the number, email, name and date. A typed OTP is neither sent nor kept.
+
+Whether the real model finds the Aadhaar number on a real card has not been tested. A number with a wrong check digit is dropped.
 
 ## Form filling
 

@@ -790,11 +790,7 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
   await app.locator(".service").first().click();
   const next = app.locator(".next");
   await expect(next.locator(".replies button").first()).toBeVisible();
-  const notes = next.locator(".notes");
-  for (let i = 0; i < 8 && !(await notes.count()); i++) {
-    await next.getByRole("button", { name: "No", exact: true }).click();
-    await app.waitForTimeout(150);
-  }
+  await next.getByRole("button", { name: "No", exact: true }).click();
   const paper = async (name: string) => {
     const doc = await PDFDocument.create();
     doc.addPage([300, 200]).drawRectangle({ width: 120, height: 60 });
@@ -807,6 +803,7 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
   await app
     .locator(".composer input[type=file]")
     .setInputFiles([await paper("one.pdf"), await paper("two.pdf")]);
+  await app.locator(".composer").getByRole("button", { name: "Send" }).click();
   // The papers disagree about the date. The rule of the service names the one that counts.
   await expect(next.locator(".counts")).toContainText("21/04/1998", {
     timeout: 30_000,
@@ -828,6 +825,7 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
     State: "Tamil Nadu",
     "PIN code": "636455",
   };
+  await next.getByRole("button", { name: "Fill a form" }).click();
   const form = next.locator(".details-form");
   await expect(form).toBeVisible();
   for (const [label, value] of Object.entries(typed)) {

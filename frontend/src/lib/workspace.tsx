@@ -20,6 +20,7 @@ import type { AiMode, Answer, Evaluation, ServiceSummary } from "./types";
 import { useAccount, useIdle } from "./useAccount";
 import { useAgent } from "./useAgent";
 import { useCaseStore } from "./useCaseStore";
+import { useAttachments } from "./useAttachments";
 import { useCustomers } from "./useCustomers";
 import { useFiles } from "./useFiles";
 import { useSavedCases } from "./useSavedCases";
@@ -109,7 +110,8 @@ function useWorkspaceValue() {
         const answers = { ...j.answers };
         if (value === undefined) delete answers[id];
         else answers[id] = value;
-        return { ...j, answers };
+        const fromPapers = j.fromPapers?.filter((x) => x !== id);
+        return { ...j, answers, fromPapers };
       });
       // Other papers may be needed now.
       void arrange();
@@ -183,8 +185,9 @@ function useWorkspaceValue() {
           resolved: [...new Set([...j.resolved, ...settled.map((o) => o.id)])],
         };
       });
+      void arrange();
     },
-    [setJob],
+    [arrange, setJob],
   );
   /** The papers decide again, for example after a reading was corrected. */
   const unsetDetail = useCallback(
@@ -198,7 +201,7 @@ function useWorkspaceValue() {
   );
   /** Keeps what the operator typed. An empty box clears a detail only when all were shown. */
   const saveDetails = useCallback(
-    (typed: Record<string, string>, all: boolean) =>
+    (typed: Record<string, string>, all: boolean) => {
       setJob((j) => {
         const old = personOf(j, knownCustomer()).fields;
         const changed = Object.fromEntries(
@@ -207,10 +210,14 @@ function useWorkspaceValue() {
           ),
         );
         // A corrected part makes the address that was read as one line wrong.
-        if (all && ADDRESS.some((k) => k in changed)) changed.address = "";
+        if (!changed.address && ADDRESS.some((k) => k in changed && old[k]))
+          changed.address = "";
         return { ...j, details: { ...j.details, ...changed } };
-      }),
-    [knownCustomer, setJob],
+      });
+      // The date of birth may answer a question.
+      void arrange();
+    },
+    [arrange, knownCustomer, setJob],
   );
   /** A photo or signature. When the checklist does not name it, a portal may still ask for it. */
   const addPicture = useCallback(
@@ -315,6 +322,16 @@ function useWorkspaceValue() {
     hush,
   });
 
+  // The checklist goes into the talk once, after the reply that opened it.
+  const { post, messages, thinking } = agent;
+  const opened = job.service?.requirements.length ? job.service.id : null;
+  const told = messages.some((m) => m.who === "brief" && m.service === opened);
+  useEffect(() => {
+    if (opened && !told && !thinking) post({ who: "brief", service: opened });
+  }, [opened, post, thinking, told]);
+
+  const attachments = useAttachments();
+  const { detachAll } = attachments;
   const clear = useCallback(() => {
     run.current++;
     reset();
@@ -327,8 +344,9 @@ function useWorkspaceValue() {
     setCaseStep("list");
     setToolTarget(null);
     forgetPictures();
+    detachAll();
     hush();
-  }, [hush, latest, reset, run, setJob]);
+  }, [detachAll, hush, latest, reset, run, setJob]);
 
   const { keeps, saveNow, ...saved } = useSavedCases({
     store,
@@ -395,6 +413,7 @@ function useWorkspaceValue() {
     ...agent,
     ...saved,
     ...clients,
+    ...attachments,
     voice,
     voiceError,
     say,

@@ -83,8 +83,8 @@ export function nextText(next: Next, lang: Lang): string {
     }
     case "details":
       return L(
-        "The papers do not say these. Please ask the customer now, so the portal has nothing left to ask.",
-        "இவை ஆவணங்களில் இல்லை. வாடிக்கையாளரிடம் இப்போதே கேட்கவும்; தளத்தில் பிறகு கேட்க எதுவும் இருக்காது.",
+        "The papers do not say these. Type them here in one message, or fill a form.",
+        "இவை ஆவணங்களில் இல்லை. ஒரே செய்தியில் இங்கே எழுதவும், அல்லது படிவத்தில் நிரப்பவும்.",
       );
     default:
       return "";

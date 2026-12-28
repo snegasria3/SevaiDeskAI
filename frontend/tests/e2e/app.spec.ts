@@ -80,6 +80,15 @@ async function picture(page: Page, width: number, height: number) {
   };
 }
 
+type Papers = { name: string; mimeType: string; buffer: Buffer };
+/** Files wait in the message box until they are sent. */
+async function sendPapers(page: Page, files: Papers | Papers[]) {
+  const count = [files].flat().length;
+  await page.locator(".composer input[type=file]").setInputFiles(files);
+  await expect(page.locator(".attached .file")).toHaveCount(count);
+  await page.locator(".composer").getByRole("button", { name: "Send" }).click();
+}
+
 /** The agent answers as a stream of lines, ending with "done". */
 const stream = (
   reply: string,
@@ -122,7 +131,8 @@ test("income certificate from Tamil search to ZIP @phone", async ({ page }) => {
   await expect(next).toContainText(/business/i);
   await next.getByRole("button", { name: "No", exact: true }).click();
   // The notes say which papers count, what it costs and how long it takes.
-  const notes = next.locator(".notes");
+  const notes = page.locator(".brief .notes");
+  await page.getByText("Full notes: cost, time and rules").click();
   await expect(notes).toContainText("Papers to bring");
   await expect(notes).toContainText("Any one of these:");
   await expect(notes).toContainText("e-Sevai service charge");
@@ -714,13 +724,13 @@ test("agent crops, reads and compares without asking for permission @phone", asy
   await english(page, "/settings");
   await page.getByLabel(/Reading papers/).selectOption("quick");
   await page.getByRole("link", { name: "Agent" }).click();
-  await page
-    .locator(".composer input[type=file]")
-    .setInputFiles([await shot(page, "wood"), await shot(page, "cloth")]);
+  await sendPapers(page, [await shot(page, "wood"), await shot(page, "cloth")]);
   await expect(page.locator(".turn .say")).toHaveText("Check the dates.", {
     timeout: 30_000,
   });
   // The work folds into one line, and opens again.
+  await page.getByRole("button", { name: /^Checked 2 papers/ }).click();
+  await expect(page.locator(".run .paper.read")).toHaveCount(0);
   await page.getByRole("button", { name: /^Checked 2 papers/ }).click();
   await expect(page.locator(".run .paper.read")).toHaveCount(2);
   // The app itself asks, first the open questions, then the difference with both values.
@@ -737,6 +747,7 @@ test("agent crops, reads and compares without asking for permission @phone", asy
   await expect(next.locator(".rule")).toContainText("CAN");
   await next.getByRole("button", { name: "12/04/1998" }).click();
   // Then it asks for everything a form needs that the papers did not say.
+  await next.getByRole("button", { name: "Fill a form" }).click();
   const mobile = next.getByLabel("Mobile number");
   await expect(mobile).toBeVisible();
   await expect(next.getByLabel("Date of birth")).toHaveCount(0);
@@ -808,9 +819,7 @@ test("with AI reading off, every paper stays on the computer", async ({
   await english(page, "/settings");
   await page.getByLabel("Read papers with AI").uncheck();
   await page.getByRole("link", { name: "Agent" }).click();
-  await page
-    .locator(".composer input[type=file]")
-    .setInputFiles(await shot(page, "wood"));
+  await sendPapers(page, await shot(page, "wood"));
   await expect(page.locator(".turn .say")).toHaveText("I kept them here.");
   expect(paths).not.toContain("/api/look");
   expect(paths).not.toContain("/api/extract");
@@ -841,9 +850,7 @@ async function misread(page: Page, third: string | null) {
   );
   await open(page, "REV-103");
   await page.getByRole("link", { name: "Back to the agent" }).click();
-  await page
-    .locator(".composer input[type=file]")
-    .setInputFiles(await shot(page, "wood"));
+  await sendPapers(page, await shot(page, "wood"));
   // The internal id is never shown.
   await expect(page.locator(".turn .say")).toHaveText(
     "Please check Salary certificate.",
@@ -905,11 +912,15 @@ test("PAN notes name each proof and the fee, and one Aadhaar serves two proofs @
   await page.locator(".service").first().click();
   const next = page.locator(".next");
   await expect(next.locator(".replies button").first()).toBeVisible();
-  const notes = next.locator(".notes");
-  for (let i = 0; i < 8 && !(await notes.count()); i++) {
-    await next.getByRole("button", { name: "No", exact: true }).click();
-    await page.waitForTimeout(150);
-  }
+  await next.getByRole("button", { name: "No", exact: true }).click();
+  const brief = page.locator(".brief");
+  await expect(brief).toContainText("Proof of address");
+  await expect(brief.locator("footer a").first()).toHaveAttribute(
+    "href",
+    /proteantech/,
+  );
+  await page.getByText("Full notes: cost, time and rules").click();
+  const notes = brief.locator(".notes");
   for (const text of [
     "Proof of identity",
     "Proof of address",
@@ -921,15 +932,11 @@ test("PAN notes name each proof and the fee, and one Aadhaar serves two proofs @
     "Checked on",
   ])
     await expect(notes).toContainText(text);
-  // The first line is on the screen, however long the notes are.
-  await expect(page.locator("#notes-title")).toBeInViewport();
   await page.screenshot({
     path: `test-results/notes-${page.viewportSize()!.width}.png`,
     fullPage: true,
   });
-  await page
-    .locator(".composer input[type=file]")
-    .setInputFiles([await shot(page, "wood"), await shot(page, "cloth")]);
+  await sendPapers(page, [await shot(page, "wood"), await shot(page, "cloth")]);
 
   // Only the date matters here: the father's name has to be proved by no paper.
   await expect(next).toContainText("Date of birth does not match", {
@@ -941,6 +948,7 @@ test("PAN notes name each proof and the fee, and one Aadhaar serves two proofs @
     path: `test-results/rule-${page.viewportSize()!.width}.png`,
   });
   await next.getByRole("button", { name: "21/04/1998" }).click();
+  await next.getByRole("button", { name: "Fill a form" }).click();
   await expect(next.getByLabel("Aadhaar number")).toBeVisible();
   await page.waitForTimeout(600);
   await page.screenshot({
@@ -1430,4 +1438,115 @@ test("a chat message goes to AI and nothing is put in the operator's mouth", asy
     { who: "ai", text: "Sure, a new PAN. It needs three proofs." },
   ]);
   await page.screenshot({ path: "test-results/chat-pan.png" });
+});
+
+test("papers wait for a message, answer the questions, and the rest is typed @phone", async ({
+  page,
+}) => {
+  await aiOn(page);
+  await silent(page);
+  const wide = page.viewportSize()!.width;
+  const sent: Record<string, unknown>[] = [];
+  let looks = 0;
+  await page.route("**/api/look*", (r) =>
+    r.fulfill({
+      json:
+        looks++ === 0
+          ? eye("wood", {
+              kind: "aadhaar",
+              fields: {
+                name: "Meena Ravi",
+                date_of_birth: "12/04/1998",
+                gender: "Female",
+                address:
+                  "C/O: Ravi Kumar, 12, Gandhi Street, VTC: Omalur, District: Salem, State: Tamil Nadu, 636455",
+                aadhaar: "234123412346",
+              },
+            })
+          : eye("cloth", {
+              kind: "birth_certificate",
+              fields: {
+                name: "Meena Ravi",
+                father_name: "Ravi Kumar",
+                mother_name: "Selvi",
+                date_of_birth: "12/04/1998",
+              },
+            }),
+    }),
+  );
+  await page.route("**/api/judge", (r) => r.fulfill({ json: { same: {} } }));
+  await page.route("**/api/agent", (r) => {
+    sent.push(r.request().postDataJSON());
+    return r.fulfill(
+      sent.length === 1
+        ? stream(
+            "This is a new PAN. The Aadhaar proves identity and address, and the birth certificate proves the date of birth. A photo and a signature are still needed.",
+            [{ type: "open_service", service_id: "pan-new" }],
+          )
+        : stream("The e-PAN costs less than the card."),
+    );
+  });
+  await english(page, "/settings");
+  await page.getByLabel(/Reading papers/).selectOption("quick");
+  await page.getByRole("link", { name: "Agent" }).click();
+
+  // Nothing leaves before the operator sends it, and there is time to type.
+  await page
+    .locator(".composer input[type=file]")
+    .setInputFiles([await shot(page, "wood"), await shot(page, "cloth")]);
+  await expect(page.locator(".attached .file")).toHaveCount(2);
+  await page.waitForTimeout(500);
+  expect(looks).toBe(0);
+  const box = page.locator(".composer textarea");
+  await expect(box).toBeFocused();
+  await page.screenshot({ path: `test-results/chat-attach-${wide}.png` });
+  await box.fill("new pan for her");
+  await box.press("Enter");
+
+  const next = page.locator(".next");
+  await expect(next).toContainText("Mobile number", { timeout: 30_000 });
+  await expect(page.locator(".say.you")).toHaveText(["new pan for her"]);
+  // The age, Aadhaar number and village came from the papers, so nobody asks.
+  await expect(page.locator(".brief .fact").first()).toContainText("Age 28");
+  await expect(next.locator(".wanted li")).not.toContainText([
+    "Aadhaar number",
+  ]);
+  await expect(next.locator(".wanted")).not.toContainText("Village");
+  await expect(next).toContainText("Also attach: Photo, Signature");
+  await expect(page.locator(".brief")).toContainText("50 KB");
+  await page.screenshot({ path: `test-results/chat-asks-${wide}.png` });
+  await page.locator(".log").evaluate((e) => (e.scrollTop = 0));
+  await page.screenshot({ path: `test-results/chat-brief-${wide}.png` });
+
+  // Details can be typed. They stay on the computer.
+  const before = sent.length;
+  await box.fill("mobile 90000 00001, email meena@example.com, taluk Omalur");
+  await box.press("Enter");
+  await expect(
+    page.getByText("Saved: Mobile number, Email, Taluk."),
+  ).toBeVisible();
+  expect(sent.length).toBe(before);
+  await expect(next.locator(".applicant")).toContainText("9000000001");
+  await expect(next.locator(".applicant")).toContainText("•••• 2346");
+
+  // A question in between still goes to AI, without the number.
+  await box.fill("what does it cost?");
+  await box.press("Enter");
+  await expect(page.getByText("The e-PAN costs less")).toBeVisible();
+  expect(JSON.stringify(sent)).not.toMatch(
+    /9000000001|90000 00001|meena@|234123412346|Meena|1998/,
+  );
+  // An OTP goes nowhere.
+  await box.fill("the otp is 445566");
+  await box.press("Enter");
+  await expect(page.locator(".problem")).toContainText("only on the portal");
+  await expect(page.locator(".log")).not.toContainText("445566");
+  await page.screenshot({ path: `test-results/chat-end-${wide}.png` });
+  if (wide < 500) await page.goto("about:blank");
+  else {
+    await page.getByRole("button", { name: "தமிழ்" }).click();
+    await page.waitForTimeout(300);
+    await page.locator(".log").evaluate((e) => (e.scrollTop = 0));
+    await page.screenshot({ path: "test-results/chat-tamil.png" });
+  }
 });

@@ -2,7 +2,7 @@ import { FileUp } from "lucide-react";
 import { useState, type DragEvent, type ReactNode } from "react";
 import { useWorkspace } from "../lib/workspace";
 
-/** Papers can be dropped anywhere on the agent's page. */
+/** Papers can be dropped anywhere on the agent's page. They wait in the message box. */
 export function DropArea({
   children,
   className,
@@ -10,7 +10,7 @@ export function DropArea({
   children: ReactNode;
   className: string;
 }) {
-  const { L, take, thinking } = useWorkspace();
+  const { L, attach } = useWorkspace();
   const [over, setOver] = useState(false);
   const files = (e: DragEvent) => e.dataTransfer.types.includes("Files");
   return (
@@ -28,7 +28,7 @@ export function DropArea({
         if (!files(e)) return;
         e.preventDefault();
         setOver(false);
-        if (!thinking) void take([...e.dataTransfer.files]);
+        attach([...e.dataTransfer.files]);
       }}
     >
       {children}

@@ -8,6 +8,9 @@ import { ServiceChips } from "../components/ServiceChips";
 import { Thread } from "../components/Thread";
 import { api } from "../lib/api";
 import { errorCode } from "../lib/case";
+import { detailsIn, forAi } from "../lib/chatDetails";
+import { detailFor, detailName, PRIVATE_BOX } from "../lib/details";
+import { missingDetails } from "../lib/formDetails";
 import { nextStep, nextText } from "../lib/nextStep";
 import type { ServiceSummary } from "../lib/types";
 import { ERROR } from "../lib/words";
@@ -28,6 +31,10 @@ export function Agent() {
     openService,
     openTool,
     setAnswer,
+    chooseReading,
+    chooseValue,
+    saveDetails,
+    person,
     evaluation,
     startTrial,
   } = useWorkspace();
@@ -51,30 +58,75 @@ export function Agent() {
       setBusy(false);
     }
   }
+  /** A typed answer to the question on the screen, such as "no" or one of two names. */
+  function answered(text: string): boolean {
+    const plain = (s: string) => s.toLowerCase().replace(/[.!\s]+$/, "");
+    const next = nextStep(job, person);
+    if (next?.type === "question") {
+      const answer = answersTo(next.question, lang).find(
+        (o) => plain(o.text) === plain(text),
+      );
+      if (!answer) return false;
+      setAnswer(next.question.id, answer.value);
+    } else if (next?.type === "difference") {
+      const { conflict: c } = next;
+      const n = c.items.findIndex((i) => plain(i.value) === plain(text));
+      if (n < 0) return false;
+      if (c.reason === "two_readings") chooseReading(c, n);
+      else if (c.role === "applicant") chooseValue(c, n);
+      else return false;
+    } else return false;
+    post({ who: "ai", text: nextText(next, lang) }, { who: "you", text });
+    return true;
+  }
+
   async function send(text: string, files: File[]) {
     setFound(null);
-    if (files.length) return take(files, text);
-    // A plain "yes" to the question on the screen needs no model.
-    const next = nextStep(job);
-    if (next?.type === "question") {
-      const said = text.toLowerCase().replace(/[.!\s]+$/, "");
-      const answer = answersTo(next.question, lang).find(
-        (o) => o.text.toLowerCase() === said,
-      );
-      if (answer) {
-        setAnswer(next.question.id, answer.value);
-        return post(
-          { who: "ai", text: nextText(next, lang) },
-          { who: "you", text },
-        );
-      }
+    if (!files.length && answered(text)) return;
+    if (PRIVATE_BOX.test(text) && /\d{3,}/.test(text))
+      return post({
+        who: "problem",
+        text: L(
+          "Type passwords, OTP and CAPTCHA only on the portal. I did not send or keep that.",
+          "கடவுச்சொல், OTP, CAPTCHA ஆகியவற்றைத் தளத்தில் மட்டும் எழுதவும். அதை நான் அனுப்பவோ வைத்திருக்கவோ இல்லை.",
+        ),
+      });
+    // Details are taken out of the message here, so AI never gets them.
+    const missing = service ? missingDetails(service, person.fields) : [];
+    const { values, wrong, rest } = detailsIn(
+      text,
+      files.length ? [] : missing,
+    );
+    const got = Object.keys(values);
+    if (got.length) saveDetails(values, false);
+    const saved = [
+      got.length &&
+        L("Saved: ", "சேமித்தேன்: ") +
+          got.map((k) => detailName(k, lang)).join(", ") +
+          ".",
+      ...wrong.map((w) => `${detailName(w.key!, lang)}: ${w.wrong![lang]}.`),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const tell = () => saved && post({ who: "ai", text: saved });
+    const forModel = forAi(saved ? rest : text);
+    if (files.length) {
+      await take(files, text, forModel);
+      return void tell();
+    }
+    const more =
+      rest.split(/\s+/).filter(Boolean).length > 2 || /\?/.test(rest);
+    if (saved && (!more || detailFor(rest))) {
+      post({ who: "you", text });
+      return void tell();
     }
     if (ai === "live") {
-      if (await ask(text)) await search(text);
-      return;
+      if (await ask(forModel, [], text)) await search(forModel);
+      return void tell();
     }
     post({ who: "you", text });
-    await search(text);
+    tell();
+    await search(forModel);
   }
   async function trial() {
     setBusy(true);

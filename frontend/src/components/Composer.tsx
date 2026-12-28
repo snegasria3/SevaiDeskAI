@@ -1,5 +1,14 @@
-import { ArrowUp, Paperclip, Square, Volume2, VolumeX } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import {
+  ArrowUp,
+  FileText,
+  Paperclip,
+  Square,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { kb } from "../lib/export";
 import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { ANY_FILE } from "./FilePick";
@@ -16,8 +25,20 @@ export function Composer({
   busy: boolean;
   placeholder: string;
 }) {
-  const { L, lang, ai, stop, thinking, settings, change, hush } =
-    useWorkspace();
+  const {
+    L,
+    lang,
+    ai,
+    stop,
+    thinking,
+    settings,
+    change,
+    hush,
+    attached,
+    attach,
+    detach,
+    detachAll,
+  } = useWorkspace();
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -28,10 +49,17 @@ export function Composer({
     a.style.height = "auto";
     a.style.height = Math.min(a.scrollHeight, 180) + "px";
   }, [text]);
-  const send = (value: string, files: File[] = []) => {
-    if ((!value.trim() && !files.length) || busy) return;
+  // After choosing files, the next thing is to say what they are for.
+  useEffect(() => {
+    if (attached.length) area.current?.focus({ preventScroll: true });
+  }, [attached.length]);
+  const ready = Boolean(text.trim() || attached.length) && !busy;
+  const send = (value: string) => {
+    if ((!value.trim() && !attached.length) || busy) return;
+    const files = attached.map((a) => a.file);
     setError(null);
     setText("");
+    detachAll();
     onSend(value.trim(), files);
   };
   return (
@@ -45,14 +73,46 @@ export function Composer({
         const files = [...e.clipboardData.files];
         if (!files.length) return;
         e.preventDefault();
-        send(text, files);
+        attach(files);
       }}
     >
+      {attached.length > 0 && (
+        <ul
+          className="attached"
+          aria-label={L("Papers to send", "அனுப்ப உள்ள ஆவணங்கள்")}
+        >
+          {attached.map((a) => (
+            <li key={a.id} className="file">
+              {a.url ? (
+                <img src={a.url} alt="" />
+              ) : (
+                <FileText aria-hidden size={20} />
+              )}
+              <span>
+                <strong>{a.file.name}</strong>
+                <span>{kb(a.file.size)}</span>
+              </span>
+              <button
+                type="button"
+                className="btn quiet icon"
+                aria-label={L(`Remove ${a.file.name}`, `${a.file.name} நீக்கு`)}
+                onClick={() => detach(a.id)}
+              >
+                <X aria-hidden size={15} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <textarea
         ref={area}
         rows={1}
         aria-label={L("Message to the agent", "முகவருக்குச் செய்தி")}
-        placeholder={placeholder}
+        placeholder={
+          attached.length
+            ? L("Say what these are for", "இவை எதற்கு என்று சொல்லவும்")
+            : placeholder
+        }
         value={text}
         maxLength={500}
         onChange={(e) => setText(e.target.value)}
@@ -73,13 +133,12 @@ export function Composer({
           onChange={(e) => {
             const files = [...(e.target.files ?? [])];
             e.target.value = "";
-            send(text, files);
+            if (files.length) attach(files);
           }}
         />
         <button
           type="button"
           className="btn quiet icon"
-          disabled={busy}
           aria-label={L("Add papers", "ஆவணங்களைச் சேர்")}
           title={L("Add papers", "ஆவணங்களைச் சேர்")}
           onClick={() => picker.current?.click()}
@@ -108,8 +167,8 @@ export function Composer({
         {ai === "live" && (
           <Info>
             {L(
-              "Messages go to Sarvam AI. Papers go only after the customer agrees. Leave out ID and phone numbers.",
-              "செய்திகள் Sarvam AI-க்குச் செல்லும். வாடிக்கையாளர் சம்மதித்த பிறகே ஆவணங்கள் செல்லும். அடையாள, தொலைபேசி எண்களைச் சேர்க்க வேண்டாம்.",
+              "Papers and messages go to Sarvam AI when you press Send. Phone numbers, ID numbers and emails that you type stay on this computer.",
+              "அனுப்பு என்பதை அழுத்தும்போது ஆவணங்களும் செய்திகளும் Sarvam AI-க்குச் செல்லும். நீங்கள் எழுதும் கைபேசி எண், அடையாள எண், மின்னஞ்சல் இந்தக் கணினியிலேயே இருக்கும்.",
             )}
           </Info>
         )}
@@ -126,7 +185,7 @@ export function Composer({
         ) : (
           <button
             className="btn main send"
-            disabled={busy || !text.trim()}
+            disabled={!ready}
             aria-label={L("Send", "அனுப்பு")}
           >
             <ArrowUp aria-hidden size={19} />

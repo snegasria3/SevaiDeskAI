@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asAnswer, hideNumbers, spokenValues } from "../extension/spoken";
+import { asAnswer, hideNumbers, spokenValues } from "../src/lib/spoken";
 import type { Row } from "../extension/matching";
 import { readLimits } from "../src/lib/fileLimits";
 

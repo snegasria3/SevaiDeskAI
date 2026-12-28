@@ -22,7 +22,7 @@ export function ServiceChips({
   services?: ServiceSummary[];
   grid?: boolean;
 }) {
-  const { L, lang, catalogue, openService, post } = useWorkspace();
+  const { L, lang, catalogue, openService } = useWorkspace();
   const [error, setError] = useState<string | null>(null);
   const shown =
     services ??
@@ -30,11 +30,7 @@ export function ServiceChips({
   async function choose(s: ServiceSummary) {
     setError(null);
     try {
-      if (await openService(s.id))
-        post({
-          who: "ai",
-          text: L(`Okay, ${s.label_en}.`, `சரி, ${s.label_ta}.`),
-        });
+      await openService(s.id);
     } catch (e) {
       setError(errorCode(e));
     }

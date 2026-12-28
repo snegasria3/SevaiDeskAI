@@ -32,9 +32,20 @@ export interface Run {
 }
 /** `said` marks what was really typed or answered by the model, not a pressed button. */
 export type Message =
-  | { who: "you"; text: string; docs?: string[]; said?: true }
+  | {
+      who: "you";
+      text: string;
+      docs?: string[];
+      /** Names of the files that were sent, for when one is replaced later. */
+      names?: string[];
+      said?: true;
+      /** What AI got, when numbers were left out. */
+      sent?: string;
+    }
   | { who: "ai"; text: string; sources?: Source[]; said?: true }
   | { who: "problem"; text: string }
+  /** The checklist of the service that was opened here. */
+  | { who: "brief"; service: string }
   | { who: "run"; run: string }
   | { who: "note"; text: string; language: string };
 
@@ -42,6 +53,8 @@ export type Message =
 export interface Job {
   service: Service | null;
   answers: Record<string, Answer>;
+  /** Questions that the papers answered, by id. */
+  fromPapers?: string[];
   docs: Doc[];
   outputs: Record<string, Output>;
   options: Record<string, PrepareOptions>;

@@ -217,6 +217,10 @@ class Turn(BaseModel):
     done: list[str] = Field(default=[], max_length=40)
     open_conflicts: int = Field(0, ge=0, le=100)
     history: list[Said] = Field(default=[], max_length=10)
+    # Names of details the form asks and the papers did not give. Never their values.
+    missing_details: list[Annotated[str, Field(pattern=r"^[a-z_]{1,20}$")]] = Field(
+        default=[], max_length=30
+    )
     on_screen: str = Field("", max_length=600, description="The question shown with buttons")
 
     @model_validator(mode="after")
@@ -235,8 +239,11 @@ How you talk:
   asked why or what a word means, explain it in everyday words.
 - Use the conversation so far. Never repeat a sentence you already said, and never use a fixed
   phrase twice.
-- When a service opens, say so and add one useful fact from the tool result, such as the papers
-  it needs. Greetings and thanks get a short, warm answer without tools.
+- When a service opens, say so, name the papers it needs, and add the one rule people most often
+  miss, from the tool result. A card under your reply shows the full list with its sources.
+- After work on papers, say what you found, what is still needed, and what to do next. Name every
+  missing paper and give its short note, such as which papers count or how the photo must look.
+- Greetings and thanks get a short, warm answer without tools.
 Rules:
 - Read uploaded papers with read_documents before judging them. Never call it for a file that is
   already read.
@@ -260,7 +267,11 @@ Rules:
 - If several services fit, ask one short question instead of guessing.
 - If a service has no verified checklist, say so and point to its official site.
 - If the application window is closed, say so first.
-- Never ask for Aadhaar, PAN, phone or account numbers.
+- missing_details names what the form asks and the papers do not say. Mention them by name. The
+  operator can type them in this chat or fill them in the form shown. The app keeps the values;
+  you never see them. Never ask for a password, OTP, CAPTCHA, account or card number.
+- A mark such as #1 in a message is a number the app has hidden from you. Do not repeat it.
+- An answer that is already set came from the papers or the operator. Never ask it again.
 - Record an answer only if the operator said it. Never assume one.
 - "missing" means the operator has not added that file here yet.
 - Fees and official time limits come only from official_info. If it has none, say so.
@@ -269,7 +280,7 @@ Rules:
   difference. Where it says nothing, ask the operator to check the originals.
 - The screen shows the full notes for a service: papers, cost, time and rules. Do not recite them.
 Your reply is read aloud. Always write it in {language}, even when the operator uses another
-language. One to three short sentences, plain text without markdown."""
+language. One to four short sentences, plain text without markdown."""
 
 
 class Runner:
@@ -282,6 +293,13 @@ class Runner:
         self.quotes: set[str] = set()
         self.log: list[dict[str, Any]] = []
         self.sources: dict[str, dict[str, str]] = {}
+
+    def cite(self) -> None:
+        """The reply is about this checklist, so its official page goes under it."""
+        s = self.service
+        if s and s.requirements:
+            source = source_of(s, s.requirements[0].source_ids)
+            self.sources.setdefault(source["url"], source)
 
     def describe(self) -> dict[str, Any]:
         s = self.service
@@ -408,6 +426,7 @@ class Runner:
         if service is not self.service:
             self.service, self.answers = service, {}
             self.actions.append({"type": "open_service", "service_id": service.id})
+        self.cite()
         return self.describe()
 
     def set_answer(self, a: SetAnswer) -> dict[str, Any]:
@@ -429,7 +448,10 @@ class Runner:
         return self.describe()
 
     def check_readiness(self, a: CheckReadiness) -> dict[str, Any]:
-        return self.describe() if self.service else {"error": "no service is open"}
+        if not self.service:
+            return {"error": "no service is open"}
+        self.cite()
+        return self.describe()
 
     def prepare_file(self, a: PrepareFile) -> dict[str, Any]:
         upload = self.file(a.file_id)
@@ -552,6 +574,7 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
         "state": runner.describe(),
         "uploads": [u.model_dump() for u in turn.uploads],
         "differences": runner.differences(),
+        "missing_details": turn.missing_details,
         "on_screen": turn.on_screen,
     }
     language = "simple Tamil" if turn.lang == "ta" else "simple English"

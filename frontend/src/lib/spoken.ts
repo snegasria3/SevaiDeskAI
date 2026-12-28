@@ -1,12 +1,12 @@
 /**
- * Values the operator says or types beside a form, such as "mobile is 9000000001" or
+ * Values the operator says or types, in the chat or beside a form, such as "mobile is 9000000001" or
  * "மாவட்டம் சேலம்". They are understood here, without AI, so numbers never leave the computer.
  */
-import { isoDate } from "../src/lib/customers";
-import { detailFor, PRIVATE_BOX, plain } from "../src/lib/details";
-import { SHAPE, tidyValue } from "../src/lib/formDetails";
-import { pickOption } from "../src/lib/options";
-import type { Row } from "./matching";
+import { isoDate } from "./customers";
+import { detailFor, PRIVATE_BOX, plain } from "./details";
+import { SHAPE, tidyValue } from "./formDetails";
+import { pickOption } from "./options";
+import type { Row } from "../../extension/matching";
 
 export interface Spoken {
   /** The detail it belongs to, or null when only the box is known. */
@@ -106,7 +106,7 @@ const REQUEST =
 const NOT_A_VALUE =
   /^(not|no|wrong|incorrect|correct|right|missing|empty|blank|ok(ay)?|good|what|why|how|proof|copy|upload|file|photo|box|field|same|certificate|சான்றிதழ்|தவறு|சரி|இல்லை|காலி|என்ன|ஏன்)(\s|$)/i;
 const FILLER =
-  /^(the |is |are |was |should be |number |no\.? |code |date |எண் |என்பது |ஆக |-|:|=)+/i;
+  /^(name |பெயர் |the |is |are |was |should be |number |no\.? |code |date |எண் |என்பது |ஆக |-|:|=)+/i;
 const clean = (value: string) =>
   value
     .replace(/[\s.!]+$/, "")
@@ -119,7 +119,7 @@ const clean = (value: string) =>
     .replace(/^["'“‘]|["'”’]$/g, "")
     .trim();
 
-function readClause(clause: string, rows: Row[]): Spoken | null {
+export function readClause(clause: string, rows: Row[]): Spoken | null {
   const make = (words: string, raw: string): Spoken | null => {
     const value = clean(raw);
     if (!value || NOT_A_VALUE.test(value)) return null;
@@ -168,15 +168,19 @@ function readClause(clause: string, rows: Row[]): Spoken | null {
   return null;
 }
 
+/** A message cut where one statement ends and the next begins. */
+export const clauses = (text: string) =>
+  text
+    .split(/[,;\n]+|\s+(?:and|also|மற்றும்)\s+/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
 /** Everything the words give a value for. Nothing when they are a question or a request. */
 export function spokenValues(text: string, rows: Row[]): Spoken[] {
   if (/\?\s*$/.test(text)) return [];
   const open = rows.filter(canWrite);
   const found: Spoken[] = [];
-  for (const clause of text
-    .split(/[,;\n]+|\s+(?:and|also|மற்றும்)\s+/i)
-    .map((c) => c.trim())
-    .filter(Boolean)) {
+  for (const clause of clauses(text)) {
     const one = readClause(clause, open) ?? bare(clause, open);
     if (one) found.push(one);
   }
@@ -190,7 +194,7 @@ export function spokenValues(text: string, rows: Row[]): Spoken[] {
 }
 
 /** A number or address that can only be one thing. */
-function bare(text: string, rows: Row[]): Spoken | null {
+export function bare(text: string, rows: Row[]): Spoken | null {
   const value = clean(text);
   const digits = asDigits(value).replace(/[\s-]/g, "");
   const key = SHAPE.email.test.test(value)

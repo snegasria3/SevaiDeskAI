@@ -19,7 +19,11 @@
    "label_en": "Is the applicant under 18?",
    "label_ta": "விண்ணப்பதாரர் 18 வயதுக்குக் கீழ் உள்ளவரா?",
    "answer_type": "boolean",
-   "options": []
+   "options": [],
+   "known_by": {
+    "detail": "date_of_birth",
+    "under": 18
+   }
   },
   {
    "id": "born-after",
@@ -30,6 +34,10 @@
    "ask_if": {
     "q": "minor",
     "eq": true
+   },
+   "known_by": {
+    "detail": "date_of_birth",
+    "since": "2023-10-01"
    }
   }
  ],

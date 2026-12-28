@@ -89,6 +89,12 @@ export interface Service extends ServiceSummary {
     /** Asked only when an earlier answer has this value. */
     ask_if: { q: string; eq: Answer } | null;
     options: { value: string; en: string; ta: string }[];
+    /** A birth date on the papers answers it: younger than `under`, or born on or after `since`. */
+    known_by?: {
+      detail: "date_of_birth";
+      under: number | null;
+      since: string | null;
+    } | null;
   }[];
   requirements: Requirement[];
   /** What the official pages say about a detail that differs between two papers. */
@@ -149,6 +155,8 @@ export interface Fields {
   district?: string;
   state?: string;
   pincode?: string;
+  /** From an Aadhaar only. It stays on this device. */
+  aadhaar?: string;
 }
 
 export interface Quality {

@@ -1,17 +1,18 @@
 import { ArrowRight, ExternalLink } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { detailName } from "../lib/details";
 import { nextStep, nextText, type Next } from "../lib/nextStep";
 import { missingDetails } from "../lib/formDetails";
 import { decidingItem } from "../lib/rules";
-import type { Service } from "../lib/types";
+import type { Evaluation, Service } from "../lib/types";
 import { FIELD, ISSUE, QUALITY, ROLE } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Applicant } from "./Applicant";
+import { ShortNote } from "./Brief";
 import { Details } from "./Details";
 import { FilePick } from "./FilePick";
 import { Info } from "./Info";
 import { Link } from "./Link";
-import { Notes } from "./Notes";
 import { RuleNote } from "./RuleNote";
 import { ServiceChips } from "./ServiceChips";
 import { ToPortal } from "./ToPortal";
@@ -260,6 +261,16 @@ function Difference({ next }: { next: Of<"difference"> }) {
   );
 }
 
+/** Values for the example under the question. They are invented. */
+const EXAMPLE: Record<string, string> = {
+  mobile: "9000000001",
+  email: "name@example.com",
+  pincode: "636455",
+  district: "Salem",
+  village: "Omalur",
+};
+
+/** Everything still missing, in one place. It can be typed in the chat or into a form. */
 function AskDetails({
   next,
   service,
@@ -267,13 +278,111 @@ function AskDetails({
   next: Of<"details">;
   service: Service;
 }) {
-  const { lang, postpone } = useWorkspace();
+  const { L, lang, person, postpone, evaluation } = useWorkspace();
+  const [form, setForm] = useState(false);
+  const open = missingDetails(service, person.fields);
+  if (form)
+    return (
+      <>
+        <p className="say ai">{nextText(next, lang)}</p>
+        <Details service={service} onDone={() => postpone("details")} />
+      </>
+    );
+  const papers = evaluation ? missingPapers(service, evaluation) : [];
+  const example = open
+    .filter((k) => EXAMPLE[k])
+    .slice(0, 2)
+    .map((k) => `${detailName(k, lang)} ${EXAMPLE[k]}`)
+    .join(", ");
   return (
     <>
       <p className="say ai">{nextText(next, lang)}</p>
-      <Details service={service} onDone={() => postpone("details")} />
+      <div className="card asks">
+        <ul className="wanted">
+          {open.map((k) => (
+            <li key={k}>{detailName(k, lang)}</li>
+          ))}
+        </ul>
+        {example && (
+          <p className="hint">
+            {L("For example: ", "உதாரணம்: ")}
+            {example}
+          </p>
+        )}
+        <div className="row">
+          <button className="btn main" onClick={() => setForm(true)}>
+            {L("Fill a form", "படிவத்தில் நிரப்பு")}
+          </button>
+          <button className="btn quiet" onClick={() => postpone("details")}>
+            {L("Skip for now", "இப்போது வேண்டாம்")}
+          </button>
+        </div>
+      </div>
+      {papers.length > 0 && (
+        <p className="say ai">
+          {L("Also attach: ", "இவற்றையும் இணைக்கவும்: ")}
+          <strong>
+            {papers.map(({ need: r }) => L(r.label_en, r.label_ta)).join(", ")}
+          </strong>
+        </p>
+      )}
     </>
   );
+}
+
+/** Papers that are not here yet or need another try, each with its short note. */
+function Missing({ service }: { service: Service }) {
+  const { L, lang, job, evaluation } = useWorkspace();
+  if (!evaluation) return null;
+  const missing = missingPapers(service, evaluation);
+  if (!missing.length) return null;
+  /** What is wrong with the picture itself. */
+  const whyUnclear = (id: string) =>
+    job.docs
+      .filter((d) => job.outputs[id]?.docIds.includes(d.id))
+      .flatMap((d) => d.quality?.warnings.map((w) => QUALITY[w][lang]) ?? []);
+  return (
+    <>
+      <p className="say ai">
+        {L(
+          "These papers are still needed. Attach them below.",
+          "இந்த ஆவணங்கள் இன்னும் தேவை. கீழே இணைக்கவும்.",
+        )}
+      </p>
+      <ul className="needs">
+        {missing.map(({ need: r, state }) => (
+          <li key={r.id}>
+            <strong>{L(r.label_en, r.label_ta)}</strong>
+            {!["applicant", "applicant_or_family"].includes(r.subject_role) && (
+              <span className="tag">{ROLE[r.subject_role]?.[lang]}</span>
+            )}
+            {state.status === "fix" ? (
+              <p>
+                {state.issues
+                  .flatMap((i) =>
+                    i === "quality" ? whyUnclear(r.id) : [ISSUE[i][lang]],
+                  )
+                  .join(" ")}
+              </p>
+            ) : (
+              <ShortNote requirement={r} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function missingPapers(service: Service, evaluation: Evaluation) {
+  return service.requirements.flatMap((need) => {
+    const state = evaluation.requirements.find((r) => r.id === need.id);
+    return state &&
+      !["manual_action", "unknown"].includes(need.kind) &&
+      ["missing", "fix"].includes(state.status)
+      ? [{ need, state }]
+      : [];
+  });
 }
 
 /** The end of the talk: what is ready, what is not, and the way to the form. */
@@ -287,27 +396,15 @@ function Finish({ service }: { service: Service }) {
     ignored,
     person,
     setCaseStep,
-    take,
+    attach,
   } = useWorkspace();
   if (!evaluation) return null;
-  const status = (id: string) =>
-    evaluation.requirements.find((r) => r.id === id)?.status;
-  const papers = service.requirements.filter(
-    (r) => r.kind !== "manual_action" && r.kind !== "unknown",
-  );
-  const missing = papers.filter((r) =>
-    ["missing", "fix"].includes(status(r.id)!),
-  );
-  /** What is wrong with the picture itself. */
-  const whyUnclear = (id: string) =>
-    job.docs
-      .filter((d) => job.outputs[id]?.docIds.includes(d.id))
-      .flatMap((d) => d.quality?.warnings.map((w) => QUALITY[w][lang]) ?? []);
+  const missing = missingPapers(service, evaluation);
   const started = job.docs.length > 0;
   const ready = started && !missing.length && !openConflicts.length;
   const form = (
     <Link
-      className={"btn" + (started && !ready ? " main" : "")}
+      className={"btn" + (started && !ready && !missing.length ? " main" : "")}
       to="/prepare"
       onFollow={() =>
         setCaseStep(openConflicts.length ? "check" : started ? "files" : "list")
@@ -320,15 +417,20 @@ function Finish({ service }: { service: Service }) {
   const add = (
     <FilePick
       small
-      main={!started}
+      main={!started || missing.length > 0}
       label={L("Add papers", "ஆவணங்களைச் சேர்")}
-      onFiles={(f) => void take(f)}
+      onFiles={attach}
     />
   );
   if (!started)
     return (
       <>
-        <Notes service={service} />
+        <p className="say ai">
+          {L(
+            "Attach the papers you have, in any order. I read and sort them.",
+            "உள்ள ஆவணங்களை எந்த வரிசையிலும் இணைக்கவும். நான் படித்து வகைப்படுத்துகிறேன்.",
+          )}
+        </p>
         <div className="row">
           {add}
           {form}
@@ -347,48 +449,25 @@ function Finish({ service }: { service: Service }) {
           <RuleNote conflict={c} />
         </div>
       ))}
-      <p className="say ai">
-        {ready
-          ? missingDetails(service, person.fields).length
-            ? L(
-                "The papers are ready. Fill the empty details here, or on the portal.",
-                "ஆவணங்கள் தயார். காலியான விவரங்களை இங்கே அல்லது தளத்தில் நிரப்பவும்.",
-              )
-            : L("Everything is ready. Is this right?", "எல்லாம் தயார். இவை சரியா?")
-          : !missing.length
+      {missing.length ? (
+        <Missing service={service} />
+      ) : (
+        <p className="say ai">
+          {!ready
             ? L(
                 "The papers are in. Some things still need a check.",
                 "ஆவணங்கள் உள்ளன. சிலவற்றைச் சரிபார்க்க வேண்டும்.",
               )
-            : L("These are still needed:", "இவை இன்னும் தேவை:")}
-      </p>
-      {missing.length > 0 && (
-        <ul className="needs">
-          {missing.map((r) => (
-            <li key={r.id}>
-              {L(r.label_en, r.label_ta)}
-              {!["applicant", "applicant_or_family"].includes(
-                r.subject_role,
-              ) && <span className="tag">{ROLE[r.subject_role]?.[lang]}</span>}
-              {status(r.id) === "fix" && (
-                <p>
-                  {evaluation.requirements
-                    .find((x) => x.id === r.id)!
-                    .issues.flatMap((i) =>
-                      i === "quality" ? whyUnclear(r.id) : [ISSUE[i][lang]],
-                    )
-                    .join(" ")}
-                </p>
-              )}
-              {status(r.id) !== "fix" && r.alternatives.length > 0 && (
-                <p>
-                  {L("Any one of these: ", "இவற்றில் ஏதேனும் ஒன்று: ")}
-                  {r.alternatives.map((a) => a[lang]).join(", ")}
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
+            : missingDetails(service, person.fields).length
+              ? L(
+                  "The papers are ready. Tell me the empty details, or fill them on the portal.",
+                  "ஆவணங்கள் தயார். காலியான விவரங்களைச் சொல்லவும், அல்லது தளத்தில் நிரப்பவும்.",
+                )
+              : L(
+                  "Everything is ready. Is this right?",
+                  "எல்லாம் தயார். இவை சரியா?",
+                )}
+        </p>
       )}
       <div className="handover">
         <div>
@@ -411,12 +490,6 @@ function Finish({ service }: { service: Service }) {
           {!ready && add}
         </div>
       </div>
-      <details className="sources-fold">
-        <summary>
-          {L("Notes for this application", "இந்த விண்ணப்பத்திற்கான குறிப்புகள்")}
-        </summary>
-        <Notes service={service} />
-      </details>
     </>
   );
 }

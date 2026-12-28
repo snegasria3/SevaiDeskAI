@@ -15,10 +15,18 @@ import {
   type Run,
   type Step,
 } from "./case";
+import { forAi } from "./chatDetails";
 import { compareNames, findConflicts, settle } from "./compare";
 import type { Customer } from "./details";
 import { kb } from "./export";
-import { nextStep, nextText, openDifferences, openItems } from "./nextStep";
+import { missingDetails } from "./formDetails";
+import {
+  nextStep,
+  nextText,
+  openDifferences,
+  openItems,
+  personOf,
+} from "./nextStep";
 import { pageForLooking, pageForReading, shapeOf, showClean } from "./prepare";
 import type { AiMode, Answer, Fields } from "./types";
 import type { useAccount } from "./useAccount";
@@ -376,7 +384,13 @@ export function useAgent({
    * the browser does the file work, and what happened goes back to the agent.
    */
   const ask = useCallback(
-    async (text: string, files: File[] = []): Promise<string | null> => {
+    async (
+      text: string,
+      files: File[] = [],
+      /** What the operator typed, when AI gets less than that. */
+      shown = text,
+    ): Promise<string | null> => {
+      const sent = text === shown ? {} : { sent: text };
       const current = run.current;
       const alive = () => current === run.current;
       hush();
@@ -398,24 +412,40 @@ export function useAgent({
       // because they may hold a name or a date from the papers.
       const history = messages
         .flatMap((m) =>
-          (m.who === "you" || m.who === "ai") && m.said && m.text.trim()
-            ? [{ who: m.who, text: m.text.slice(0, 500) }]
+          (m.who === "you" || m.who === "ai") && m.said
+            ? [
+                {
+                  who: m.who,
+                  text: ((m.who === "you" && m.sent) || m.text).slice(0, 500),
+                },
+              ]
             : [],
         )
+        .filter((m) => m.text.trim())
         .slice(-10);
       const onScreen = () =>
         nextText(nextStep(latest.current, knownCustomer()), lang).slice(0, 600);
       try {
         const before = new Set(latest.current.docs.map((d) => d.id));
         if (!files.length)
-          setMessages((m) => [...m, { who: "you", text, said: true }]);
+          setMessages((m) => [
+            ...m,
+            { who: "you", text: shown, said: true, ...sent },
+          ]);
         const failed = files.length ? await addFiles(files) : [];
         if (!alive()) return null;
         const added = latest.current.docs.filter((d) => !before.has(d.id));
         if (files.length)
           setMessages((m) => [
             ...m,
-            { who: "you", text, docs: added.map((d) => d.id), said: true },
+            {
+              who: "you",
+              text: shown,
+              docs: added.map((d) => d.id),
+              names: added.map((d) => d.name),
+              said: true,
+              ...sent,
+            },
             ...failed.map((f) => ({
               who: "problem" as const,
               text: `${f.name}: ${ERROR[f.code][lang]}`,
@@ -480,6 +510,9 @@ export function useAgent({
               })),
               observations: seen.slice(0, 40),
               history,
+              missing_details: j.service?.requirements.length
+                ? missingDetails(j.service, personOf(j, knownCustomer()).fields)
+                : [],
               on_screen: onScreen(),
             },
             (e: AgentEvent) => {
@@ -578,9 +611,9 @@ export function useAgent({
 
   /** Files from anywhere on the page. With AI they are read; without it they are only cleaned. */
   const take = useCallback(
-    async (files: File[], text = "") => {
+    async (files: File[], shown = "", text = forAi(shown)) => {
       if (!files.length) return;
-      if (ai === "live") return void (await ask(text, files));
+      if (ai === "live") return void (await ask(text, files, shown));
       const current = run.current;
       setThinking(true);
       const before = new Set(latest.current.docs.map((d) => d.id));
@@ -589,7 +622,14 @@ export function useAgent({
       setMessages((m) => [
         ...m,
         ...(added.length
-          ? [{ who: "you" as const, text, docs: added.map((d) => d.id) }]
+          ? [
+              {
+                who: "you" as const,
+                text: shown,
+                docs: added.map((d) => d.id),
+                names: added.map((d) => d.name),
+              },
+            ]
           : []),
         ...failed.map((f) => ({
           who: "problem" as const,

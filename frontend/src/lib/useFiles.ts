@@ -7,6 +7,7 @@ import {
   suggest,
   type PrepareOptions,
 } from "./prepare";
+import { withFacts } from "./facts";
 import { fits, neededFor, papersFor } from "./rules";
 import type { Doc, Output, PageShape } from "./types";
 import type { CaseStore } from "./useCaseStore";
@@ -206,11 +207,37 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
   /** Puts papers with a known kind into the matching requirement, if it is still free. */
   const place = useCallback(
     async (docId: string) => {
+      // The birth date on a paper may decide which papers are needed at all.
+      setJob(withFacts);
       const { service, docs, answers } = latest.current;
       const doc = docs.find((d) => d.id === docId);
       if (!service || !doc) return;
       if (doc.requirementId && !doc.suggested) return;
       const wanted = neededFor(service, answers);
+      // A new photo or signature takes the place of the old one.
+      const picture = wanted.find(
+        (r) => r.media !== "document" && r.media === doc.kind,
+      );
+      if (picture) {
+        setJob((j) => ({
+          ...j,
+          docs: j.docs
+            .filter((d) => d.id === docId || d.requirementId !== picture.id)
+            .map((d) =>
+              d.id === docId
+                ? {
+                    ...d,
+                    requirementId: picture.id,
+                    role: picture.subject_role,
+                  }
+                : d,
+            ),
+        }));
+        if (doc.requirementId && doc.requirementId !== picture.id)
+          await rebuild(doc.requirementId);
+        await rebuild(picture.id);
+        return;
+      }
       const free = (id: string) => {
         const there = docs.filter(
           (d) => d.id !== docId && d.requirementId === id,
@@ -244,11 +271,12 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
       await rebuild(id);
       await share();
     },
-    [patchDoc, rebuild, share],
+    [patchDoc, rebuild, setJob, share],
   );
 
   /** After an answer: papers without a place get one, and guesses that no longer fit move. */
   const arrange = useCallback(async () => {
+    setJob(withFacts);
     const { service, docs, answers } = latest.current;
     if (!service) return;
     const needed = new Set(neededFor(service, answers).map((r) => r.id));
@@ -256,7 +284,7 @@ export function useFiles({ latest, setJob, run, nextId }: CaseStore) {
       if (!d.requirementId || (d.suggested && !needed.has(d.requirementId)))
         await place(d.id);
     await share();
-  }, [place, share]);
+  }, [place, setJob, share]);
 
   return {
     preparing,

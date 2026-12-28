@@ -38,7 +38,7 @@ import {
   spokenValues,
   tidy,
   type Spoken,
-} from "./spoken";
+} from "../src/lib/spoken";
 import * as portal from "./portal";
 import type { Mark, Recorded } from "./shapes";
 import {

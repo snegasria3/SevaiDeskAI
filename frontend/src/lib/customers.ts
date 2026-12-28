@@ -21,6 +21,18 @@ export function splitAddress(address: string): Record<string, string> {
   const out: Record<string, string> = { address: address.trim() };
   const pin = address.match(/\b(\d{3})\s?(\d{3})\b(?!.*\b\d{3}\s?\d{3}\b)/);
   if (pin) out.pincode = pin[1] + pin[2];
+  // An Aadhaar names the parts: "VTC: Omalur, District: Salem, State: Tamil Nadu".
+  const named = (label: string) =>
+    address
+      .match(new RegExp(`\\b${label}\\s*:\\s*([^,\\n]+)`, "i"))?.[1]
+      .replace(/[-.\s]+$/, "")
+      .trim() ?? "";
+  const labels = {
+    village: named("vtc"),
+    taluk: named("sub ?-?district"),
+    district: named("(?<!sub ?-?)district"),
+    state: named("state"),
+  };
   const parts = address
     .replace(pin?.[0] ?? "", "")
     .split(",")
@@ -30,6 +42,7 @@ export function splitAddress(address: string): Record<string, string> {
     const i = parts.findIndex((p) => test.test(p));
     return i < 0 ? "" : parts.splice(i, 1)[0];
   };
+  take(/^(c|s|d|w)\/o\b/i);
   const state = take(/^tamil ?nadu$|^தமிழ்நாடு$/i);
   if (state) out.state = "Tamil Nadu";
   const district = take(/\b(district|dist|dt)\b|மாவட்டம்/i);
@@ -46,7 +59,22 @@ export function splitAddress(address: string): Record<string, string> {
     out.house = first[1];
     if (/street|st\b|road|nagar|lane|தெரு|சாலை/i.test(first[2]))
       out.street = first[2];
+    parts.shift();
   }
+  // An Aadhaar puts the door number and the street between commas of their own.
+  if (
+    !out.house &&
+    /^(no\.? ?)?\d+[a-z]?([/-]\d+[a-z]?)?$/i.test(parts[0] ?? "")
+  ) {
+    out.house = parts.shift()!.replace(/^no\.? ?/i, "");
+    if (/street|\bst\b|road|nagar|lane|தெரு|சாலை/i.test(parts[0] ?? ""))
+      out.street = parts.shift()!;
+  }
+  // What is left ends with the place, once the door and street before it are known.
+  const last = parts.at(-1);
+  if (last && (out.house || parts.length > 1) && (out.district || out.state))
+    if (!/[\d:]/.test(last)) out.village = last;
+  for (const [k, v] of Object.entries(labels)) if (v) out[k] = v;
   return out;
 }
 
@@ -61,6 +89,7 @@ const PARTS = [
   "district",
   "state",
   "pincode",
+  "aadhaar",
 ] as const satisfies (keyof Fields)[];
 
 /** Makes a customer from papers the agent read and the operator checked. */
@@ -89,7 +118,7 @@ export function fromCase(
     const value = first(key);
     if (value)
       read[key] =
-        key === "pincode"
+        key === "pincode" || key === "aadhaar"
           ? value.replace(/\s/g, "")
           : // Lists on portals say "Salem", not "Salem District".
             value.replace(/[\s,]+(district|taluk|dt|tk|மாவட்டம்|வட்டம்)\.?$/i, "");
