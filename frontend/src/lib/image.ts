@@ -185,12 +185,13 @@ export function inkBox(source: Drawable): Crop {
         rows[y]++;
         columns[x]++;
       }
-  // A single dark dot is dust.
-  const top = rows.findIndex((n) => n > 1);
-  const left = columns.findIndex((n) => n > 1);
+  // Browser chrome, table edges and scanner bands can be dark across most of a row or column.
+  // Ignore those bands so a screenshot around a signature is cropped to the ink itself.
+  const top = rows.findIndex((n) => n > 1 && n < w * 0.2);
+  const left = columns.findIndex((n) => n > 1 && n < h * 0.2);
   if (top < 0 || left < 0) return whole;
-  const bottom = rows.findLastIndex((n) => n > 1) + 1;
-  const right = columns.findLastIndex((n) => n > 1) + 1;
+  const bottom = rows.findLastIndex((n) => n > 1 && n < w * 0.2) + 1;
+  const right = columns.findLastIndex((n) => n > 1 && n < h * 0.2) + 1;
   const room = Math.max(right - left, bottom - top) * 0.05;
   const x = Math.max(0, left - room) / w;
   const y = Math.max(0, top - room) / h;

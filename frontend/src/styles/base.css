@@ -26,6 +26,24 @@
   color: var(--ink);
   background: var(--card);
 }
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --card: #101b1d;
+  --paper: #152326;
+  --fill: #203235;
+  --ink: #f2f7f5;
+  --soft: #a9bbb7;
+  --line: #2d4547;
+  --line-strong: #638083;
+  --teal: #48b8ab;
+  --teal-dark: #8de1d5;
+  --teal-pale: #173c3b;
+  --amber: #f3c45e;
+  --amber-pale: #49391d;
+  --red: #ff7e87;
+  --red-pale: #4b252b;
+  --gold: #f3c45e;
+}
 * {
   box-sizing: border-box;
 }

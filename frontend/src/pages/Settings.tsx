@@ -182,6 +182,20 @@ export function SettingsPage() {
       <Group title={L("Your centre", "உங்கள் மையம்")}>
         <CentreForm />
       </Group>
+      <Group title={L("Appearance", "தோற்றம்")}>
+        <Field
+          title={L("Colour mode", "வண்ண முறை")}
+          note={L("Choose the workspace appearance for this operator.", "இந்த ஆபரேட்டருக்கான பணியிடத் தோற்றத்தைத் தேர்வு செய்யுங்கள்.")}
+        >
+          <select
+            value={s.theme}
+            onChange={(e) => change({ theme: e.target.value as "light" | "dark" })}
+          >
+            <option value="light">{L("Light", "வெளிச்சம்")}</option>
+            <option value="dark">{L("Dark", "இருள்")}</option>
+          </select>
+        </Field>
+      </Group>
       <Group title={L("AI connection", "AI இணைப்பு")}>
         <div className="field">
           <strong>Sarvam AI</strong>

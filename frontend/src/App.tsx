@@ -14,6 +14,7 @@ import { Form } from "./pages/Form";
 import { Services } from "./pages/Services";
 import { SettingsPage } from "./pages/Settings";
 import { SignIn } from "./pages/SignIn";
+import { Landing } from "./pages/Landing";
 import { Tools } from "./pages/tools";
 import { inLang } from "./lib/lang";
 
@@ -34,7 +35,7 @@ export function App() {
   const { L, lang, loadError, load, session } = useWorkspace();
   const path = useRoute();
   const page = path.split("/")[1];
-  if (!session) return <SignIn />;
+  if (!session) return path === "/signin" ? <SignIn /> : <Landing />;
   const Page = PAGES[page] ?? Agent;
   return (
     <>

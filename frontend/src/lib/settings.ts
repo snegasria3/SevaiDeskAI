@@ -9,6 +9,7 @@ export const CENTRE = "SevaiDesk Center";
 
 export interface Settings {
   lang: Lang;
+  theme: "light" | "dark";
   /** The name of the centre and the number customers may call back. */
   centre: string;
   phone: string;
@@ -33,6 +34,7 @@ export interface Settings {
 
 export const DEFAULTS: Settings = {
   lang: "ta",
+  theme: "light",
   centre: "",
   phone: "",
   state: "TN",

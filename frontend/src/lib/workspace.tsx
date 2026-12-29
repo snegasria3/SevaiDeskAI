@@ -56,7 +56,8 @@ function useWorkspaceValue() {
   const L = useWords(lang);
   useEffect(() => {
     document.documentElement.lang = lang;
-  }, [lang]);
+    document.documentElement.dataset.theme = settings.theme;
+  }, [lang, settings.theme]);
 
   // The catalogue, and whether AI can be used.
   const [ai, setAi] = useState<AiMode>("off");
