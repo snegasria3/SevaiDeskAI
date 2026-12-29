@@ -15,7 +15,8 @@ Built for the **Sarvam Year-End Hackathon 2026** (25–30 December, online) · b
 [![Unit tests](https://img.shields.io/badge/unit%20tests-313%20passed-16A34A?style=flat-square)](#test-evidence)
 [![Browser tests](https://img.shields.io/badge/browser%20checks-82%20passed-16A34A?style=flat-square)](#test-evidence)
 
-![SevaiDesk AI home screen](docs/images/home.png)
+![SevaiDesk AI home screen](docs/images/home1.png)
+![SevaiDesk AI home screen](docs/images/home2.png)
 
 </div>
 
@@ -68,15 +69,7 @@ The guided demo uses **invented customers, invented papers and invented practice
 
 ---
 
-## Screenshots
 
-| | |
-| --- | --- |
-| ![Agent home](docs/images/home.png) **Agent home** — say what the customer needs, or pick a service | ![New PAN checklist](docs/images/agent.png) **Checklist beside the chat** — every item with its size limit and source |
-| ![Extension filling a practice portal](docs/images/extension.png) **Extension filling the practice portal** — 27 of 30 boxes filled and checked, the rest handed to the operator | ![Practice receipt](docs/images/submitted.png) **Receipt to WhatsApp** — reference number saved, fee counted, message drafted |
-| ![Earnings](docs/images/earnings.png) **Earnings** — what the centre kept, by day, month and service | |
-
----
 
 ## Features
 
