@@ -1,6 +1,6 @@
 """Write docs/coverage.md from the knowledge files: python -m scripts.coverage"""
 
-from backend.catalogue import categories, services
+from backend.catalogue import categories, services, states
 from backend.config import ROOT
 
 KINDS = {
@@ -27,17 +27,17 @@ def main() -> None:
             "",
             f"## {c['label_en']}",
             "",
-            "| Service | What is covered | Sources |",
-            "|---|---|---|",
+            "| Service | Where | What is covered | Sources |",
+            "|---|---|---|---|",
         ]
         for s in all_services:
             if s.category == c["id"]:
                 links = "<br>".join(
                     f"[{x.issuer}]({x.url}), read {x.retrieved_date}" for x in s.sources
                 )
-                lines.append(
-                    f"| {s.label_en} | {KINDS[s.coverage]} | {links or f'[Official site]({s.official_url})'} |"
-                )
+                where = states()[s.state].en if s.state else "All India"
+                links = links or f"[Official site]({s.official_url})"
+                lines.append(f"| {s.label_en} | {where} | {KINDS[s.coverage]} | {links} |")
     lines += ["", "## Known limits of each checked list", ""]
     lines += [f"- **{s.label_en}**: {' '.join(s.open_issues)}" for s in checked]
     (ROOT / "docs" / "coverage.md").write_text(

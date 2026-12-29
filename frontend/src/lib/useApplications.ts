@@ -219,6 +219,21 @@ export function useApplications({
       await loading.current;
       if (form.status)
         return changeApplication(form.app, { status: form.status });
+      if (form.money) {
+        // The extension names the line, or only the report that made it.
+        const its =
+          register.current.find((a) => a.id === form.app) ??
+          register.current.find(
+            (a) =>
+              a.status !== "open" &&
+              a.customer === form.customer &&
+              (a.number ?? "") === form.number,
+          );
+        const { paid: charge, fee } = form.money;
+        if (its)
+          await changeApplication(its.id, { charge, fee, paid: form.at });
+        return;
+      }
       // Without a number for the case it is the customer's open application, if that is clear.
       const open = register.current.filter(
         (a) => a.status === "open" && a.customer === form.customer,
@@ -229,7 +244,7 @@ export function useApplications({
       ) ??
         open.find((a) => a.service === form.service) ??
         (open.length === 1 && !service ? open[0] : null) ?? {
-          id: crypto.randomUUID(),
+          id: form.id,
           at: form.at,
           customer: form.customer,
           person: form.person,

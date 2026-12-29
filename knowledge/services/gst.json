@@ -1,6 +1,7 @@
 {
  "id": "gst",
  "category": "business",
+ "state": null,
  "label_en": "GST registration",
  "label_ta": "ஜிஎஸ்டி பதிவு",
  "aliases": [

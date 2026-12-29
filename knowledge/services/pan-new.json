@@ -1,6 +1,7 @@
 {
  "id": "pan-new",
  "category": "identity",
+ "state": null,
  "label_en": "New PAN",
  "label_ta": "புதிய பான் அட்டை",
  "aliases": [

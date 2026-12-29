@@ -1,4 +1,5 @@
 import { dayOf, type Application, type AppStatus } from "./applications";
+import { textIn } from "./lang";
 import type { Lang } from "./types";
 
 /**
@@ -42,44 +43,56 @@ export const goodHour = (at: Date) => at.getHours() >= 9 && at.getHours() < 19;
  * What the voice says. It says that it is AI, and holds no name, number or amount, because
  * somebody else may answer the phone.
  */
-export function callWords(a: Application, shop: string, lang: Lang): string {
-  const ta = lang === "ta";
-  const what = ta ? a.label_ta : a.label_en;
+export function callWords(
+  a: Pick<Application, "label_en" | "label_ta" | "status" | "sent">,
+  shop: string,
+  lang: Lang,
+): string {
+  const L = (en: string, ta: string) => textIn(lang, en, ta);
+  const what = L(a.label_en, a.label_ta);
   const [, month, day] = a.sent ? dayOf(a.sent).split("-") : [];
-  const on = day
-    ? ta
-      ? `${+day}/${+month} அன்று `
-      : ` on ${+day}/${+month}`
-    : "";
-  const hello = ta
-    ? `வணக்கம். ${shop} மையத்திலிருந்து AI குரல் பேசுகிறது.`
-    : `Hello. This is an AI voice calling from ${shop}.`;
-  const lines: Record<AppStatus, [string, string]> = {
-    open: [
+  const on = day ? `${+day}/${+month}` : "";
+  const later = L(
+    "We will call you again when there is news.",
+    "முடிவு வந்ததும் மீண்டும் அழைப்போம்.",
+  );
+  const lines: Record<AppStatus, string> = {
+    open: L(
       `Your ${what} is being prepared.`,
       `உங்கள் ${what} விண்ணப்பம் தயாராகிறது.`,
-    ],
-    sent: [
-      `Your ${what} application was submitted${on}. We will call you again when there is news.`,
-      `உங்கள் ${what} விண்ணப்பம் ${on}சமர்ப்பிக்கப்பட்டது. முடிவு வந்ததும் மீண்டும் அழைப்போம்.`,
-    ],
-    returned: [
+    ),
+    sent: `${
+      on
+        ? L(
+            `Your ${what} application was submitted on ${on}.`,
+            `உங்கள் ${what} விண்ணப்பம் ${on} அன்று சமர்ப்பிக்கப்பட்டது.`,
+          )
+        : L(
+            `Your ${what} application was submitted.`,
+            `உங்கள் ${what} விண்ணப்பம் சமர்ப்பிக்கப்பட்டது.`,
+          )
+    } ${later}`,
+    returned: L(
       `The office has sent back your ${what} application. Please come to the centre with your papers. We will correct it together.`,
       `உங்கள் ${what} விண்ணப்பத்தை அலுவலகம் திருப்பி அனுப்பியுள்ளது. ஆவணங்களுடன் மையத்திற்கு வரவும். சேர்ந்து சரிசெய்யலாம்.`,
-    ],
-    approved: [
+    ),
+    approved: L(
       `Good news. Your ${what} is approved. Please come to the centre and collect it.`,
       `நல்ல செய்தி. உங்கள் ${what} ஒப்புதல் பெற்றது. மையத்திற்கு வந்து பெற்றுக்கொள்ளவும்.`,
-    ],
-    given: [
+    ),
+    given: L(
       `Your ${what} was handed over. Thank you.`,
       `உங்கள் ${what} வழங்கப்பட்டது. நன்றி.`,
-    ],
+    ),
   };
-  return `${hello} ${lines[a.status][ta ? 1 : 0]}`;
+  const hello = L(
+    `Hello. This is an AI voice calling from ${shop}.`,
+    `வணக்கம். ${shop} மையத்திலிருந்து AI குரல் பேசுகிறது.`,
+  );
+  return `${hello} ${lines[a.status]}`;
 }
 /** For the instruction box of the calling agent. It has to hold back what it cannot know. */
-export const AGENT_WORDS = `You call customers of an e-Sevai centre in Tamil Nadu about an application they made there. You are an AI voice and say so when asked.
+export const AGENT_WORDS = `You call customers of a service centre in India, a CSC or e-Sevai centre, about an application they made there. You are an AI voice and say so when asked.
 - Your first message is given to you with each call. After it, answer in one or two short sentences, in the language the customer speaks.
 - You know only what the first message says. For anything else, such as fees, dates or reasons, say: "Please ask at the centre."
 - Never ask for an OTP, password, Aadhaar number, bank details or money.

@@ -614,6 +614,7 @@
 }
 .call-words p {
   flex: 1;
+  white-space: pre-line;
   padding-left: 12px;
   border-left: 3px solid var(--teal-pale);
 }

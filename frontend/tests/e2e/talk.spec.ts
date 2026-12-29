@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { online } from "./account";
+import { english } from "./steps";
 
 /** One second of quiet, one second of sound and four of quiet, as somebody speaking would be. */
 function wav(quietBefore: number, sound: number, quietAfter: number): Buffer {
@@ -67,7 +68,7 @@ test("Talk listens, answers aloud and listens again until End", async ({
     throw new Error("A card needs no AI");
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "English" }).click();
+  await english(page);
   await page.getByRole("button", { name: "Talk" }).click();
   await expect(page.getByText("Speak now")).toBeVisible();
   // It notices by itself that the speaker has finished.

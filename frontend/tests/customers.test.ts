@@ -1,14 +1,6 @@
-import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { ageOn } from "../src/lib/age";
-import {
-  fromRows,
-  readExcel,
-  readRows,
-  sameCustomer,
-  splitAddress,
-  toCsv,
-} from "../src/lib/customers";
+import { sameCustomer, splitAddress, toCsv } from "../src/lib/customers";
 import { detailFor, detailName, valueOf } from "../src/lib/details";
 import {
   datePart,
@@ -83,61 +75,17 @@ describe("lists on forms", () => {
   );
 });
 
-describe("sheets", () => {
-  it("reads quotes, new lines and Tamil from CSV and from copied cells", () => {
-    expect(
-      readRows('\ufeffName,Address\r\n"Meena, R","12 ""A""\nSalem"\r\n'),
-    ).toEqual([
-      ["Name", "Address"],
-      ["Meena, R", '12 "A"\nSalem'],
-    ]);
-    expect(readRows("பெயர்\tமாவட்டம்\nமீனா\tசேலம்")).toEqual([
-      ["பெயர்", "மாவட்டம்"],
-      ["மீனா", "சேலம்"],
-    ]);
-  });
-  it("knows columns, keeps others, and leaves passwords out", () => {
-    const r = fromRows([
-      ["Customer Name", "DOB", "Shop ID", "Password", "Mobile", "Mobile 2"],
-      ["Meena Ravi", "12/04/1998", "S-1", "secret", "9000000001", "9000000002"],
-      ["", "", "S-2", "", "", ""],
-    ]);
-    expect(r.refused).toEqual(["Password"]);
-    expect(r.customers.map((c) => c.fields)).toEqual([
-      {
-        name: "Meena Ravi",
-        date_of_birth: "1998-04-12",
-        "x:Shop ID": "S-1",
-        mobile: "9000000001",
-        "x:Mobile 2": "9000000002",
-      },
-    ]);
-  });
-  it("comes back the same from a backup, and starts no formula", () => {
-    const { customers } = fromRows([
-      ["Name", "Occupation"],
-      ["Meena", "=1+1"],
-    ]);
-    const csv = toCsv(customers, (k) => detailName(k, "en"));
+describe("customers", () => {
+  it("are written to a sheet in which nothing starts a formula", () => {
+    const meena = {
+      id: "1",
+      at: 0,
+      fields: { name: "Meena", occupation: "=1+1", "x:Shop ID": "S-1" },
+      files: [],
+    };
+    const csv = toCsv([meena], (k) => detailName(k, "en"));
     expect(csv).toContain(`"'=1+1"`);
-    expect(fromRows(readRows(csv)).customers[0].fields.name).toBe("Meena");
-  });
-  it("reads an Excel file with a real date cell", async () => {
-    const file = zipSync({
-      "xl/worksheets/sheet1.xml": strToU8(
-        `<worksheet><sheetData><row><c r="A1" t="s"><v>0</v></c><c r="C1" t="inlineStr"><is><t>DOB</t></is></c></row><row><c r="A2" t="s"><v>1</v></c><c r="C2" s="1"><v>35897</v></c></row></sheetData></worksheet>`,
-      ),
-      "xl/sharedStrings.xml": strToU8(
-        `<sst><si><t>Name</t></si><si><r><t>Mee</t></r><r><t>na</t></r></si></sst>`,
-      ),
-      "xl/styles.xml": strToU8(
-        `<styleSheet><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>`,
-      ),
-    });
-    expect(await readExcel(file)).toEqual([
-      ["Name", "", "DOB"],
-      ["Meena", "", "1998-04-12"],
-    ]);
+    expect(csv).toContain("Shop ID");
   });
   it("sees that a customer is already there", () => {
     const c = (id: string, fields: Record<string, string>) => ({

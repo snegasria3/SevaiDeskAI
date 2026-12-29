@@ -24,12 +24,15 @@ PASSPORT_PHOTO = re.compile(
 )
 
 
-def find_services(query: str, limit: int = 5) -> list[Service]:
+def find_services(query: str, limit: int = 5, state: str | None = None) -> list[Service]:
+    """Best fit first. With a state, services of other states are left out."""
     text = normalize(query)
     # A passport photo is a job at the counter, not an application for a passport.
     text = PASSPORT_PHOTO.sub(" ", text)
     scored: list[tuple[int, Service]] = []
     for s in services().values():
+        if state and s.state not in (None, state):
+            continue
         terms = [normalize(t) for t in (*s.aliases, s.label_en, s.label_ta)]
         hits = [len(t) for t in terms if t and contains(text, t)]
         if hits:

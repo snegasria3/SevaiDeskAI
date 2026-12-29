@@ -6,6 +6,7 @@ import { missingDetails } from "./formDetails";
 import { asksPapers, isFree } from "./rules";
 import type { Lang, Service } from "./types";
 import { FIELD, ROLE } from "./words";
+import { inLang, textIn } from "./lang";
 
 /**
  * What the agent asks next. Rules decide this, not a model, so nothing is skipped, the buttons
@@ -71,7 +72,7 @@ export const openItems = (job: Job): string[] => [
 ];
 
 export function nextText(next: Next, lang: Lang): string {
-  const L = (en: string, ta: string) => (lang === "ta" ? ta : en);
+  const L = (en: string, ta: string) => textIn(lang, en, ta);
   switch (next?.type) {
     case "service":
       return L("Which application are these for?", "இவை எந்த விண்ணப்பத்திற்கு?");
@@ -79,8 +80,8 @@ export function nextText(next: Next, lang: Lang): string {
       return L(next.question.label_en, next.question.label_ta);
     case "difference": {
       const { conflict: c } = next;
-      const field = FIELD[c.field][lang];
-      const role = ROLE[c.role]?.[lang] ?? "";
+      const field = inLang(lang, FIELD[c.field]);
+      const role = inLang(lang, ROLE[c.role]) || "";
       return c.reason === "two_readings"
         ? L(
             `I read this ${field.toLowerCase()} in two ways. What does the paper say?`,

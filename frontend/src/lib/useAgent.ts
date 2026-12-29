@@ -41,6 +41,7 @@ import type { useAccount } from "./useAccount";
 import type { CaseStore } from "./useCaseStore";
 import type { useFiles } from "./useFiles";
 import { ERROR, KIND } from "./words";
+import { inLang } from "./lang";
 
 /** What the browser did for the agent. Codes only, never names or contents. */
 interface Observation {
@@ -100,7 +101,7 @@ export function useAgent({
   const kindName = useCallback(
     (kind: string | null) =>
       kind && kind !== "other"
-        ? (KIND[kind]?.[lang] ?? kind)
+        ? inLang(lang, KIND[kind]) || kind
         : L("Paper", "ஆவணம்"),
     [L, lang],
   );
@@ -327,7 +328,7 @@ export function useAgent({
             key,
             out
               ? `${name(action.requirement_id)}: ${kb(out.blob.size)}${out.width ? `, ${out.width}×${out.height} px` : ""}`
-              : `${name(action.requirement_id)}: ${ERROR[problem][lang]}`,
+              : `${name(action.requirement_id)}: ${inLang(lang, ERROR[problem])}`,
             Boolean(out),
           );
           return [
@@ -479,7 +480,7 @@ export function useAgent({
             },
             ...failed.map((f) => ({
               who: "problem" as const,
-              text: `${f.name}: ${ERROR[f.code][lang]}`,
+              text: `${f.name}: ${inLang(lang, ERROR[f.code])}`,
             })),
           ]);
         if (files.length && !added.length) return null;
@@ -521,6 +522,7 @@ export function useAgent({
             {
               text,
               lang,
+              state: account.latest.current.state,
               model: account.latest.current.agentModel,
               service_id: j.service?.id ?? null,
               answers: j.answers,
@@ -622,7 +624,10 @@ export function useAgent({
         }
         const code = errorCode(error);
         finish("failed");
-        setMessages((m) => [...m, { who: "problem", text: ERROR[code][lang] }]);
+        setMessages((m) => [
+          ...m,
+          { who: "problem", text: inLang(lang, ERROR[code]) },
+        ]);
         void refreshAi();
         return code;
       } finally {
@@ -671,7 +676,7 @@ export function useAgent({
           : []),
         ...failed.map((f) => ({
           who: "problem" as const,
-          text: `${f.name}: ${ERROR[f.code][lang]}`,
+          text: `${f.name}: ${inLang(lang, ERROR[f.code])}`,
         })),
       ]);
       for (const d of added) {

@@ -2,6 +2,7 @@ import type { Conflict } from "./compare";
 import { bytesOf, toBlob } from "./image";
 import type { Evaluation, Lang, Output, Service } from "./types";
 import { NOTE, STATUS_TEXT } from "./words";
+import { inLang, textIn } from "./lang";
 
 export const kb = (bytes: number) =>
   bytes >= 1_000_000
@@ -33,7 +34,7 @@ export interface Package {
 /** A printable summary. It leaves out names, dates and document values on purpose. */
 export function reportHtml(p: Package): string {
   const { service: s, evaluation: e, lang } = p;
-  const L = (en: string, ta: string) => (lang === "ta" ? ta : en);
+  const L = (en: string, ta: string) => textIn(lang, en, ta);
   const label = (x: { label_en: string; label_ta: string }) =>
     L(x.label_en, x.label_ta);
   const rows = s.requirements
@@ -45,9 +46,9 @@ export function reportHtml(p: Package): string {
         ? `${outputName(out, s)}<br>${kb(out.blob.size)}${out.width ? `, ${out.width}×${out.height} px` : `, ${out.pages} ${L("page(s)", "பக்கம்")}`}`
         : "–";
       const notes = (out?.notes ?? [])
-        .map((n) => escapeHtml(NOTE[n]?.[lang] ?? n))
+        .map((n) => escapeHtml(inLang(lang, NOTE[n]) || n))
         .join(" ");
-      return `<tr><td>${escapeHtml(label(r))}</td><td>${STATUS_TEXT[state.status][lang]}</td><td>${size}</td><td>${notes}</td></tr>`;
+      return `<tr><td>${escapeHtml(label(r))}</td><td>${inLang(lang, STATUS_TEXT[state.status])}</td><td>${size}</td><td>${notes}</td></tr>`;
     })
     .join("");
   const open = p.conflicts.filter((c) => !p.resolved.has(c.id)).length;
@@ -72,7 +73,7 @@ export function reportHtml(p: Package): string {
 <p class="state">${head} (${e.done}/${e.total})</p>
 ${open ? `<p>${L("Unresolved differences between documents", "ஆவணங்களுக்கிடையே தீர்க்கப்படாத வேறுபாடுகள்")}: ${open}</p>` : ""}
 <table><thead><tr><th>${L("Item", "ஆவணம்")}</th><th>${L("Status", "நிலை")}</th><th>${L("File", "கோப்பு")}</th><th>${L("What was done", "செய்த மாற்றம்")}</th></tr></thead><tbody>${rows}</tbody></table>
-<h2>${L("Check before applying", "விண்ணப்பிக்கும் முன் சரிபார்க்கவும்")}</h2><ul>${(lang === "ta" ? s.open_issues_ta : s.open_issues).map((i) => `<li>${escapeHtml(i)}</li>`).join("")}</ul>
+<h2>${L("Check before applying", "விண்ணப்பிக்கும் முன் சரிபார்க்கவும்")}</h2><ul>${s.open_issues.map((en, i) => `<li>${escapeHtml(L(en, s.open_issues_ta[i] ?? en))}</li>`).join("")}</ul>
 <p>${L("Apply here", "விண்ணப்பிக்க")}: <a href="${escapeHtml(s.official_url)}">${escapeHtml(s.official_url)}</a></p>
 <h2>${L("Sources", "ஆதாரங்கள்")}</h2><ul>${s.sources.map((x) => `<li>${escapeHtml(x.issuer)}, ${escapeHtml(x.anchor)}. <a href="${escapeHtml(x.url)}">${escapeHtml(x.url)}</a> (${x.retrieved_date})</li>`).join("")}</ul>
 <small>${L("SevaiDesk AI is an independent preparation tool, not a government service. This is not an application, an eligibility decision or a guarantee of acceptance.", "SevaiDesk AI அரசுச் சேவை அல்ல; சுயாதீனத் தயாரிப்புக் கருவி. இது விண்ணப்பம், தகுதி முடிவு அல்லது ஏற்பு உத்தரவாதம் அல்ல.")}</small></html>`;
@@ -130,6 +131,7 @@ export function download(blob: Blob, name: string) {
 
 /** Plain list the operator can send to the customer before they travel. */
 export function customerList(s: Service, e: Evaluation, lang: Lang): string {
+  const L = (en: string, ta: string) => textIn(lang, en, ta);
   const names = s.requirements
     .filter((r) =>
       ["missing", "fix"].includes(
@@ -137,12 +139,12 @@ export function customerList(s: Service, e: Evaluation, lang: Lang): string {
       ),
     )
     .map((r) => {
-      const options = r.alternatives.map((a) => a[lang]).join(" / ");
-      return `• ${lang === "ta" ? r.label_ta : r.label_en}${options ? ` (${options})` : ""}`;
+      const options = r.alternatives.map((a) => inLang(lang, a)).join(" / ");
+      return `• ${L(r.label_en, r.label_ta)}${options ? ` (${options})` : ""}`;
     });
-  const head =
-    lang === "ta"
-      ? `${s.label_ta} – கொண்டு வர வேண்டிய ஆவணங்கள்:`
-      : `${s.label_en} – please bring these documents:`;
+  const head = L(
+    `${L(s.label_en, s.label_ta)} – please bring these documents:`,
+    `${s.label_ta} – கொண்டு வர வேண்டிய ஆவணங்கள்:`,
+  );
   return [head, ...names].join("\n");
 }

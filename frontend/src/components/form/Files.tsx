@@ -11,6 +11,7 @@ import { PaperDialog } from "../Papers";
 
 import { limitText, pagesText } from "../../lib/limits";
 import { StatusIcon } from "./StatusIcon";
+import { inLang } from "../../lib/lang";
 export function Files({ service }: { service: Service }) {
   const {
     L,
@@ -122,7 +123,7 @@ export function Files({ service }: { service: Service }) {
       </p>
       {failed.map((f) => (
         <p key={f.name} className="error" role="alert">
-          {f.name}: {ERROR[f.code][lang]}
+          {f.name}: {inLang(lang, ERROR[f.code])}
         </p>
       ))}
       {loose.length > 0 && (
@@ -155,7 +156,7 @@ export function Files({ service }: { service: Service }) {
                 <div className="grow">
                   <strong>{L(r.label_en, r.label_ta)}</strong>
                   <p className="spec">
-                    {state && STATUS_TEXT[state.status][lang]}
+                    {state && inLang(lang, STATUS_TEXT[state.status])}
                     {r.file_spec && ` · ${limitText(r, L)}`}
                   </p>
                 </div>
@@ -220,7 +221,7 @@ export function Files({ service }: { service: Service }) {
                           {d.quality && d.quality.warnings.length > 0 && (
                             <div className="warnline">
                               {d.quality.warnings.map((w) => (
-                                <p key={w}>{QUALITY[w][lang]}</p>
+                                <p key={w}>{inLang(lang, QUALITY[w])}</p>
                               ))}
                               <label className="check">
                                 <input
@@ -266,7 +267,7 @@ export function Files({ service }: { service: Service }) {
                           </p>
                           {out.notes.map((n) => (
                             <p key={n} className="spec">
-                              {NOTE[n][lang]}
+                              {inLang(lang, NOTE[n])}
                             </p>
                           ))}
                           {(job.options[r.id]?.plain ||
@@ -293,7 +294,7 @@ export function Files({ service }: { service: Service }) {
                             )
                             .map((i) => (
                               <p key={i} className="error">
-                                {ISSUE[i][lang]}
+                                {inLang(lang, ISSUE[i])}
                               </p>
                             ))}
                           <div className="row">
@@ -321,7 +322,7 @@ export function Files({ service }: { service: Service }) {
                     ) : (
                       job.errors[r.id] && (
                         <p className="error" role="alert">
-                          {ERROR[job.errors[r.id]][lang]}
+                          {inLang(lang, ERROR[job.errors[r.id]])}
                         </p>
                       )
                     )}

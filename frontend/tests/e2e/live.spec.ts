@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { english } from "./steps";
 
 // Spends about six rupees of Sarvam credit. Runs only when asked:
 //   LIVE_SARVAM=1 E2E_URL=http://localhost:8210 npx playwright test live --project desktop
@@ -18,7 +19,7 @@ test("the sample case with real AI: read, place, catch the wrong date, speak", a
   await page.locator(".signin .btn.main").click();
   await page.waitForTimeout(800);
   await shot("home");
-  await page.getByRole("button", { name: "English" }).click();
+  await english(page);
   const heard = page.waitForResponse("**/api/say", { timeout: 100_000 });
   await page.getByRole("link", { name: "Fill forms" }).click();
   await page.getByText("More to try").click();

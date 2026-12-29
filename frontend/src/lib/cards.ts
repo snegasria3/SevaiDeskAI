@@ -1,7 +1,8 @@
 import { makeCanvas, type Drawable } from "./image";
 
 /** Pages and cards drawn on a canvas, so Tamil and English print the same on every computer. */
-const FONT = '"Inter Variable","Noto Sans Tamil Variable",sans-serif';
+const FONT =
+  '"Inter Variable","Noto Sans Tamil Variable","Nirmala UI",sans-serif';
 export const fontsReady = () =>
   Promise.all(
     ["400 40px ", "700 40px "].map((f) => document.fonts.load(f + FONT, "Aஅ")),

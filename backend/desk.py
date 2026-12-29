@@ -12,7 +12,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from .checks import unsupported_figures, wrong_language
+from .catalogue import states
+from .checks import unsupported_figures
+from .languages import Lang, simple, wrong_language
 from .sarvam import ProviderError, Sarvam
 from .search import find_services, normalize
 
@@ -184,7 +186,8 @@ class Seen(Body):
 
 class DeskTurn(Body):
     text: str = Field(min_length=1, max_length=500)
-    lang: Literal["ta", "en"] = "ta"
+    lang: Lang = "ta"
+    state: str = Field("TN", pattern=r"^[A-Z]{2}$")
     form_open: bool = False
     form_title: str = Field("", max_length=120)
     customer_chosen: bool = False
@@ -200,8 +203,8 @@ class DeskTurn(Body):
         return self
 
 
-DESK = """You help an operator at a Tamil Nadu e-Sevai counter fill a form on a portal in the
-next window. Pick tools to do what the operator asked, and go on until a person is needed.
+DESK = """You help the operator of a service centre in India fill a form on a portal in the next
+window. Pick tools to do what the operator asked, and go on until a person is needed.
 - "Fill for Lakshmi" means choose_customer, then fill_form. Call both together.
 - After fill_form, read its result. "details" means the form needs something the customer's record
   lacks: ask for the missing details by name, in one sentence. "yours" means the operator must type
@@ -227,10 +230,9 @@ ASKS_TO_SUBMIT = re.compile(r"submit|send it|சமர்ப்பி|சமர�
 
 
 def desk_turn(turn: DeskTurn, sarvam: Sarvam, model: str | None = None) -> dict[str, Any]:
-    language = "simple Tamil" if turn.lang == "ta" else "simple English"
-    state = turn.model_dump(exclude={"text", "lang", "seen"})
+    state = turn.model_dump(exclude={"text", "lang", "state", "seen"})
     messages: list[Any] = [
-        {"role": "system", "content": DESK.format(language=language)},
+        {"role": "system", "content": DESK.format(language=simple(turn.lang))},
         {"role": "user", "content": "Screen: " + json.dumps(state, ensure_ascii=False)},
         {"role": "user", "content": turn.text},
     ]
@@ -278,8 +280,17 @@ def _action(call: Any, turn: DeskTurn) -> dict[str, Any] | None:
     ):
         return None
     if isinstance(args, OpenOfficialSite):
-        found = find_services(args.service)
-        if not found:
+        own = find_services(args.service, state=turn.state)
+        if own:
+            s = own[0]
+            label = {"en": s.label_en, "ta": s.label_ta}
+            url = s.apply_url or s.official_url
+            return {"type": call.name, "url": url, "service": s.id, "label": label}
+        # Another state's service. Here the operator's own state offers it, on its own portal.
+        place = states().get(turn.state)
+        elsewhere = find_services(args.service)
+        if not elsewhere or not place or not place.portal:
             return None
-        return {"type": call.name, "url": found[0].official_url}
+        label = {"en": elsewhere[0].label_en, "ta": elsewhere[0].label_ta}
+        return {"type": call.name, "url": place.portal.url, "service": "", "label": label}
     return {"type": call.name, **args.model_dump()}

@@ -6,6 +6,7 @@ can never read them. Without Supabase settings the app uses accounts on the comp
 
 import base64
 import hashlib
+import json
 import secrets
 import threading
 import time
@@ -50,10 +51,22 @@ class SignUp(Login):
     password: str = Field(min_length=10, max_length=72)
     name: str = Field(min_length=1, max_length=60)
     centre: str = Field("", max_length=80)
+    phone: str = Field("", pattern=r"^([6-9]\d{9})?$")
+    state: str = Field("TN", pattern=r"^[A-Z]{2}$")
 
 
 class SignedOut(Exception):
     pass
+
+
+def about(token: str) -> dict[str, str]:
+    """The phone number and state given at sign-up. Read from a token Supabase just accepted."""
+    try:
+        body = token.split(".")[1]
+        own = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))["user_metadata"]
+        return {k: str(own.get(k) or "")[:15] for k in ("phone", "state")}
+    except (IndexError, KeyError, ValueError, TypeError, AttributeError):
+        return {"phone": "", "state": ""}
 
 
 class Accounts:
@@ -123,8 +136,13 @@ class Accounts:
         return session
 
     def sign_up(self, body: SignUp) -> dict[str, Any]:
-        about = {"name": body.name.strip(), "centre": body.centre.strip()}
-        new = {"email": body.email, "password": body.password, "data": about}
+        own = {
+            "name": body.name.strip(),
+            "centre": body.centre.strip(),
+            "phone": body.phone,
+            "state": body.state,
+        }
+        new = {"email": body.email, "password": body.password, "data": own}
         return self.call("POST", "/auth/v1/signup", json=new)
 
     def signed_in(self, token: str) -> bool:
@@ -254,7 +272,8 @@ def account_routes(accounts: Accounts, hosted: bool) -> APIRouter:
         ended = HTTPException(401, {"code": "signed_out"})
 
         def account(token: str) -> dict[str, Any]:
-            return accounts.call("POST", "/rest/v1/rpc/open_account", token, json={})
+            found = accounts.call("POST", "/rest/v1/rpc/open_account", token, json={})
+            return {**found, **about(token)}
 
         token = request.cookies.get(ACCESS, "")
         if token:

@@ -18,7 +18,7 @@ export const rupees = (value: string, L: Say) =>
 export function LiveBadge({ live, at }: { live: boolean; at: string }) {
   const { L, lang } = useWorkspace();
   const when = new Date(at);
-  const place = lang === "ta" ? "ta-IN" : "en-IN";
+  const place = `${lang}-IN-u-nu-latn`;
   return (
     <span className={"live" + (live ? "" : " saved")}>
       <i aria-hidden />

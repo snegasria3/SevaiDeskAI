@@ -5,6 +5,7 @@ import type { Message } from "../lib/case";
 import { useWorkspace } from "../lib/workspace";
 import { CallCard } from "./CallCard";
 import { Link } from "./Link";
+import { inLang } from "../lib/lang";
 
 /** An application moved on. It is told here, and the customer can be told from the newest one. */
 export function NewsCard({
@@ -29,7 +30,7 @@ export function NewsCard({
         <Icon aria-hidden size={20} />
         <span className="two-line">
           <strong>
-            {APP_STATUS[status][lang]}: {L(a.label_en, a.label_ta)}
+            {inLang(lang, APP_STATUS[status])}: {L(a.label_en, a.label_ta)}
           </strong>
           <span>
             {a.person}

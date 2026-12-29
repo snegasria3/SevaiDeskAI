@@ -19,9 +19,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from .accounts import ACCESS, Accounts, account_routes
 from .agent import Turn, as_lines, run_turn
 from .calls import CallBody, CallProblem, Calls
-from .catalogue import categories, services
+from .catalogue import categories, services, states
 from .config import ROOT, Settings
 from .desk import DeskTurn, MatchBody, desk_turn, match_boxes
+from .languages import Lang
 from .ledger import BudgetReached, Ledger
 from .letters import LetterBody, write_letter
 from .official import Official
@@ -55,7 +56,7 @@ def spoken(text: str, limit: int = 420) -> str:
     text = " ".join(re.sub(r"(?<![.?!:;,])\n+", ". ", text.strip()).split())
     if len(text) <= limit:
         return text
-    cut = max(text.rfind(mark, 0, limit) for mark in (". ", "? ", "! "))
+    cut = max(text.rfind(mark, 0, limit) for mark in (". ", "? ", "! ", "। "))
     return text[: cut + 1] if cut > 60 else text[:limit].rsplit(" ", 1)[0]
 
 
@@ -63,14 +64,14 @@ def spoken(text: str, limit: int = 420) -> str:
 COUNTER_WORDS = ["SevaiDesk", "e-Sevai", "TNeGA", "patta", "chitta", "adangal", "PAN", "Aadhaar"]
 
 
-def tidy_speech(clip: bytes, sarvam: Sarvam) -> str:
+def tidy_speech(clip: bytes, sarvam: Sarvam, own: str) -> str:
     try:
-        return sarvam.dictate(clip, COUNTER_WORDS)
+        return sarvam.dictate(clip, COUNTER_WORDS, own)
     except ProviderError as error:
         if error.code in {"key", "credits"}:
             raise
         # The plain listener is a different service, so it may still answer.
-        return sarvam.transcribe(clip, "unknown")
+        return sarvam.transcribe(clip, own)
 
 
 class Body(BaseModel):
@@ -79,6 +80,7 @@ class Body(BaseModel):
 
 class SearchBody(Body):
     text: str = Field(min_length=1, max_length=500)
+    state: str = Field("TN", pattern=r"^[A-Z]{2}$")
 
 
 class EvaluateBody(Body):
@@ -94,13 +96,12 @@ class SpeakBody(Body):
     answers: dict[str, bool | str] = Field(default={}, max_length=20)
     files: list[PreparedFile] = Field(default=[], max_length=40)
     done: list[str] = Field(default=[], max_length=40)
-    lang: Literal["ta", "en"] = "ta"
+    lang: Lang = "ta"
 
 
 class SayBody(Body):
     text: str = Field(min_length=1, max_length=900)
-    # The languages of the voice model. A customer's note may be in any of them.
-    lang: Literal["ta", "en", "hi", "te", "kn", "ml", "bn", "mr", "gu"] = "ta"
+    lang: Lang = "ta"
     # For a message to a customer: how it should sound, where the voice can do that.
     feeling: Literal["", "warm", "happy"] = ""
 
@@ -122,7 +123,7 @@ class NameBody(Body):
 
 
 class NoteBody(EvaluateBody):
-    language: Literal["hi", "te", "kn", "ml", "bn", "mr", "gu", "ur", "ta", "en"]
+    language: Lang | Literal["ur"]
 
 
 class TokenBody(Body):
@@ -246,7 +247,11 @@ def create_app(
 
     @app.get("/api/services")
     async def list_services():
-        return {"categories": categories(), "services": [s.summary for s in services().values()]}
+        return {
+            "categories": categories(),
+            "states": list(states().values()),
+            "services": [s.summary for s in services().values()],
+        }
 
     @app.get("/api/services/{service_id}")
     async def get_service(service_id: str):
@@ -278,7 +283,7 @@ def create_app(
     @app.post("/api/search")
     async def search(body: SearchBody):
         return {
-            "services": [s.summary for s in find_services(body.text)],
+            "services": [s.summary for s in find_services(body.text, state=body.state)],
             "tool": find_tool(body.text),
             "source": "keywords",
         }
@@ -390,9 +395,10 @@ def create_app(
     @app.post("/api/transcribe")
     async def transcribe(
         request: Request,
-        language: Literal["ta-IN", "en-IN", "unknown"] = "unknown",
+        language: Lang = "ta",
         tidy: bool = False,
     ):
+        """Speech at the counter. `language` is the one most spoken there, not a limit."""
         provider = live(request)
         clip = await request.body()
         try:
@@ -400,7 +406,7 @@ def create_app(
         except Exception as error:
             raise HTTPException(422, {"code": "audio"}) from error
         if tidy:
-            return {"text": await call(tidy_speech, clip, provider)}
+            return {"text": await call(tidy_speech, clip, provider, language)}
         return {"text": await call(provider.transcribe, clip, language)}
 
     @app.post("/api/speak")

@@ -7,6 +7,7 @@ import { useOfficial } from "../lib/useOfficial";
 import { FIELD, ROLE } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { LiveBadge, rupees } from "./Official";
+import { inLang, textIn, type Lang } from "../lib/lang";
 
 /** Everything to know before the papers are collected: which ones count, the cost, time and rules. */
 export function Notes({ service: s }: { service: Service }) {
@@ -26,7 +27,9 @@ export function Notes({ service: s }: { service: Service }) {
             <li key={r.id}>
               <strong>{L(r.label_en, r.label_ta)}</strong>
               {!isOwn(r) && (
-                <span className="tag">{ROLE[r.subject_role]?.[lang]}</span>
+                <span className="tag">
+                  {inLang(lang, ROLE[r.subject_role])}
+                </span>
               )}
               {(r.kind === "optional" ||
                 holds(r.condition, known) === null) && (
@@ -39,7 +42,7 @@ export function Notes({ service: s }: { service: Service }) {
               {r.alternatives.length > 0 && (
                 <p>
                   {L("Any one of these: ", "இவற்றில் ஏதேனும் ஒன்று: ")}
-                  {r.alternatives.map((a) => a[lang]).join(", ")}
+                  {r.alternatives.map((a) => inLang(lang, a)).join(", ")}
                 </p>
               )}
               {r.notes_en && <p>{L(r.notes_en, r.notes_ta)}</p>}
@@ -91,7 +94,7 @@ export function Notes({ service: s }: { service: Service }) {
 }
 
 /** Papers that serve more than one line of the list, largest help first. */
-function sharedPapers(papers: Requirement[], lang: "ta" | "en") {
+function sharedPapers(papers: Requirement[], lang: Lang) {
   const own = papers.filter((r) => isOwn(r) && r.alternatives.length);
   const groups = new Map<string, { names: string[]; wanted: string[] }>();
   const done = new Set<string>();
@@ -102,9 +105,9 @@ function sharedPapers(papers: Requirement[], lang: "ta" | "en") {
     const key = all.map((r) => r.id).join();
     const group = groups.get(key) ?? {
       names: [],
-      wanted: all.map((r) => (lang === "ta" ? r.label_ta : r.label_en)),
+      wanted: all.map((r) => textIn(lang, r.label_en, r.label_ta)),
     };
-    group.names.push(a[lang]);
+    group.names.push(inLang(lang, a));
     groups.set(key, group);
   }
   return [...groups.values()].sort((a, b) => b.wanted.length - a.wanted.length);
@@ -186,7 +189,7 @@ function Matching({ service: s }: { service: Service }) {
   const rules = new Map<string, string[]>();
   for (const m of s.matching) {
     const note = L(m.note_en, m.note_ta);
-    rules.set(note, [...(rules.get(note) ?? []), FIELD[m.field][lang]]);
+    rules.set(note, [...(rules.get(note) ?? []), inLang(lang, FIELD[m.field])]);
   }
   return (
     <section>

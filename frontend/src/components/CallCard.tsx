@@ -1,4 +1,10 @@
-import { LoaderCircle, MessageCircle, Phone, Play } from "lucide-react";
+import {
+  LoaderCircle,
+  MessageCircle,
+  Phone,
+  PhoneMissed,
+  Play,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import {
@@ -13,12 +19,29 @@ import type { Lang } from "../lib/types";
 import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Info } from "./Info";
+import { LangSelect } from "./LangSelect";
+import { inLang } from "../lib/lang";
+import { useList } from "../lib/useWords";
 
-/** Tells the customer how their application stands: a call, a voice note or a message. */
+/**
+ * Tells the customer how their application stands: a message, a missed call or a voice note, and a
+ * call by itself for an operator with a calling agent. The words shown are the ones that go out.
+ */
 export function CallCard({ application: a }: { application: Application }) {
-  const { L, lang, ai, settings, ringing, ring, endCall, mobileFor, shop } =
-    useWorkspace();
-  const [speech, setSpeech] = useState<Lang>("ta");
+  const {
+    L,
+    lang,
+    ai,
+    settings,
+    ringing,
+    ring,
+    endCall,
+    mobileFor,
+    shop,
+    spoken,
+  } = useWorkspace();
+  const [speech, setSpeech] = useState<Lang>(spoken);
+  useList(speech);
   const [made, setMade] = useState<{ url: string; words: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +49,7 @@ export function CallCard({ application: a }: { application: Application }) {
   const mobile = mobileFor(a);
   const now = ringing?.application === a.id ? ringing : null;
   const own = canCall(settings.calls);
+  const message = statusMessage(a, shop, speech, settings.phone);
   useEffect(() => () => void (made && URL.revokeObjectURL(made.url)), [made]);
   async function listen() {
     setBusy(true);
@@ -46,15 +70,12 @@ export function CallCard({ application: a }: { application: Application }) {
   return (
     <div className="call">
       <div className="call-words">
-        <p lang={speech}>{words}</p>
-        <select
-          aria-label={L("Language of the call", "அழைப்பின் மொழி")}
+        <p lang={speech}>{own || a.trial ? words : message}</p>
+        <LangSelect
+          label={L("Language of the message", "செய்தியின் மொழி")}
           value={speech}
-          onChange={(e) => setSpeech(e.target.value as Lang)}
-        >
-          <option value="ta">தமிழ்</option>
-          <option value="en">English</option>
-        </select>
+          onChange={setSpeech}
+        />
       </div>
       {made?.words === words && (
         <div className="voice-note">
@@ -91,14 +112,23 @@ export function CallCard({ application: a }: { application: Application }) {
             <Phone aria-hidden size={15} />
             {told ? L("Call again", "மீண்டும் அழை") : L("Call now", "இப்போது அழை")}
           </button>
-        ) : (
-          !a.trial &&
-          mobile && (
-            <a className="btn main small" href={`tel:+91${mobile}`}>
-              <Phone aria-hidden size={15} />
-              {L("Call from your phone", "உங்கள் போனில் அழை")}
-            </a>
-          )
+        ) : null}
+        {!a.trial && (
+          <a
+            className={"btn small" + (own ? "" : " main")}
+            href={whatsAppLink(message, mobile)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle aria-hidden size={15} />
+            WhatsApp
+          </a>
+        )}
+        {!a.trial && mobile && !own && (
+          <a className="btn small" href={`tel:+91${mobile}`}>
+            <PhoneMissed aria-hidden size={15} />
+            {L("Missed call", "மிஸ்டு கால்")}
+          </a>
         )}
         {ai === "live" && (
           <button
@@ -114,19 +144,10 @@ export function CallCard({ application: a }: { application: Application }) {
             )}
             {a.trial
               ? L("Hear the practice call", "பயிற்சி அழைப்பைக் கேள்")
-              : L("Listen first", "முதலில் கேள்")}
+              : own
+                ? L("Listen first", "முதலில் கேள்")
+                : L("Voice note", "குரல் செய்தி")}
           </button>
-        )}
-        {!a.trial && (
-          <a
-            className="btn small"
-            href={whatsAppLink(statusMessage(a, shop, speech), mobile)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <MessageCircle aria-hidden size={15} />
-            WhatsApp
-          </a>
         )}
         <Info>
           {a.trial
@@ -140,8 +161,8 @@ export function CallCard({ application: a }: { application: Application }) {
                   "உங்கள் அழைப்பு முகவர் வாடிக்கையாளரை அழைத்து AI குரலில் இதைச் சொல்லும். அழைப்பு வரும் என்று மையத்திலேயே சொல்லிவிடவும். காலை 9 முதல் இரவு 9 வரை மட்டும்.",
                 )
               : L(
-                  "For calls by themselves, add your calling agent in Settings. Until then, call from your phone or send the voice note on WhatsApp.",
-                  "தானாக அழைக்க, அமைப்புகளில் அழைப்பு முகவரைச் சேர்க்கவும். அதுவரை உங்கள் போனில் அழைக்கவும் அல்லது குரல் செய்தியை WhatsApp-இல் அனுப்பவும்.",
+                  "WhatsApp opens with the message ready. You press send. For a missed call, ring once from your phone and cut. The message says the rest.",
+                  "WhatsApp-இல் செய்தி தயாராகத் திறக்கும். அனுப்புவது நீங்கள். மிஸ்டு கால் கொடுக்க, உங்கள் போனில் ஒருமுறை அழைத்துத் துண்டிக்கவும். மற்றதைச் செய்தி சொல்லும்.",
                 )}
         </Info>
       </div>
@@ -162,7 +183,7 @@ export function CallCard({ application: a }: { application: Application }) {
       )}
       {failed && (
         <p className="error" role="alert">
-          {ERROR[failed][lang]}
+          {inLang(lang, ERROR[failed])}
         </p>
       )}
     </div>

@@ -1,6 +1,7 @@
 {
  "id": "neet",
  "category": "education",
+ "state": null,
  "label_en": "NEET UG",
  "label_ta": "நீட் தேர்வு",
  "aliases": [

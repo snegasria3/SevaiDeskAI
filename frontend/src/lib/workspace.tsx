@@ -24,7 +24,14 @@ import { customerOf, personOf } from "./nextStep";
 import { forgetPictures } from "./prepare";
 import { go } from "./router";
 import { isFree } from "./rules";
-import type { AiMode, Answer, Evaluation, ServiceSummary } from "./types";
+import { CENTRE } from "./settings";
+import type {
+  AiMode,
+  Answer,
+  Evaluation,
+  ServiceSummary,
+  State,
+} from "./types";
 import { useAccount, useIdle } from "./useAccount";
 import { useAgent } from "./useAgent";
 import { useCaseStore } from "./useCaseStore";
@@ -38,16 +45,15 @@ import { useFiles } from "./useFiles";
 import { useToolJobs } from "./useToolJobs";
 import { useVoice } from "./useVoice";
 import * as vault from "./vault";
+import { type Lang } from "./lang";
+import { useWords } from "./useWords";
 
 /** Joins the parts of the app: account, open case, files, agent, voice, customers and register. */
 function useWorkspaceValue() {
   const account = useAccount();
   const { session, settings, change, leave } = account;
   const { lang } = settings;
-  const L = useCallback(
-    (en: string, ta: string) => (lang === "ta" ? ta : en),
-    [lang],
-  );
+  const L = useWords(lang);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -55,6 +61,7 @@ function useWorkspaceValue() {
   // The catalogue, and whether AI can be used.
   const [ai, setAi] = useState<AiMode>("off");
   const [catalogue, setCatalogue] = useState<ServiceSummary[]>([]);
+  const [states, setStates] = useState<State[]>([]);
   const [categories, setCategories] = useState<
     { id: string; label_en: string; label_ta: string }[]
   >([]);
@@ -73,6 +80,7 @@ function useWorkspaceValue() {
       const list = await api.services();
       setCatalogue(list.services);
       setCategories(list.categories);
+      setStates(list.states);
     } catch (error) {
       setLoadError(errorCode(error));
     }
@@ -80,6 +88,24 @@ function useWorkspaceValue() {
   useEffect(() => void load(), [load]);
   // A new key changes what AI can do.
   useEffect(() => void refreshAi(), [refreshAi, session, settings.apiKey]);
+
+  /** The state of the centre. */
+  const region = states.find((s) => s.id === settings.state) ?? null;
+  /** What people here speak, for the microphone. An English screen does not mean English. */
+  const spoken: Lang = lang === "en" ? (region?.lang ?? "ta") : lang;
+  /** Services with a checked list that somebody here can apply for now. */
+  const offered = useMemo(
+    () =>
+      catalogue.filter(
+        (s) =>
+          s.coverage !== "directory_only" &&
+          s.window_status !== "closed" &&
+          (!s.state || s.state === settings.state),
+      ),
+    [catalogue, settings.state],
+  );
+  /** The centre as customers know it. */
+  const shop = settings.centre.trim() || CENTRE;
 
   // The open case.
   const { job, ...parts } = useCaseStore();
@@ -92,7 +118,15 @@ function useWorkspaceValue() {
   const { rebuild, place, arrange, addFiles } = files;
   const onSent = useRef<(form: SentForm) => Promise<void>>(async () => {});
   const onNews = useRef<(a: Application) => void>(() => undefined);
-  const clients = useCustomers(session, settings, ai, store, onSent);
+  const clients = useCustomers(
+    session,
+    settings,
+    shop,
+    spoken,
+    ai,
+    store,
+    onSent,
+  );
   const { customers, fillOnPortal, knownCustomer } = clients;
   const { voice, voiceError, say, hush } = useVoice(lang);
   /** The operator talks instead of typing: listen, answer aloud, listen again. */
@@ -420,11 +454,11 @@ function useWorkspaceValue() {
   });
 
   const { applications, deleteApplication, changeApplication } = register;
-  const { centre, name: operator } = session?.account ?? {};
   const calls = useCalls({
     settings,
     customers,
-    shop: centre || operator || "SevaiDesk",
+    shop,
+    spoken,
     changeApplication,
   });
   const { callWithNews } = calls;
@@ -527,6 +561,10 @@ function useWorkspaceValue() {
     ai,
     refreshAi,
     catalogue,
+    offered,
+    states,
+    region,
+    spoken,
     categories,
     loadError,
     load,

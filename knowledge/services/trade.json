@@ -1,6 +1,7 @@
 {
  "id": "trade",
  "category": "business",
+ "state": "TN",
  "label_en": "Trade licence",
  "label_ta": "வணிக உரிமம்",
  "aliases": [

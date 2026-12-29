@@ -1,8 +1,8 @@
 import {
   dropFiles,
   isApp,
-  isPractice,
   keepFile,
+  openFor,
   recall,
   remember,
   type FromApp,
@@ -50,22 +50,13 @@ async function fromApp(
       return remember({ chosen: m.person });
     case "open": {
       await remember({ chosen: m.person });
-      const { protocol } = new URL(m.url);
-      if (protocol === "https:" || protocol === "http:") {
-        const made = await chrome.tabs.create({
-          url: m.url,
-          windowId: tab.windowId,
-        });
-        const at = Date.now();
-        const { person, app, service = "" } = m;
-        const { trial } = (await recall("people"))?.[person] ?? {};
-        // With an invented customer a real portal is opened only to look at it.
-        if (made.id && (!trial || isPractice(m.url)))
-          await remember({
-            auto: { person, tab: made.id, at },
-            applying: { person, tab: made.id, app, service, at },
-          });
-      }
+      const { person, url, app, service = "", label, fees } = m;
+      const { trial } = (await recall("people"))?.[person] ?? {};
+      await openFor(
+        { id: person, trial },
+        { url, app, service, label, fees },
+        tab.windowId,
+      );
       return {};
     }
     case "out":
@@ -106,10 +97,11 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (m.type === "change" || m.type === "sent") {
     line = line
       .then(async () => {
+        const id = crypto.randomUUID();
         if (m.type === "sent") {
           const one = m.sent as Omit<Sent, "id" | "at">;
           const sent = [
-            { ...one, id: crypto.randomUUID(), at: Date.now() },
+            { ...one, id, at: Date.now() },
             ...((await recall("sent")) ?? []),
           ];
           await remember({ sent: sent.slice(0, 100) });
@@ -120,11 +112,9 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
           await remember({ people });
         }
         await tellApp();
+        return id;
       })
-      .then(
-        () => reply(true),
-        () => reply(false),
-      );
+      .then(reply, () => reply(""));
     return true;
   }
 });

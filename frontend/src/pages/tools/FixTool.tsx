@@ -24,6 +24,7 @@ import { pagesText } from "../../lib/limits";
 import { ERROR, NOTE, QUALITY } from "../../lib/words";
 import { useFeed, useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
+import { inLang } from "../../lib/lang";
 
 interface Item {
   id: number;
@@ -266,7 +267,7 @@ export function FixTool() {
       />
       {failed.map((f) => (
         <p key={f.name} className="error" role="alert">
-          {f.name}: {ERROR[f.code][lang]}
+          {f.name}: {inLang(lang, ERROR[f.code])}
         </p>
       ))}
       {ready.length > 1 && (
@@ -298,7 +299,7 @@ export function FixTool() {
           )}
           {joinError && (
             <p className="error" role="alert">
-              {ERROR[joinError][lang]}
+              {inLang(lang, ERROR[joinError])}
             </p>
           )}
         </div>
@@ -339,7 +340,7 @@ export function FixTool() {
               )}
               {i.state === "failed" && (
                 <p className="error" role="alert">
-                  {ERROR[i.error!][lang]}
+                  {inLang(lang, ERROR[i.error!])}
                 </p>
               )}
               {i.state === "done" && i.made && (
@@ -365,13 +366,13 @@ export function FixTool() {
                         ) : (
                           <Check aria-hidden size={15} />
                         )}
-                        {NOTE[s][lang]}
+                        {inLang(lang, NOTE[s])}
                       </li>
                     ))}
                     {i.result?.quality.warnings.map((w) => (
                       <li key={w} className="warn">
                         <TriangleAlert aria-hidden size={15} />
-                        {QUALITY[w][lang]}
+                        {inLang(lang, QUALITY[w])}
                       </li>
                     ))}
                   </ul>

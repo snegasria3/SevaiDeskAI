@@ -8,7 +8,7 @@ import time
 import wave
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
-from typing import Any, Literal
+from typing import Any
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -16,6 +16,7 @@ from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
 from .config import Settings
+from .languages import other_script
 from .ledger import (
     Ledger,
     OwnKeyLedger,
@@ -39,11 +40,6 @@ from .vision import (
 )
 
 ONCE: Any = {"max_retries": 0}
-
-
-# Automatic detection sometimes takes Tamil for a neighbouring language, such as Telugu. The counter
-# works in Tamil and English, so letters of another script mean: listen again, as Tamil.
-OTHER_SCRIPT = re.compile(r"[\u0600-\u06ff\u0900-\u0963\u0966-\u0b7f\u0c00-\u0dff]")
 
 
 class ProviderError(Exception):
@@ -299,7 +295,10 @@ class Sarvam:
         except httpx.HTTPError as error:
             raise explain(error) from error
 
-    def transcribe(self, clip: bytes, language: Literal["ta-IN", "en-IN", "unknown"]) -> str:
+    def transcribe(self, clip: bytes, own: str, sure: bool = False) -> str:
+        """`own` is the language of the counter. Automatic detection sometimes takes it for a
+        neighbouring one, such as Telugu for Tamil. Then it listens again and is told."""
+        language = f"{own}-IN" if sure else "unknown"
         started = time.monotonic()
         inr = speech_cost(wav_seconds(clip))
         self.ledger.reserve("speech_to_text", inr)
@@ -308,17 +307,15 @@ class Sarvam:
             file=("request.wav", clip, "audio/wav"),
             model=self.settings.stt_model,
             language_code=language,
-            mode="transcribe" if language == "en-IN" else "codemix",
+            mode="codemix",
         )
         self._note("speech_to_text", self.settings.stt_model, started, inr)
         text = result.transcript.strip()[:500]
-        if language == "unknown" and OTHER_SCRIPT.search(text):
-            return self.transcribe(clip, "ta-IN")
+        if not sure and other_script(text, own):
+            return self.transcribe(clip, own, True)
         return text
 
-    def dictate(
-        self, clip: bytes, terms: list[str], language: Literal["auto", "ta-IN"] = "auto"
-    ) -> str:
+    def dictate(self, clip: bytes, terms: list[str], own: str, sure: bool = False) -> str:
         """A spoken request as clean written text, without "um" and with our own words spelled right."""
         started = time.monotonic()
         inr = dictate_cost(wav_seconds(clip))
@@ -327,15 +324,15 @@ class Sarvam:
             self.sdk.dictate.transcribe,
             file=("request.wav", clip, "audio/wav"),
             model=self.settings.dictate_model,
-            language_code=language,
+            language_code=f"{own}-IN" if sure else "auto",
             mode="codemix",
             style={"preset": "clean"},
             vocabulary=[{"word": t} for t in terms],
         )
         self._note("dictate", self.settings.dictate_model, started, inr)
         text = result.text.strip()[:500]
-        if language == "auto" and OTHER_SCRIPT.search(text):
-            return self.dictate(clip, terms, "ta-IN")
+        if not sure and other_script(text, own):
+            return self.dictate(clip, terms, own, True)
         return text
 
     def speak(self, text: str, language: str, feeling: str = "") -> bytes:

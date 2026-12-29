@@ -10,6 +10,9 @@ import { printWindow } from "../lib/print";
 import { useDialog } from "../lib/useDialog";
 import { useWorkspace } from "../lib/workspace";
 import { CallCard } from "./CallCard";
+import { inLang } from "../lib/lang";
+
+const rupees = (text: string) => +text.replace(/\D/g, "") || undefined;
 
 /** One application: status, number, dates and money, and what to tell the customer. */
 export function Record({
@@ -23,6 +26,7 @@ export function Record({
     L,
     lang,
     shop,
+    settings,
     applications,
     changeApplication,
     deleteApplication,
@@ -64,7 +68,7 @@ export function Record({
                   checked={draft.status === s}
                   onChange={() => set({ status: s })}
                 />
-                {APP_STATUS[s][lang]}
+                {inLang(lang, APP_STATUS[s])}
               </label>
             ))}
           </div>
@@ -90,14 +94,24 @@ export function Record({
             </label>
           )}
           <label>
-            {L("Your charge (₹)", "உங்கள் கட்டணம் (₹)")}
+            {L("Customer pays (₹)", "வாடிக்கையாளர் தருவது (₹)")}
             <input
               inputMode="numeric"
               maxLength={6}
               value={draft.charge ?? ""}
+              onChange={(e) => set({ charge: rupees(e.target.value) })}
+            />
+          </label>
+          <label>
+            {L("Official fee (₹)", "அரசுக் கட்டணம் (₹)")}
+            <input
+              inputMode="numeric"
+              maxLength={6}
+              disabled={!draft.charge}
+              value={draft.fee ?? ""}
               onChange={(e) =>
                 set({
-                  charge: +e.target.value.replace(/\D/g, "") || undefined,
+                  fee: Math.min(rupees(e.target.value) ?? 0, draft.charge ?? 0),
                 })
               }
             />
@@ -146,7 +160,9 @@ export function Record({
           <button
             type="button"
             className="btn"
-            onClick={() => printWindow().show(receiptHtml(draft, shop, lang))}
+            onClick={() =>
+              printWindow().show(receiptHtml(draft, shop, lang, settings.phone))
+            }
           >
             <Printer aria-hidden size={15} />
             {L("Print a receipt", "ரசீது அச்சிடு")}

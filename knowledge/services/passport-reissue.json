@@ -1,6 +1,7 @@
 {
  "id": "passport-reissue",
  "category": "identity",
+ "state": null,
  "label_en": "Passport reissue",
  "label_ta": "பாஸ்போர்ட் மறுவழங்கல்",
  "aliases": [

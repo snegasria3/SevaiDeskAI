@@ -1,6 +1,7 @@
 {
  "id": "ibps-po",
  "category": "exams",
+ "state": null,
  "label_en": "IBPS PO",
  "label_ta": "வங்கி பிஓ தேர்வு",
  "aliases": [

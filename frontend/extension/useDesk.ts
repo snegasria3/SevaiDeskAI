@@ -18,6 +18,7 @@ import {
 } from "../src/lib/details";
 import { ERROR } from "../src/lib/words";
 import { addStep, runJob } from "./jobs";
+import { amountsIn, closest } from "./answers";
 import {
   afterYou,
   fillRows,
@@ -45,7 +46,9 @@ import type { Mark, Recorded } from "./shapes";
 import {
   changePerson,
   isApp,
+  isPractice,
   load,
+  openFor,
   PREFS,
   recall,
   remember,
@@ -59,8 +62,9 @@ import {
   type Prefs,
   type Step,
 } from "./store";
+import { type Both } from "../src/lib/lang";
+import { useWords } from "../src/lib/useWords";
 
-type Text = { en: string; ta: string };
 export type Busy =
   null | "looking" | "matching" | "filling" | "checking" | "moving" | "waiting";
 export interface Run {
@@ -82,17 +86,49 @@ export interface Turn {
   problems: string[];
 }
 const NO_TURN: Turn = { open: [], count: null, problems: [] };
+
+/** One line of the talk. */
+export interface Line {
+  id: number;
+  mine?: true;
+  text: Both;
+  tone: "" | "bad";
+}
+/** An application the customer should hear about. */
+export interface News {
+  person: string;
+  mobile: string;
+  title: Both;
+  number: string;
+  status: "sent" | "approved" | "returned";
+  trial?: true;
+}
+/** The money of the application the portal just took. The agent asks for it. */
+export interface Money {
+  /** The report to the web app that it belongs to. */
+  sent: string;
+  app: string;
+  service: string;
+  customer: string;
+  person: string;
+  number: string;
+  /** What the official pages say. There may be a choice, as for a PAN with or without a card. */
+  official: number[];
+  /** What the last customer paid for this. */
+  last: { paid: number; fee: number } | null;
+  paid?: number;
+}
+const YES =
+  /^\s*(yes|ok|okay|correct|right|ஆம்|ஆமாம்|சரி)\b[.! ]*$|^\s*(ஆம்|ஆமாம்|சரி)/i;
+const NOTHING = /\b(no|not|nothing|later|skip)\b|இல்லை|பிறகு|வேண்டாம்/i;
 const ASKS_TO_SUBMIT = /submit|சமர்ப்பி|சமர்பி|சப்மிட்/i;
 const ASKS_TO_FILL =
   /\b(fill|start|go|again|continue)\b|நிரப்ப|நிரப்பு|தொடங்கு|தொடர/i;
-/** The first box that needs words from the operator. The panel asks for one at a time. */
-export const wantedRow = (rows: Row[]): Row | null =>
-  rows.find(
-    (r) =>
-      canWrite(r) &&
-      r.box.required &&
-      ["missing", "unknown", "no_option", "too_long"].includes(r.state),
-  ) ?? null;
+/** The first box that needs the operator. The agent asks about one at a time. */
+export const wantedRow = (rows: Row[]): Row | null => {
+  const open = needs(rows);
+  return open.find(canWrite) ?? open[0] ?? null;
+};
 
 /** A test may name the tab to work on, because its panel is a tab of its own. */
 const FIXED = Number(new URLSearchParams(location.search).get("tab")) || null;
@@ -118,25 +154,31 @@ export function useDesk() {
   const [result, setResult] = useState<Result | null>(null);
   /** The site the operator has to allow first. */
   const [leave, setLeave] = useState<string | null>(null);
-  const [words, setWords] = useState<{ text: Text; tone: "" | "bad" } | null>(
-    null,
-  );
-  const [heard, setHeard] = useState("");
+  const [talk, setTalk] = useState<Line[]>([]);
+  const [news, setNews] = useState<News | null>(null);
+  const [money, setMoney] = useState<Money | null>(null);
   const [asking, setAsking] = useState(false);
   const [run, setRun] = useState<Run | null>(null);
   const [turn, setTurn] = useState<Turn>(NO_TURN);
-  /** The application number the portal gave last. */
-  const [receipt, setReceipt] = useState("");
   const [recording, setRecording] = useState<{ steps: Step[] } | null>(null);
 
   const lang = link?.lang ?? "ta";
-  const L = useCallback(
-    (en: string, ta: string) => (lang === "ta" ? ta : en),
-    [lang],
-  );
+  const L = useWords(lang, chrome.runtime.getURL("lang/"));
   const person = people[chosen] ?? null;
   const ai = link?.ai === "live";
-  const state = { person, prefs, ai, jobs, rows, people, page, result, busy };
+  const state = {
+    person,
+    prefs,
+    ai,
+    jobs,
+    rows,
+    people,
+    page,
+    result,
+    busy,
+    money,
+    state: link?.state ?? "TN",
+  };
   const now = useRef(state);
   now.current = state;
   const stopper = useRef<AbortController | null>(null);
@@ -187,13 +229,31 @@ export function useDesk() {
     await remember({ done: all.slice(0, 100) });
   }, []);
 
+  const lines = useRef(0);
+  const say = useCallback((en: string, ta: string, tone: "" | "bad" = "") => {
+    const line = { id: ++lines.current, text: { en, ta }, tone };
+    setTalk((all) => [...all.slice(-40), line]);
+  }, []);
+  /** What the operator typed, said or pressed. */
+  const hear = useCallback((en: string, ta = en) => {
+    const line: Line = {
+      id: ++lines.current,
+      mine: true,
+      text: { en, ta },
+      tone: "",
+    };
+    setTalk((all) => [...all.slice(-40), line]);
+  }, []);
+
   /** Remembers whose application is in a tab, until the portal has taken it. */
   const track = useCallback(async (tab: number, who: Person) => {
     const old = await recall("applying");
     const same = old?.person === who.id && old.tab === tab;
     if (same && old.before !== undefined) return;
-    const { title } = await portal.scan(tab);
+    const { title, url } = await portal.scan(tab);
     const seen = await portal.received(tab);
+    // An address with a session or a search in it works only once.
+    const start = /^https?:/.test(url) && !/[?#]/.test(url) ? url : undefined;
     await remember({
       applying: {
         ...(same
@@ -201,6 +261,7 @@ export function useDesk() {
           : { person: who.id, tab, app: "", service: who.wants ?? "" }),
         at: Date.now(),
         title,
+        start: same ? (old.start ?? start) : start,
         before: seen ? seen.number || "*" : "",
       },
     });
@@ -222,21 +283,85 @@ export function useDesk() {
       if (!mine) return "other";
       const got = await portal.received(here, true).catch(() => null);
       const title = applying.title ?? "";
+      const { service, start: place } = applying;
+      const number = got?.number ?? "";
       void note(title, who.fields.name ?? "", !got?.failed);
-      setReceipt(got?.number ?? "");
       if (got?.failed) return "failed";
-      await tellSent({
+      say(
+        number ? `Accepted. Number ${number}` : "The portal took the form.",
+        number ? `ஏற்கப்பட்டது. எண் ${number}` : "போர்டல் படிவத்தை ஏற்றது.",
+      );
+      const sent = await tellSent({
         app: applying.app,
-        service: applying.service,
+        service,
         customer: who.id,
         person: who.fields.name ?? "",
         title,
-        number: got?.number ?? "",
+        number,
         ...(who.trial ? { trial: true as const } : {}),
       });
+      setNews({
+        person: who.fields.name ?? "",
+        mobile: who.fields.mobile ?? "",
+        title: applying.label ?? { en: title, ta: title },
+        number,
+        status: "sent",
+        ...(who.trial ? { trial: true as const } : {}),
+      });
+      setMoney({
+        sent,
+        app: applying.app,
+        service: service || title,
+        customer: who.id,
+        person: who.fields.name ?? "",
+        number,
+        official: applying.fees ?? [],
+        last: (await load("prices"))?.[service || title] ?? null,
+      });
+      if (service && place && !isPractice(place))
+        await save({
+          places: { ...(await load("places")), [service]: place },
+        });
       return "taken";
     },
-    [note],
+    [note, say],
+  );
+  /** Takes the answer about the money. null means that nothing was paid yet. */
+  const pay = useCallback(
+    async (n: number | null) => {
+      const m = now.current.money;
+      // Known at once, so a sentence with both amounts answers both questions.
+      const put = (next: Money | null) => {
+        now.current.money = next;
+        setMoney(next);
+      };
+      if (!m) return;
+      if (n === null) return put(null);
+      if (m.paid === undefined && n > 0) return put({ ...m, paid: n });
+      const price = { paid: m.paid ?? 0, fee: m.paid === undefined ? 0 : n };
+      if (price.fee > price.paid)
+        return say(
+          "The official fee is more than was paid. Please check it.",
+          "பெற்ற தொகையை விட அரசுக் கட்டணம் அதிகம். சரிபார்க்கவும்.",
+          "bad",
+        );
+      put(null);
+      const own = price.paid - price.fee;
+      say(
+        `Noted. ₹${price.paid} paid, ₹${price.fee} official fee, ₹${own} for the centre.`,
+        `குறித்துக்கொண்டேன். பெற்றது ₹${price.paid}, அரசுக் கட்டணம் ₹${price.fee}, மையத்துக்கு ₹${own}.`,
+      );
+      await save({ prices: { ...(await load("prices")), [m.service]: price } });
+      await tellSent({
+        app: m.app || m.sent,
+        customer: m.customer,
+        person: m.person,
+        title: "",
+        number: m.number,
+        money: price,
+      });
+    },
+    [say],
   );
 
   // The chosen customer is put away when nobody works, so the next person does not see them.
@@ -336,7 +461,7 @@ export function useDesk() {
   useEffect(() => {
     let looking = false;
     /** A status page that the operator opened says what the office decided. */
-    const news = async () => {
+    const decided = async () => {
       const waiting = (await recall("waiting")) ?? [];
       const tab = waiting.length ? await currentTab() : null;
       // The web app shows the same numbers, and is no portal.
@@ -350,13 +475,27 @@ export function useDesk() {
         await remember({ waiting: left.filter((w) => w !== one) });
         void note(one.title, one.person, status === "approved");
         await tellSent({ ...one, status });
+        const good = status === "approved";
+        say(
+          `${one.person}: ${one.title}, ${good ? "approved" : "sent back"}.`,
+          `${one.person}: ${one.title}, ${good ? "ஒப்புதல் கிடைத்தது" : "திருப்பி அனுப்பப்பட்டது"}.`,
+        );
+        const who = now.current.people[one.customer];
+        setNews({
+          person: one.person,
+          mobile: who?.fields.mobile ?? "",
+          title: { en: one.title, ta: one.title },
+          number,
+          status,
+          ...(who?.trial ? { trial: true as const } : {}),
+        });
       }
     };
     const watch = async () => {
       if (looking || stopper.current) return;
       looking = true;
       try {
-        await news();
+        await decided();
         const applying = await recall("applying");
         const who = applying && now.current.people[applying.person];
         if (!who || Date.now() - applying.at > 3 * 3_600_000) return;
@@ -394,11 +533,7 @@ export function useDesk() {
     };
     const timer = setInterval(() => void watch(), 3_000);
     return () => clearInterval(timer);
-  }, [accepted, note, track]);
-
-  const say = useCallback((en: string, ta: string, tone: "" | "bad" = "") => {
-    setWords({ text: { en, ta }, tone });
-  }, []);
+  }, [accepted, note, say, track]);
 
   const begin = useCallback(() => {
     stopper.current?.abort();
@@ -453,16 +588,20 @@ export function useDesk() {
     async (
       who: Person | null = now.current.person,
       goingOn = false,
+      /** The tab to fill, when it is known. Another one may be in front by now. */
+      its?: number,
     ): Promise<Result | null> => {
       if (!who) return null;
       if (!goingOn) visited.current.clear();
       // Locked first, so nothing the operator does in between can cut in.
       const mine = begin();
-      setWords(null);
       setResult(null);
-      setReceipt("");
+      if (!goingOn) {
+        setMoney(null);
+        setNews(null);
+      }
       setBusy("looking");
-      const tab = await openTab();
+      const tab = its ?? (await openTab());
       if (!tab || stopper.current !== mine) {
         finish(mine);
         return null;
@@ -514,17 +653,35 @@ export function useDesk() {
     },
     [accepted, begin, finish, openTab, say, settle, track],
   );
+  const startNow = useRef<
+    (j: Job, ids: string[], stepwise: boolean, tab?: number) => Promise<string>
+  >(async () => "");
   autoStart.current = (tab, list) => {
     void (async () => {
       const auto = await recall("auto");
       const who = now.current.person;
       if (!auto || auto.tab !== tab || auto.person !== who?.id) return;
+      // The way was recorded once, so it is walked again. Practice stays practice.
+      const service = (await recall("applying"))?.service;
+      const practice = isPractice((await chrome.tabs.get(tab)).url);
+      const job =
+        service &&
+        now.current.jobs.find(
+          (j) =>
+            j.service === service &&
+            j.steps.every((s) => isPractice(s.url) === practice),
+        );
+      if (job && !stopper.current) {
+        await remember({ auto: undefined });
+        await track(tab, who);
+        return void (await startNow.current(job, [who.id], false, tab));
+      }
       // A search box or a menu is not the application yet.
       const known = list.filter((r) => rowValue(r, who)).length;
       const signIn = list.some((r) => r.box.yours === "password");
       if (stopper.current || (known < 2 && !signIn)) return;
       await remember({ auto: undefined });
-      if (Date.now() - auto.at < 15 * 60_000) await fillAll(who);
+      if (Date.now() - auto.at < 15 * 60_000) await fillAll(who, false, tab);
     })();
   };
   goOn.current = (out, tab) => {
@@ -582,7 +739,7 @@ export function useDesk() {
         ? await portal.received(tab).catch(() => null)
         : null;
       if (after.boxes.length && (!took || took.failed))
-        return void fillAll(who, true);
+        return void fillAll(who, true, tab);
       if (start.boxes.some((b) => b.yours === "password"))
         return goOn.current(show("home"), tab);
       show("done");
@@ -900,13 +1057,17 @@ export function useDesk() {
   const paused = useRef(false);
   const answer = useRef<((yes: boolean) => void) | null>(null);
   const start = useCallback(
-    async (job: Job, ids: string[], stepwise: boolean): Promise<string> => {
+    async (
+      job: Job,
+      ids: string[],
+      stepwise: boolean,
+      tab?: number,
+    ): Promise<string> => {
       const mine = begin();
-      setWords(null);
       setResult(null);
       setBusy("filling");
       const opened = new Set<number>();
-      const tabs = new Map<number, number>();
+      const tabs = new Map<number, number>(tab ? [[0, tab]] : []);
       let current = job;
       let out = "done";
       paused.current = false;
@@ -1023,6 +1184,7 @@ export function useDesk() {
     },
     [begin, choose, finish, note, saveJobs, say, waiting],
   );
+  startNow.current = start;
   const pauseRun = useCallback(() => {
     paused.current = true;
     setRun((r) => r && { ...r, note: "paused" });
@@ -1152,9 +1314,18 @@ export function useDesk() {
           await write([{ row, ...one }]);
           return { did: a.type, ok: !one.wrong };
         }
-        case "open_official_site":
-          await chrome.tabs.create({ url: a.url });
+        case "open_official_site": {
+          const who = now.current.person;
+          if (who)
+            await openFor(who, {
+              url: a.url,
+              app: "",
+              service: a.service,
+              label: a.label,
+            });
+          else await chrome.tabs.create({ url: a.url });
           return null;
+        }
       }
     },
     [choose, fillAll, named, start, submitNow, write],
@@ -1163,8 +1334,7 @@ export function useDesk() {
   /** One request in the operator's own words, worked on until a person is needed. */
   const ask = useCallback(
     async (text: string, aloud: boolean) => {
-      setHeard(text);
-      setWords(null);
+      hear(text);
       setAsking(true);
       const missed = () =>
         say(
@@ -1178,10 +1348,17 @@ export function useDesk() {
             "Please type the CAPTCHA, OTP or password on the portal yourself.",
             "CAPTCHA, OTP, கடவுச்சொல்லை நீங்களே போர்டலில் எழுதவும்.",
           );
+        const { money: owed } = now.current;
+        const amounts = owed ? amountsIn(text) : [];
+        for (const n of amounts.slice(0, 2)) await pay(n);
+        if (amounts.length) return;
+        if (owed && NOTHING.test(text)) return await pay(null);
+        const wanted = now.current.result ? wantedRow(now.current.rows) : null;
+        if (wanted?.unsure && YES.test(text))
+          return await setRow(wanted.box.id, {});
         const values = spokenValues(text, now.current.rows);
-        const wanted = wantedRow(now.current.rows);
         const answered =
-          !values.length && now.current.result && wanted
+          !values.length && wanted && canWrite(wanted)
             ? asAnswer(text, wanted)
             : null;
         if (answered) values.push(answered);
@@ -1234,6 +1411,7 @@ export function useDesk() {
           const out = await api.desk({
             text: safe.text,
             lang,
+            state: now.current.state,
             form_open: Boolean(here?.boxes.length),
             form_title: here?.title.slice(0, 120) ?? "",
             customer_chosen: Boolean(who),
@@ -1288,7 +1466,30 @@ export function useDesk() {
         setAsking(false);
       }
     },
-    [choose, fillAll, lang, perform, say, start, submitNow, write],
+    [
+      choose,
+      fillAll,
+      hear,
+      lang,
+      pay,
+      perform,
+      say,
+      setRow,
+      start,
+      submitNow,
+      write,
+    ],
+  );
+  /** A pressed answer to the question about one box. */
+  const answerBox = useCallback(
+    async (row: Row, value: string) => {
+      hear(value);
+      // A list of the portal has its own words. Anything else belongs to the customer.
+      if (row.state === "missing" && row.key && !row.box.options.length)
+        await addDetails({ [row.key]: value });
+      else await setRow(row.box.id, { once: value });
+    },
+    [addDetails, hear, setRow],
   );
 
   /** Someone else is at the counter: nothing may go on for the last customer. */
@@ -1296,8 +1497,9 @@ export function useDesk() {
     async (id: string) => {
       stop();
       setResult(null);
-      setWords(null);
-      setHeard("");
+      setTalk([]);
+      setNews(null);
+      setMoney(null);
       await choose(id);
     },
     [choose, stop],
@@ -1326,15 +1528,21 @@ export function useDesk() {
     rows,
     busy,
     result,
-    receipt,
     leave,
-    words,
-    setWords,
-    clearTalk: () => {
-      setWords(null);
-      setHeard("");
+    talk,
+    say,
+    hear,
+    news,
+    dropNews: () => setNews(null),
+    money,
+    pay: (n: number | null, words?: Both) => {
+      hear(words?.en ?? `₹${n}`, words?.ta);
+      return pay(n);
     },
-    heard,
+    answerBox,
+    /** Options of a list that are written nearly like the customer's detail. */
+    closeTo: (row: Row) =>
+      closest(row.box.options, rowValue({ ...row, once: undefined }, person)),
     asking,
     /** The box the panel asks about now. */
     wanted:

@@ -13,8 +13,9 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from .catalogue import Service, services
-from .checks import promises_work, unsupported_figures, without_questions, wrong_language
+from .catalogue import Service, services, states
+from .checks import promises_work, unsupported_figures, without_questions
+from .languages import Lang, simple, wrong_language
 from .official import Official
 from .passages import as_result, find_passages, source_of, whole_checklist
 from .rules import PreparedFile, evaluate, holds, missing_message, valid_answers
@@ -31,7 +32,7 @@ class Args(BaseModel):
 
 
 class FindService(Args):
-    """Search the 50-service catalogue. Use this when the operator names or describes a service."""
+    """Search the catalogue of services. Use this when the operator names or describes a service."""
 
     query: str = Field(max_length=120, description="Service words in Tamil or English")
 
@@ -238,7 +239,8 @@ class Turn(BaseModel):
     model: AgentModel | None = None
     observations: list[Observation] = Field(default=[], max_length=40)
     mismatches: list[Mismatch] = Field(default=[], max_length=40)
-    lang: Literal["ta", "en"] = "ta"
+    lang: Lang = "ta"
+    state: str = Field("TN", pattern=r"^[A-Z]{2}$")
     service_id: str | None = Field(None, max_length=60)
     answers: dict[str, bool | str] = Field(default={}, max_length=20)
     uploads: list[Upload] = Field(default=[], max_length=30)
@@ -259,9 +261,9 @@ class Turn(BaseModel):
         return self
 
 
-SYSTEM = """You are the colleague at a Tamil Nadu e-Sevai counter who prepares applications. Talk
-like a friendly, capable person in a chat, and use the tools to do the work: find the service,
-record stated answers, get the papers read, match each paper to a requirement, review
+SYSTEM = """You are the colleague at a CSC or e-Sevai counter in {state} who prepares
+applications. Talk like a friendly, capable person in a chat, and use the tools to do the work: find
+the service, record stated answers, get the papers read, match each paper to a requirement, review
 differences, then offer the package. Do not only describe what could be done.
 How you talk:
 - React to what the operator actually wrote. If they asked something, answer that first. If they
@@ -299,6 +301,8 @@ Rules:
 - When you need several tools at once, such as two answers, call them together.
 - If several services fit, ask one short question instead of guessing.
 - If a service has no verified checklist, say so and point to its official site.
+- If find_service gives a state_portal, that service has no checklist for this state yet. Say so and
+  name the portal. Never use the rules of another state.
 - If the application window is closed, say so first.
 - missing_details names what the form asks and the papers do not say. Mention them by name. The
   operator can type them in this chat or fill them in the form shown. The app keeps the values;
@@ -451,7 +455,9 @@ class Runner:
         return result
 
     def find_service(self, a: FindService) -> dict[str, Any]:
-        found = find_services(a.query)
+        found = find_services(a.query, state=self.turn.state)
+        if not found and find_services(a.query):
+            return {"matches": [], **self.own_portal()}
         return {
             "matches": [
                 {"id": s.id, "name": s.label_en, "tamil": s.label_ta, "coverage": s.coverage}
@@ -459,10 +465,22 @@ class Runner:
             ]
         }
 
+    def own_portal(self) -> dict[str, Any]:
+        """Where the operator's state offers a service that is reviewed for another state only."""
+        place = states().get(self.turn.state)
+        if not place or not place.portal:
+            return {"state_portal": None, "note": "No checked list for this state yet. Say so."}
+        portal = place.portal
+        checked = place.checked.isoformat()
+        self.sources[portal.url] = {"title": portal.name, "url": portal.url, "checked": checked}
+        return {"state": place.en, "state_portal": portal.model_dump()}
+
     def open_service(self, a: OpenService) -> dict[str, Any]:
         service = services().get(a.service_id)
         if not service:
             return {"error": "no such service, call find_service"}
+        if service.state not in (None, self.turn.state):
+            return {"error": "that service is for another state", **self.own_portal()}
         if self.turn.service_id not in (None, service.id) and self.turn.uploads:
             return {"error": "files are open for another service, ask the operator to clear first"}
         if service is not self.service:
@@ -533,6 +551,7 @@ class Runner:
             note = (
                 "Nothing matched closely. This is the whole checklist. If no line answers, say so."
             )
+        found = [p for p in found if p.service.state in (None, self.turn.state)]
         if not found:
             return {"found": [], "note": "The reviewed rules do not cover this. Say so."}
         self.sources |= {p.source["url"]: p.source for p in found}
@@ -540,8 +559,10 @@ class Runner:
 
     def official_info(self, a: OfficialInfo) -> dict[str, Any]:
         listing = self.official.full_list()
-        rows = self.official.search(a.query)
-        if self.service and a.query.casefold() in self.service.label_en.casefold():
+        # The list that is read live belongs to Tamil Nadu. Fees elsewhere are different.
+        here = self.turn.state == "TN"
+        rows = self.official.search(a.query) if here else []
+        if here and self.service and a.query.casefold() in self.service.label_en.casefold():
             rows = self.official.rows_for(self.service.id)[1] or rows
         if rows:
             self.sources[listing["url"]] = {
@@ -557,7 +578,7 @@ class Runner:
                 reviewed.append({"for": f.label_en, "rupees": f.inr, "source": source["title"]})
         fields = ("name", "department", "days", "application_fee", "service_charge", "documents")
         return {
-            "source": "official e-Sevai service list",
+            "source": "official e-Sevai service list of Tamil Nadu" if here else "official pages",
             "read_live": listing["live"],
             "official_page_updated": listing["page_updated"],
             "currency": "rupees",
@@ -592,6 +613,11 @@ DONE = {
 }
 
 
+def side(lang: str) -> str:
+    """The app's own sentences exist in Tamil and English."""
+    return "ta" if lang == "ta" else "en"
+
+
 def one_question(reply: str, runner: "Runner") -> str:
     """The screen asks the open question, so a second one in the reply is taken out."""
     s = runner.service
@@ -605,7 +631,7 @@ def one_question(reply: str, runner: "Runner") -> str:
     left = without_questions(reply)
     if left:
         return left
-    lang = runner.turn.lang
+    lang = side(runner.turn.lang)
     did = {a["type"] for a in runner.actions}
     if "open_service" in did:
         return DONE["open_service"][lang].format(name=getattr(s, f"label_{lang}"))
@@ -655,9 +681,13 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
         "missing_details": turn.missing_details,
         "on_screen": turn.on_screen,
     }
-    language = "simple Tamil" if turn.lang == "ta" else "simple English"
+    language = simple(turn.lang)
+    place = states().get(turn.state)
     messages: list[Any] = [
-        {"role": "system", "content": SYSTEM.format(language=language)},
+        {
+            "role": "system",
+            "content": SYSTEM.format(language=language, state=place.en if place else "India"),
+        },
         {"role": "user", "content": "Workspace: " + json.dumps(context, ensure_ascii=False)},
     ]
     messages += [
@@ -760,17 +790,17 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
             if not wrong:
                 reply = again
             elif unsupported_figures(reply, seen):
-                reply = UNSURE[turn.lang]
+                reply = UNSURE[side(turn.lang)]
             ms = round((time.monotonic() - started) * 1000)
             yield {**check, "status": "failed" if wrong else "done", "ms": ms}
         reply = one_question(reply, runner)
     if not reply and not waiting and runner.service:
         # No model gave words. The rules can still say what is left.
-        states = runner.readiness()["requirements"]
-        reply = missing_message(runner.service, states, turn.lang)
-        fields = list(dict.fromkeys(FIELD_NAMES[m.field][turn.lang] for m in turn.mismatches))
+        left = runner.readiness()["requirements"]
+        reply = missing_message(runner.service, left, turn.lang)
+        fields = list(dict.fromkeys(FIELD_NAMES[m.field][side(turn.lang)] for m in turn.mismatches))
         if fields:
-            reply += " " + DIFFERS[turn.lang].format(fields=", ".join(fields))
+            reply += " " + DIFFERS[side(turn.lang)].format(fields=", ".join(fields))
     yield {
         "type": "done",
         "reply": reply,

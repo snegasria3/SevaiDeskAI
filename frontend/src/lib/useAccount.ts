@@ -47,7 +47,14 @@ export function useAccount() {
       setSession(s);
       const chosen = early.current;
       early.current = {};
-      apply({ ...latest.current, ...saved, ...chosen, ...first });
+      // On a new computer the details from sign-up are the first ones.
+      const { centre, phone, state } = s.account;
+      const own = {
+        ...(centre ? { centre } : {}),
+        ...(phone ? { phone } : {}),
+        ...(state ? { state } : {}),
+      };
+      apply({ ...latest.current, ...own, ...saved, ...chosen, ...first });
       if (first || Object.keys(chosen).length)
         await vault.put(s, "settings", bytes(latest.current));
     },

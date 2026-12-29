@@ -21,20 +21,20 @@ const DAY: [string, string][] = [
     "பதில்களைத் தட்டவும். ஆவணங்களில் இல்லாததை எழுதவும். வாடிக்கையாளர் தானாகச் சேமிக்கப்படுவார்.",
   ],
   [
-    "Press Fill on the portal. Log in there yourself, and the extension fills each page.",
-    "போர்டலில் நிரப்பு என்பதை அழுத்தவும். அங்கு நீங்களே உள்நுழையவும்; நீட்டிப்பு ஒவ்வொரு பக்கத்தையும் நிரப்பும்.",
+    "Press Fill on the portal. The portal opens with the extension beside it. Log in there yourself.",
+    "போர்டலில் நிரப்பு என்பதை அழுத்தவும். போர்டலும் அதன் அருகில் நீட்டிப்பும் திறக்கும். அங்கு நீங்களே உள்நுழையவும்.",
   ],
   [
-    "Type the OTP or CAPTCHA, tick the declaration and make the payment.",
-    "OTP அல்லது CAPTCHA எழுதி, உறுதிமொழியை டிக் செய்து, கட்டணம் செலுத்தவும்.",
+    "The extension fills each page and asks by voice or text for what is missing. OTP, CAPTCHA, the declaration and the payment are yours.",
+    "நீட்டிப்பு ஒவ்வொரு பக்கத்தையும் நிரப்பும். இல்லாததைக் குரலிலோ எழுத்திலோ கேட்கும். OTP, CAPTCHA, உறுதிமொழி, கட்டணம் உங்களுடையவை.",
   ],
   [
-    "The application number comes back to the chat, and the customer gets a call. Note your charge in Customers.",
-    "விண்ணப்ப எண் உரையாடலுக்கு வரும்; வாடிக்கையாளருக்கு அழைப்பு போகும். உங்கள் கட்டணத்தை வாடிக்கையாளர் பக்கத்தில் குறிக்கவும்.",
+    "After it is submitted, say what the customer paid and what the official fee was. Send the ready WhatsApp message, or give a missed call.",
+    "சமர்ப்பித்ததும், வாடிக்கையாளர் கொடுத்த தொகையையும் அரசுக் கட்டணத்தையும் சொல்லவும். தயாராக உள்ள WhatsApp செய்தியை அனுப்பவும், அல்லது மிஸ்டு கால் கொடுக்கவும்.",
   ],
   [
-    "When the office decides, open its status page beside the extension or say it in the chat. The customer is called again.",
-    "அலுவலகம் முடிவு செய்ததும், நீட்டிப்புடன் அதன் நிலைப் பக்கத்தைத் திறக்கவும் அல்லது உரையாடலில் சொல்லவும். வாடிக்கையாளருக்கு மீண்டும் அழைப்பு போகும்.",
+    "In the evening, open Earnings. It shows what you earned and how many applications you did, by day and by month.",
+    "மாலையில் வருமானம் பக்கத்தைத் திறக்கவும். நாள், மாதம் வாரியாக வருமானமும் விண்ணப்பங்களும் தெரியும்.",
   ],
 ];
 const SAY: [string, string, string, string][] = [
@@ -65,8 +65,8 @@ const SAY: [string, string, string, string][] = [
   [
     "Meena Ravi's income certificate is approved",
     "மீனா ரவி வருமானச் சான்றிதழ் ஒப்புதல் ஆனது",
-    "Notes it and calls the customer to collect it.",
-    "அதைக் குறித்து, பெற்றுக்கொள்ள வாடிக்கையாளரை அழைக்கும்.",
+    "Notes it and offers a message to the customer.",
+    "அதைக் குறித்து, வாடிக்கையாளருக்குச் செய்தி அனுப்ப உதவும்.",
   ],
   [
     "What is pending?",
@@ -105,10 +105,7 @@ const CALLS: [string, string][] = [
 ];
 
 export function About() {
-  const { L, catalogue } = useWorkspace();
-  const checked = catalogue.filter(
-    (s) => s.coverage !== "directory_only",
-  ).length;
+  const { L, offered } = useWorkspace();
   return (
     <Page title={L("Help", "உதவி")}>
       <section className="setting-group">
@@ -154,6 +151,38 @@ export function About() {
           </Topic>
           <Topic
             title={L(
+              "How does it know that an application was submitted or approved?",
+              "விண்ணப்பம் சமர்ப்பிக்கப்பட்டது, ஒப்புதல் ஆனது எப்படித் தெரியும்?",
+            )}
+          >
+            <p>
+              {L(
+                "Submitted: the extension reads the portal's own receipt and its number, in the tab where it worked. It sees only the sites that you allowed.",
+                "சமர்ப்பித்தது: தான் வேலை செய்த பக்கத்தில், போர்டல் காட்டும் ரசீதையும் எண்ணையும் நீட்டிப்பு படிக்கும். நீங்கள் அனுமதித்த தளங்களை மட்டுமே அது பார்க்கும்.",
+              )}
+            </p>
+            <p>
+              {L(
+                "Approved: no department tells us. Open the status page of the portal beside the extension and it reads the decision, or say it in the chat. The date to ask again is noted for you.",
+                "ஒப்புதல்: எந்தத் துறையும் எங்களுக்குத் தெரிவிப்பதில்லை. நீட்டிப்புடன் போர்டலின் நிலைப் பக்கத்தைத் திறந்தால் அது முடிவைப் படிக்கும், அல்லது உரையாடலில் சொல்லவும். மீண்டும் கேட்க வேண்டிய தேதி குறிக்கப்படும்.",
+              )}
+            </p>
+          </Topic>
+          <Topic
+            title={L(
+              "Do I have to save customers?",
+              "வாடிக்கையாளர்களைச் சேமிக்க வேண்டுமா?",
+            )}
+          >
+            <p>
+              {L(
+                "No. Forms are filled without it. Saving helps when somebody comes back, when you want to tell them the news, and for your earnings. You can turn it off in Settings.",
+                "இல்லை. சேமிக்காமலும் படிவம் நிரப்பலாம். ஒருவர் மீண்டும் வரும்போதும், செய்தி சொல்லவும், வருமானக் கணக்குக்கும் சேமிப்பது உதவும். அமைப்புகளில் நிறுத்தலாம்.",
+              )}
+            </p>
+          </Topic>
+          <Topic
+            title={L(
               "How do I set up calls to customers?",
               "வாடிக்கையாளர் அழைப்புகளை எப்படி அமைப்பது?",
             )}
@@ -184,8 +213,8 @@ export function About() {
           >
             <p>
               {L(
-                `${checked} of ${catalogue.length} services have a list taken from official pages, with its source and date. For the others we only link to the official site. You see a warning if an official page has changed since we reviewed it.`,
-                `${catalogue.length} சேவைகளில் ${checked}-க்கு அதிகாரப்பூர்வ பக்கங்களிலிருந்து எடுத்த பட்டியல், ஆதாரம் மற்றும் தேதியுடன் உள்ளது. மற்றவற்றுக்கு அதிகாரப்பூர்வ இணைப்பு மட்டும் உள்ளது. நாங்கள் சரிபார்த்த பிறகு பக்கம் மாறியிருந்தால் எச்சரிக்கை வரும்.`,
+                `${offered.length} services have a list here, each taken from official pages with its source and date. Some belong to one state only. For all others, use the portal of your state. You see a warning if an official page has changed since we reviewed it.`,
+                `${offered.length} சேவைகளுக்கு இங்கே பட்டியல் உள்ளது. ஒவ்வொன்றும் அதிகாரப்பூர்வ பக்கங்களிலிருந்து, ஆதாரம் மற்றும் தேதியுடன். சில ஒரு மாநிலத்திற்கு மட்டும். மற்றவற்றுக்கு உங்கள் மாநிலத்தின் போர்டலைப் பயன்படுத்தவும். நாங்கள் சரிபார்த்த பிறகு பக்கம் மாறியிருந்தால் எச்சரிக்கை வரும்.`,
               )}
             </p>
           </Topic>

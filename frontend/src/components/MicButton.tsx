@@ -16,7 +16,8 @@ export function MicButton({
   onText: (t: string) => void;
   onError: (code: string | null) => void;
 }) {
-  const { L, ai, hush, voice, thinking, talk, setTalk } = useWorkspace();
+  const { L, ai, hush, voice, thinking, talk, setTalk, spoken } =
+    useWorkspace();
   // A silent customer ends the talk quietly. A real problem is shown.
   const failed = useCallback(
     (code: string) => {
@@ -25,7 +26,7 @@ export function MicButton({
     },
     [onError, setTalk],
   );
-  const { state, start, stop, cancel } = useMic(onText, failed, true);
+  const { state, start, stop, cancel } = useMic(onText, failed, spoken, true);
   const free = talk && state === "idle" && !busy && !thinking;
   useEffect(() => {
     if (!free || voice !== "quiet") return;

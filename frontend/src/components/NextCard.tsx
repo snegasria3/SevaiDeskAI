@@ -16,6 +16,7 @@ import { Link } from "./Link";
 import { RuleNote } from "./RuleNote";
 import { ServiceChips } from "./ServiceChips";
 import { ToPortal } from "./ToPortal";
+import { inLang, textIn, type Lang } from "../lib/lang";
 
 type Of<T> = Extract<Next, { type: T }>;
 
@@ -122,18 +123,13 @@ function Question({ next }: { next: Of<"question"> }) {
 }
 
 /** The answers a checklist question can have, in the language of the screen. */
-export function answersTo(q: Service["questions"][number], lang: "ta" | "en") {
+export function answersTo(q: Service["questions"][number], lang: Lang) {
   if (q.answer_type !== "boolean")
-    return q.options.map((o) => ({ value: o.value, text: o[lang] }));
-  return lang === "ta"
-    ? [
-        { value: true, text: "ஆம்" },
-        { value: false, text: "இல்லை" },
-      ]
-    : [
-        { value: true, text: "Yes" },
-        { value: false, text: "No" },
-      ];
+    return q.options.map((o) => ({ value: o.value, text: inLang(lang, o) }));
+  return [
+    { value: true, text: textIn(lang, "Yes", "ஆம்") },
+    { value: false, text: textIn(lang, "No", "இல்லை") },
+  ];
 }
 
 function Difference({ next }: { next: Of<"difference"> }) {
@@ -340,7 +336,9 @@ function Missing({ service }: { service: Service }) {
   const whyUnclear = (id: string) =>
     job.docs
       .filter((d) => job.outputs[id]?.docIds.includes(d.id))
-      .flatMap((d) => d.quality?.warnings.map((w) => QUALITY[w][lang]) ?? []);
+      .flatMap(
+        (d) => d.quality?.warnings.map((w) => inLang(lang, QUALITY[w])) ?? [],
+      );
   return (
     <>
       <p className="say ai">
@@ -354,13 +352,15 @@ function Missing({ service }: { service: Service }) {
           <li key={r.id}>
             <strong>{L(r.label_en, r.label_ta)}</strong>
             {!["applicant", "applicant_or_family"].includes(r.subject_role) && (
-              <span className="tag">{ROLE[r.subject_role]?.[lang]}</span>
+              <span className="tag">{inLang(lang, ROLE[r.subject_role])}</span>
             )}
             {state.status === "fix" ? (
               <p>
                 {state.issues
                   .flatMap((i) =>
-                    i === "quality" ? whyUnclear(r.id) : [ISSUE[i][lang]],
+                    i === "quality"
+                      ? whyUnclear(r.id)
+                      : [inLang(lang, ISSUE[i])],
                   )
                   .join(" ")}
               </p>
@@ -443,7 +443,7 @@ function Finish({ service }: { service: Service }) {
       {ignored.map((c) => (
         <div key={c.id} className="ignored">
           <p>
-            <strong>{FIELD[c.field][lang]}:</strong>{" "}
+            <strong>{inLang(lang, FIELD[c.field])}:</strong>{" "}
             {c.items.map((i) => i.value).join(" / ")}
           </p>
           <RuleNote conflict={c} />

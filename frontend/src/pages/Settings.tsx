@@ -6,14 +6,20 @@ import {
   type ReactNode,
 } from "react";
 import { CallSettings } from "../components/CallSettings";
+import { CentreFields, goodPhone } from "../components/CentreFields";
 import { Info } from "../components/Info";
 import { Page } from "../components/Page";
 import { api } from "../lib/api";
 import { errorCode } from "../lib/case";
+import { mobileOf } from "../lib/calls";
+import { toCsv } from "../lib/customers";
+import { detailName } from "../lib/details";
+import { download } from "../lib/export";
 import { daysText } from "../lib/limits";
-import { MODELS, type AgentModel } from "../lib/settings";
+import { CENTRE, MODELS, type AgentModel } from "../lib/settings";
 import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
+import { inLang } from "../lib/lang";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -74,6 +80,66 @@ function Field({
   );
 }
 
+/** Customers see the name and the number on messages and receipts. The state decides the services. */
+function CentreForm() {
+  const { L, lang, settings, change } = useWorkspace();
+  const saved = {
+    centre: settings.centre,
+    phone: settings.phone,
+    state: settings.state,
+  };
+  const [draft, setDraft] = useState(saved);
+  const [done, setDone] = useState(false);
+  const same = JSON.stringify(draft) === JSON.stringify(saved);
+  const wrong = !goodPhone(draft.phone);
+  return (
+    <form
+      className="centre-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (wrong) return;
+        const next = {
+          ...draft,
+          centre: draft.centre.trim(),
+          phone: mobileOf(draft.phone),
+        };
+        change(next);
+        setDraft(next);
+        setDone(true);
+      }}
+    >
+      <CentreFields
+        value={draft}
+        onChange={(part) => {
+          setDraft({ ...draft, ...part });
+          setDone(false);
+        }}
+      />
+      <div className="row">
+        <button className="btn main" disabled={same || wrong}>
+          {L("Save", "சேமி")}
+        </button>
+        <Info>
+          {L(
+            "Customers see the name and number on your messages and receipts. The state decides which services you see.",
+            "உங்கள் செய்திகளிலும் ரசீதுகளிலும் வாடிக்கையாளர்கள் பெயரையும் எண்ணையும் பார்ப்பார்கள். மாநிலத்தைப் பொறுத்து சேவைகள் மாறும்.",
+          )}
+        </Info>
+        {wrong && (
+          <span className="error" role="alert">
+            {inLang(lang, ERROR.phone)}
+          </span>
+        )}
+        {done && same && (
+          <span className="good-text" role="status">
+            {L("Saved.", "சேமித்தாயிற்று.")}
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}
+
 export function SettingsPage() {
   const {
     L,
@@ -82,6 +148,7 @@ export function SettingsPage() {
     settings: s,
     change,
     session,
+    customers,
     door,
     lock,
     removeAccount,
@@ -112,6 +179,9 @@ export function SettingsPage() {
   }
   return (
     <Page title={L("Settings", "அமைப்புகள்")}>
+      <Group title={L("Your centre", "உங்கள் மையம்")}>
+        <CentreForm />
+      </Group>
       <Group title={L("AI connection", "AI இணைப்பு")}>
         <div className="field">
           <strong>Sarvam AI</strong>
@@ -179,7 +249,7 @@ export function SettingsPage() {
                     "Sarvam did not accept this key.",
                     "Sarvam இந்த விசையை ஏற்கவில்லை.",
                   )
-                : ERROR[state][lang]}
+                : inLang(lang, ERROR[state])}
             </p>
           )}
           <p className="hint">
@@ -299,7 +369,7 @@ export function SettingsPage() {
           <div className="field">
             <span className="two-line">
               <strong>{session.account.name}</strong>
-              {session.account.centre && <span>{session.account.centre}</span>}
+              <span>{s.centre || CENTRE}</span>
             </span>
             <button className="btn" onClick={lock}>
               {door === "cloud"
@@ -319,6 +389,31 @@ export function SettingsPage() {
               "மறையாக்கத்துடன் இந்தக் கணினியில் மட்டும். ஆவணங்கள் யாருடையவை எனத் தெரிந்ததும் வாடிக்கையாளர் சேர்க்கப்படுவார்.",
             )}
           />
+          <div className="field">
+            <span>
+              <strong>{L("List of customers", "வாடிக்கையாளர் பட்டியல்")}</strong>
+              <Info>
+                {L(
+                  "Saves a sheet with their details. It is not encrypted, so keep it safe.",
+                  "விவரங்களை ஒரு தாளாகச் சேமிக்கும். மறையாக்கம் இல்லை, பாதுகாப்பாக வைக்கவும்.",
+                )}
+              </Info>
+            </span>
+            <button
+              className="btn"
+              disabled={!customers.length}
+              onClick={() =>
+                download(
+                  new Blob([toCsv(customers, (k) => detailName(k, lang))], {
+                    type: "text/csv",
+                  }),
+                  "sevaidesk-customers.csv",
+                )
+              }
+            >
+              {L("Download", "பதிவிறக்கு")}
+            </button>
+          </div>
           <Field
             title={L(
               "Delete papers of applications after",
@@ -376,7 +471,7 @@ export function SettingsPage() {
             )}
             {gone && (
               <p className="error" role="alert">
-                {ERROR[gone][lang]}
+                {inLang(lang, ERROR[gone])}
               </p>
             )}
           </div>

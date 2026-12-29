@@ -1,6 +1,7 @@
 {
  "id": "pan-correction",
  "category": "identity",
+ "state": null,
  "label_en": "PAN correction",
  "label_ta": "பான் திருத்தம்",
  "aliases": [

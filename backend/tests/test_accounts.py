@@ -1,5 +1,6 @@
 """Accounts with an invented Supabase. No test here can reach the network."""
 
+import base64
 import json
 from urllib.parse import parse_qs, urlsplit
 
@@ -106,6 +107,30 @@ def test_sign_in_gives_only_locked_down_cookies(cloud):
     assert "access-1" not in r.text
     assert client.post("/api/search", json={"text": "income"}).status_code == 200
     assert client.post("/api/auth/session").json()["name"] == "Practice"
+
+
+def test_the_phone_number_and_state_come_back_from_sign_up(cloud):
+    client, fake = cloud
+    new = {**GOOD, "name": "Practice", "phone": "9000000001", "state": "KA"}
+    assert client.post("/api/auth/signup", json=new).json() == {"signed_in": True}
+    told = json.loads(fake.sent[-1].content)["data"]
+    assert (told["phone"], told["state"]) == ("9000000001", "KA")
+    # Supabase puts what was given at sign-up into the token.
+    own = json.dumps({"user_metadata": told}).encode()
+    token = "h." + base64.urlsafe_b64encode(own).rstrip(b"=").decode() + ".s"
+    fake.live.add(token)
+    client.cookies.set("sd_access", token)
+    me = client.post("/api/auth/session").json()
+    assert (me["name"], me["phone"], me["state"]) == ("Practice", "9000000001", "KA")
+    for wrong in ({"phone": "12345"}, {"state": "Kerala"}):
+        assert client.post("/api/auth/signup", json={**new, **wrong}).status_code == 422
+
+
+def test_a_token_without_those_details_is_fine(cloud):
+    client, _ = cloud
+    client.post("/api/auth/signin", json=GOOD)
+    me = client.post("/api/auth/session").json()
+    assert (me["phone"], me["state"]) == ("", "")
 
 
 def test_cookies_are_secure_on_the_host(cloud, monkeypatch, tmp_path):

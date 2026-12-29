@@ -6,10 +6,11 @@ and are used once. Nothing about a call is stored or logged here.
 """
 
 from datetime import datetime, timedelta, timezone
-from typing import Literal
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
+
+from .languages import NAMES, Lang
 
 URL = "https://apps.sarvam.ai/api/outbounds/v1/orgs/{org}/workspaces/{workspace}/outbounds"
 INDIA = timezone(timedelta(hours=5, minutes=30))
@@ -28,7 +29,7 @@ class CallBody(BaseModel):
     caller: str = Field(pattern=r"^\+?\d{8,15}$")
     to: str = Field(pattern=r"^[6-9]\d{9}$")
     words: str = Field(min_length=10, max_length=500)
-    lang: Literal["ta", "en"] = "ta"
+    lang: Lang = "ta"
 
 
 class CallProblem(Exception):
@@ -60,7 +61,7 @@ class Calls:
                         },
                         "app_overrides": {
                             "initial_bot_message": body.words,
-                            "initial_language_name": "Tamil" if body.lang == "ta" else "English",
+                            "initial_language_name": NAMES[body.lang],
                         },
                     },
                     "user_config": {"user_phone_number": "+91" + body.to},

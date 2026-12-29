@@ -4,6 +4,7 @@ import { FeedContext } from "../lib/toolFeed";
 import { useWorkspace } from "../lib/workspace";
 import { TOOL_LIST } from "../pages/tools/toolList";
 import { VIEWS } from "../pages/tools/views";
+import { inLang } from "../lib/lang";
 
 /** A photo, print or PDF job, done inside the talk. Files stay on this computer. */
 export function JobCard({
@@ -18,10 +19,10 @@ export function JobCard({
   const open = openJob?.id === m.id;
   const View = VIEWS[m.tool];
   return (
-    <section className="card job" aria-label={info[lang]}>
+    <section className="card job" aria-label={inLang(lang, info)}>
       <header>
         <info.icon aria-hidden size={18} />
-        <h3>{info[lang]}</h3>
+        <h3>{inLang(lang, info)}</h3>
         {open ? (
           <button className="btn small" onClick={endJob}>
             <Check aria-hidden size={15} />

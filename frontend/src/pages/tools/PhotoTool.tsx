@@ -15,6 +15,7 @@ import { useAuto, useFeed, useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { Num, number, useMaker, usePicture, usePortrait } from "./shared";
+import { inLang } from "../../lib/lang";
 
 /** Sizes operators type every day. The official notice decides which one is right. */
 const COMMON = [
@@ -145,7 +146,7 @@ export function PhotoTool() {
               setMax(c.max);
             }}
           >
-            {c[lang]}
+            {inLang(lang, c)}
           </button>
         ))}
       </div>

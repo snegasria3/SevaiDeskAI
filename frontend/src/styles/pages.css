@@ -61,7 +61,7 @@
   font-weight: 400;
 }
 .service-list {
-  --columns: minmax(0, 1fr) 110px 170px 18px;
+  --columns: minmax(0, 1fr) 110px 18px;
   overflow: hidden;
 }
 .service,
@@ -98,9 +98,6 @@
 }
 .service > svg {
   color: var(--line-strong);
-}
-.service .tag {
-  justify-self: start;
 }
 .two-line {
   min-width: 0;
@@ -313,7 +310,7 @@
 /* What a centre wants to know in the evening */
 .figures {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 }
 .figures > div {
   padding: 14px 16px;
@@ -336,6 +333,134 @@
   font-weight: 640;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
+}
+/* Earnings: one thin bar for each day of the month */
+.month {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.month h2 {
+  min-width: 9.5em;
+  font-size: 1.05rem;
+  text-align: center;
+}
+.chart {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.chart > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.chart h2 {
+  font-size: 1rem;
+}
+.day-bars {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.day-bars figcaption {
+  color: var(--soft);
+  min-height: 1.6em;
+}
+.day-bars figcaption strong {
+  color: var(--ink);
+  font-size: 1.1rem;
+}
+.day-bars .plot {
+  position: relative;
+  height: 180px;
+  margin: 0 0 24px 56px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.day-bars .grid {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.8rem;
+  line-height: 0;
+  font-variant-numeric: tabular-nums;
+  text-indent: -56px;
+}
+.day-bars ol {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.day-bars li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.day-bars button {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 1px;
+  border: 0;
+  background: none;
+}
+.day-bars button:hover,
+.day-bars button:focus-visible {
+  background: var(--fill);
+}
+.day-bars i {
+  width: 100%;
+  max-width: 20px;
+  border-radius: 4px 4px 0 0;
+  background: var(--teal);
+}
+.day-bars small {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--soft);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.sums {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sums :is(th, td) {
+  padding: 10px 16px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sums :is(th, td):first-child {
+  text-align: left;
+}
+.sums th {
+  color: var(--soft);
+  font-size: 0.86rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sums td {
+  border-top: 1px solid var(--line);
+}
+.centre-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 16px;
+}
+.centre-form .row {
+  grid-column: 1 / -1;
 }
 /* Settings and help: what it is on the left, the controls on the right */
 .setting-group {
@@ -470,7 +595,8 @@
   gap: 16px;
 }
 .signin form > label:not(.check),
-.key-form label {
+.key-form label,
+.centre-form label {
   display: grid;
   gap: 6px;
   font-size: 0.92rem;
@@ -528,9 +654,6 @@
   .service {
     gap: 6px 12px;
   }
-  .service .tag {
-    grid-row: 2;
-  }
   .service > svg {
     grid-row: 1 / 3;
     grid-column: 2;
@@ -553,8 +676,21 @@
   .figures {
     grid-template-columns: 1fr 1fr;
   }
-  .figures > div:nth-child(3) {
+  .figures > div:nth-child(odd) {
     border-left: 0;
+  }
+  .sums :is(th, td) {
+    padding-inline: 10px;
+  }
+  /* What was earned stays in sight. The two sums behind it are in the figures above. */
+  .sums :is(th, td):is(:nth-child(3), :nth-child(4)) {
+    display: none;
+  }
+  .day-bars .plot {
+    margin-left: 44px;
+  }
+  .day-bars .grid {
+    text-indent: -44px;
   }
   .figures > div:nth-child(n + 3) {
     border-top: 1px solid var(--line);
@@ -581,9 +717,7 @@
 .client-list li,
 .client-list .columns {
   display: grid;
-  grid-template-columns:
-    minmax(0, 1.1fr) minmax(0, 1.5fr) 160px minmax(112px, auto)
-    112px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) 160px 150px 112px;
   align-items: center;
   column-gap: 16px;
   padding: 0 16px;

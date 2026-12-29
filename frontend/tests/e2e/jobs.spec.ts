@@ -2,12 +2,32 @@ import { expect, test, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
 import { readFile } from "node:fs/promises";
 import { online } from "./account";
+import { addCustomers, english } from "./steps";
 
 /** Jobs in the talk, saved customers and the register. AI is off, so all of this is free. */
-const SHEET = `Name,Father Name,Mobile,DOB,Gender
-Lakshmi Murugan,Murugan Selvam,9000000001,12/04/1998,Female
-Lakshmi Devan,Devan Raj,9000000002,03-11-2001,Female
-Kavin Raja,Raja Mani,9000000003,05-06-1990,Male`;
+const PEOPLE = [
+  {
+    Name: "Lakshmi Murugan",
+    "Father's name": "Murugan Selvam",
+    "Mobile number": "9000000001",
+    "Date of birth": "1998-04-12",
+    Gender: "Female",
+  },
+  {
+    Name: "Lakshmi Devan",
+    "Father's name": "Devan Raj",
+    "Mobile number": "9000000002",
+    "Date of birth": "2001-11-03",
+    Gender: "Female",
+  },
+  {
+    Name: "Kavin Raja",
+    "Father's name": "Raja Mani",
+    "Mobile number": "9000000003",
+    "Date of birth": "1990-06-05",
+    Gender: "Male",
+  },
+];
 
 test.beforeEach(async ({ context, page }) => {
   await online(context);
@@ -16,7 +36,7 @@ test.beforeEach(async ({ context, page }) => {
     throw new Error("AI was asked");
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "English" }).click();
+  await english(page);
 });
 
 const tell = async (page: Page, text: string, files: object[] = []) => {
@@ -50,15 +70,9 @@ const face = async (page: Page) => ({
     "base64",
   ),
 });
-async function importSheet(page: Page) {
+async function threeCustomers(page: Page) {
   await page.getByRole("link", { name: "Customers", exact: true }).click();
-  await page.getByRole("button", { name: "Import a sheet" }).first().click();
-  await page.locator("#sheet-file").setInputFiles({
-    name: "customers.csv",
-    mimeType: "text/csv",
-    buffer: Buffer.from(SHEET),
-  });
-  await page.getByRole("button", { name: "Add them" }).click();
+  await addCustomers(page, PEOPLE);
   await expect(page.locator(".client-list li")).toHaveCount(3);
   await page.getByRole("link", { name: "Agent", exact: true }).click();
 }
@@ -147,7 +161,7 @@ test("a number is covered for good and files get readable names", async ({
 test("a saved customer comes back by name, and an application is remembered", async ({
   page,
 }) => {
-  await importSheet(page);
+  await threeCustomers(page);
   await tell(page, "income certificate for Kavin Raja");
   await expect(page.locator(".top h1")).toHaveText("Income Certificate");
   await expect(page.locator(".who-line")).toContainText("Kavin Raja");
@@ -180,8 +194,9 @@ test("a saved customer comes back by name, and an application is remembered", as
   const sheet = page.getByRole("dialog");
   await sheet.getByText("Submitted", { exact: true }).click();
   await sheet.getByLabel(/Application number/).fill("TN-TEST-1");
-  await expect(sheet.locator(".tell")).toContainText("AI குரல்");
-  await expect(sheet.locator(".call p").first()).not.toContainText("TN-TEST");
+  // The WhatsApp message carries the number, and no call is offered by itself.
+  await expect(sheet.locator(".call-words p")).toContainText("TN-TEST-1");
+  await expect(sheet.getByRole("button", { name: "Call now" })).toHaveCount(0);
   await page.screenshot({ path: "test-results/record.png" });
   await sheet.getByRole("button", { name: "Save" }).click();
   await page.getByRole("button", { name: /^Submitted/ }).click();
@@ -196,7 +211,7 @@ test("a saved customer comes back by name, and an application is remembered", as
   // The older line keeps what was true then.
   await expect(news.first()).toContainText("Submitted");
   await expect(
-    news.last().getByRole("link", { name: "Call from your phone" }),
+    news.last().getByRole("link", { name: "Missed call" }),
   ).toHaveAttribute("href", "tel:+919000000003");
   await expect(
     news.last().getByRole("link", { name: "WhatsApp" }),

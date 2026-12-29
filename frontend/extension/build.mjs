@@ -5,6 +5,7 @@ import {
   statSync,
   writeFileSync,
   copyFileSync,
+  cpSync,
   existsSync,
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -48,6 +49,8 @@ for (const name of ["page", "bridge", "background"])
   });
 for (const name of ["manifest.json", "icon.png"])
   copyFileSync(join(here, name), join(out, name));
+// The panel speaks the same languages as the web app.
+cpSync(join(root, "public/lang"), join(out, "lang"), { recursive: true });
 
 const files = {};
 const add = (folder) => {

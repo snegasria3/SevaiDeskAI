@@ -1,6 +1,7 @@
 {
  "id": "voter-registration",
  "category": "identity",
+ "state": null,
  "label_en": "Voter registration",
  "label_ta": "வாக்காளர் பதிவு",
  "aliases": [

@@ -11,6 +11,9 @@ import { useFeed } from "../../lib/toolFeed";
 import type { Lang } from "../../lib/types";
 import { useWorkspace } from "../../lib/workspace";
 import { CustomerPick, useMaker } from "./shared";
+import { LangSelect } from "../../components/LangSelect";
+import { inLang } from "../../lib/lang";
+import { useList } from "../../lib/useWords";
 
 /** "write a letter to change my address at the bank" says more than "write a letter". */
 const TOPIC =
@@ -29,7 +32,9 @@ export function LetterTool() {
   const [draft, setDraft] = useState<string | null>(null);
   const [person, setPerson] = useState<Customer | null>(null);
   const [writing, setWriting] = useState(false);
-  const body = draft ?? LETTERS.find((l) => l.id === kind)!.body[tongue];
+  useList(tongue);
+  const body =
+    draft ?? inLang(tongue, LETTERS.find((l) => l.id === kind)!.body);
   const [text, setText] = useState(() => filled(body, null, lang));
   useEffect(() => {
     setText(filled(body, person, tongue));
@@ -65,23 +70,20 @@ export function LetterTool() {
             )}
             {LETTERS.map((l) => (
               <option key={l.id} value={l.id}>
-                {l[lang]}
+                {inLang(lang, l)}
               </option>
             ))}
           </select>
         </label>
         <label>
           {L("Language", "மொழி")}
-          <select
+          <LangSelect
             value={tongue}
-            onChange={(e) => {
+            onChange={(next) => {
               setDraft(null);
-              setTongue(e.target.value as Lang);
+              setTongue(next);
             }}
-          >
-            <option value="ta">தமிழ்</option>
-            <option value="en">English</option>
-          </select>
+          />
         </label>
       </div>
       {ai === "live" && (

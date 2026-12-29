@@ -1,12 +1,48 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
 import { APP, beside, captcha, ID, test } from "./edge";
+import { addCustomers, english } from "./steps";
 
-const SHEET = `Name,Father Name,Mobile,DOB,Gender,Door No,Street,Village,Taluk,District,State,Pincode,Community,Annual Income,Email,Shop ID,Password
-Lakshmi Murugan,Murugan Selvam,9000000001,12/04/1998,Female,12,Gandhi Street,Maathiripuram,Omalur,Salem,Tamil Nadu,636455,BC,72000,lakshmi@example.com,SHOP-77,secret
-Kavin Raja,Raja Mani,9000000002,03-11-2001,Male,7,Temple Road,Maathiripuram,Erode,Erode,Tamil Nadu,638001,MBC,64000,kavin@example.com,SHOP-78,secret`;
+const PEOPLE = [
+  {
+    Name: "Lakshmi Murugan",
+    "Father's name": "Murugan Selvam",
+    "Mobile number": "9000000001",
+    "Date of birth": "1998-04-12",
+    Gender: "Female",
+    "House number": "12",
+    Street: "Gandhi Street",
+    "Village or town": "Maathiripuram",
+    Taluk: "Omalur",
+    District: "Salem",
+    State: "Tamil Nadu",
+    "PIN code": "636455",
+    Community: "BC",
+    "Yearly income": "72000",
+    Email: "lakshmi@example.com",
+    "Shop ID": "SHOP-77",
+  },
+  {
+    Name: "Kavin Raja",
+    "Father's name": "Raja Mani",
+    "Mobile number": "9000000002",
+    "Date of birth": "2001-11-03",
+    Gender: "Male",
+    "House number": "7",
+    Street: "Temple Road",
+    "Village or town": "Maathiripuram",
+    Taluk: "Erode",
+    District: "Erode",
+    State: "Tamil Nadu",
+    "PIN code": "638001",
+    Community: "MBC",
+    "Yearly income": "64000",
+    Email: "kavin@example.com",
+    "Shop ID": "SHOP-78",
+  },
+];
 
-/** Signs in, imports the invented sheet and gives Lakshmi a photo and a signature. */
+/** Signs in, adds two invented customers and gives Lakshmi a photo and a signature. */
 async function office(edge: BrowserContext, ai = false) {
   if (ai)
     await edge.route("**/api/health", (r) =>
@@ -14,16 +50,8 @@ async function office(edge: BrowserContext, ai = false) {
     );
   const app = await edge.newPage();
   await app.goto(APP + "/customers");
-  await app.getByRole("button", { name: "English" }).click();
-  await app.getByRole("button", { name: "Import a sheet" }).first().click();
-  await app.locator("#sheet-file").setInputFiles({
-    name: "customers.csv",
-    mimeType: "text/csv",
-    buffer: Buffer.from(SHEET),
-  });
-  await expect(app.getByText("2 customers found.")).toBeVisible();
-  await expect(app.getByText(/Left out: Password/)).toBeVisible();
-  await app.getByRole("button", { name: "Add them" }).click();
+  await english(app);
+  await addCustomers(app, PEOPLE);
   await app.getByRole("button", { name: /^Lakshmi Murugan/ }).click();
   const picture = Buffer.from(
     await app.evaluate(() => {
@@ -182,6 +210,9 @@ test("asks for a missing detail once and keeps it for the customer", async ({
   const panel = await beside(edge, portal);
   await who(panel, "Kavin");
   await panel.getByRole("button", { name: "Fill this form" }).click();
+  // The panel talks. The boxes stand behind a button, for whoever wants to fill by hand.
+  await expect(panel.getByLabel("Fill with")).toHaveCount(0);
+  await panel.getByRole("button", { name: "Boxes of this form" }).click();
   // Without AI these two are the operator's to choose.
   const needs = panel.getByRole("region", { name: "Needs you" });
   await expect(needs.locator("li")).toHaveCount(2);
@@ -729,7 +760,7 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
   });
   const app = await edge.newPage();
   await app.goto(APP + "/services");
-  await app.getByRole("button", { name: "English" }).click();
+  await english(app);
   await app.getByRole("searchbox").fill("New PAN");
   await app.locator(".service").first().click();
   const next = app.locator(".next");
@@ -893,4 +924,67 @@ test("asks for what is missing and writes the answer", async ({ edge }) => {
   await box.fill("64000");
   await box.press("Enter");
   await expect(portal.locator("[name=q2]")).toHaveValue("64000");
+});
+
+test("a recorded way starts by itself for its service, from the web app", async ({
+  edge,
+}) => {
+  test.setTimeout(90_000);
+  const app = await edge.newPage();
+  await app.goto(APP + "/fill");
+  await english(app);
+  const panel = await edge.newPage();
+  await panel.goto(`chrome-extension://${ID}/panel.html`);
+  const url = APP + "/practice/apply.html?f=income";
+  await panel.evaluate(
+    (jobs) => chrome.storage.local.set({ jobs }),
+    [
+      {
+        id: "way",
+        name: "Income, the short way",
+        service: "income",
+        steps: [
+          { do: "open", tab: 0, url },
+          {
+            do: "fill",
+            tab: 0,
+            url,
+            rules: [
+              {
+                mark: {
+                  label: "Applicant's name / விண்ணப்பதாரர் பெயர்",
+                  section: "",
+                  hint: "name",
+                  type: "text",
+                  nth: 0,
+                },
+                type: "text",
+                key: "name",
+                part: null,
+                fixed: null,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  );
+  await app
+    .getByRole("button", { name: /^Income Ce/ })
+    .first()
+    .click();
+  await expect(app.getByText("Everything is ready")).toBeVisible({
+    timeout: 40_000,
+  });
+  const opened = edge.waitForEvent("page");
+  await app.getByRole("button", { name: "Fill the practice portal" }).click();
+  const portal = await opened;
+  const own = await beside(edge, portal);
+  await expect(portal.locator("[name=name]")).not.toHaveValue("", {
+    timeout: 20_000,
+  });
+  // Only the recorded steps were walked, and the talk goes on from there.
+  await expect(own.getByText("The job is finished.")).toBeVisible({
+    timeout: 20_000,
+  });
 });

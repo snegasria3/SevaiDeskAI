@@ -120,6 +120,32 @@ def test_desk_drops_a_reply_in_the_wrong_language(make):  # noqa: F811
     assert r["reply"] == "" and r["actions"]
 
 
+def test_desk_opens_the_form_itself(make):  # noqa: F811
+    call = ("open_official_site", {"service": "new PAN card"})
+    client, _ = make(chat("", call), chat("", call))
+    for state in ("TN", "KA"):
+        turn = {**TURN, "text": "open the PAN site", "state": state}
+        (action,) = client.post("/api/desk", json=turn).json()["actions"]
+        assert action["service"] == "pan-new" and action["label"]["en"] == "New PAN"
+        assert action["url"].startswith("https://")
+
+
+def test_desk_opens_the_portal_of_the_operators_own_state(make):  # noqa: F811
+    call = ("open_official_site", {"service": "income certificate"})
+    client, _ = make(chat("", call), chat("", call), chat("Opening.", call))
+    urls = []
+    for state in ("TN", "KA", "NL"):
+        turn = {**TURN, "text": "open the income certificate site", "state": state}
+        actions = client.post("/api/desk", json=turn).json()["actions"]
+        urls.append([(a["url"], a["service"]) for a in actions])
+    # Nagaland's portal did not open when it was checked, so nothing is opened there.
+    assert urls == [
+        [("https://www.tnesevai.tn.gov.in/", "income")],
+        [("https://sevasindhu.karnataka.gov.in/", "")],
+        [],
+    ]
+
+
 def test_desk_refuses_identity_numbers(make):  # noqa: F811
     client, fake = make()
     r = client.post("/api/desk", json={**TURN, "text": "aadhaar 1234 5678 9012"})

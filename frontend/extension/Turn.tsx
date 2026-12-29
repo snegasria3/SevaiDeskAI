@@ -19,7 +19,7 @@ export function YourTurn({ d }: { d: Desk }) {
   if (!page || !result) return null;
   if (result.stop === "payment")
     return (
-      <section className="card turn">
+      <section className="bubble turn">
         <h2>{L("Payment is yours", "கட்டணம் உங்களுடையது")}</h2>
         <p>
           {L(
@@ -31,7 +31,7 @@ export function YourTurn({ d }: { d: Desk }) {
     );
   if (result.stop === "home")
     return (
-      <section className="card turn">
+      <section className="bubble turn">
         <h2>{L("Signed in", "உள்நுழைந்தாயிற்று")}</h2>
         <p>
           {L(
@@ -47,7 +47,7 @@ export function YourTurn({ d }: { d: Desk }) {
   const isOpen = (id: string, empty: boolean) =>
     waiting ? turn.open.includes(id) : empty;
   return (
-    <section className={"card" + (yours.length ? " turn" : "")}>
+    <section className={"bubble" + (yours.length ? " turn" : "")}>
       <h2>
         {yours.length
           ? L("Your turn", "உங்கள் முறை")

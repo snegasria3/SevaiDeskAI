@@ -78,6 +78,7 @@ export function Jobs({ d }: { d: Desk }) {
                   id: crypto.randomUUID(),
                   name: d.page?.title ?? "",
                   steps,
+                  service: d.person?.wants || undefined,
                 });
             })
           }
@@ -207,6 +208,8 @@ function Editor({
   const { L, lang } = d;
   const [name, setName] = useState(job.name);
   const [steps, setSteps] = useState(job.steps);
+  const wants = job.service || d.person?.wants;
+  const [auto, setAuto] = useState(Boolean(job.service));
   const saved = d.jobs.some((j) => j.id === job.id);
   const warned = warnings(steps).length;
   const keys = [
@@ -231,7 +234,12 @@ function Editor({
       className="card"
       onSubmit={(e) => {
         e.preventDefault();
-        onDone({ ...job, name: name.trim().slice(0, 80), steps });
+        onDone({
+          ...job,
+          name: name.trim().slice(0, 80),
+          steps,
+          service: auto ? wants : undefined,
+        });
       }}
     >
       <label className="field">
@@ -243,6 +251,22 @@ function Editor({
           onChange={(e) => setName(e.target.value)}
         />
       </label>
+      {wants && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={auto}
+            onChange={(e) => setAuto(e.target.checked)}
+          />
+          {L("Start by itself for this service", "இந்தச் சேவைக்குத் தானாகத் தொடங்கு")}
+          <InfoBox label={L("More information", "மேலும் விவரம்")}>
+            {L(
+              "When you press Fill on the portal for this service, these steps run at once.",
+              "இந்தச் சேவைக்குப் போர்டலில் நிரப்பு என்று அழுத்தியதும் இந்தப் படிகள் இயங்கும்.",
+            )}
+          </InfoBox>
+        </label>
+      )}
       {warned > 0 && (
         <p className="notice warn" role="status">
           <TriangleAlert aria-hidden size={17} />

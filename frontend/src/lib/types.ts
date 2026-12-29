@@ -1,12 +1,27 @@
-export type Lang = "ta" | "en";
+import type { Lang } from "./lang";
+
+export type { Lang };
 export type Mime =
   "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
 export type Answer = boolean | string;
 export type AiMode = "off" | "live" | "budget";
 
+/** A state or union territory, with the official portal for its services. */
+export interface State {
+  id: string;
+  en: string;
+  ta: string;
+  /** What is spoken most at a counter there. */
+  lang: Lang;
+  portal: { name: string; url: string } | null;
+  checked: string;
+}
+
 export interface ServiceSummary {
   id: string;
   category: string;
+  /** Offered by one state only, such as "TN". null means all of India. */
+  state: string | null;
   label_en: string;
   label_ta: string;
   official_code: string | null;

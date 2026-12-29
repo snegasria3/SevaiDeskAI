@@ -1,22 +1,16 @@
 """Checks a reply before the operator sees it. Code, not a second model, so it is free and exact."""
 
 import re
+import unicodedata
 
-TAMIL = re.compile(r"[\u0b80-\u0bff]")
 # A figure that matters: money, a file size, a time limit, an age, a date or any long number.
 FIGURE = re.compile(
     r"(?:₹|rs\.?|ரூ\.?)\s*(\d[\d,.]*)"
     r"|(\d[\d,.]*)\s*-?\s*(?:₹|rupees?|ரூபாய்|kb|mb|கேபி|days?|நாட்|நாள்|weeks?|வார|months?|மாத|"
-    r"years?|வயது|ஆண்டு|வருட|%)"
+    r"years?|வயது|ஆண்டு|வருட|रुप|రూపా|ರೂಪಾ|രൂപ|টাকা|રૂપિ|ਰੁਪ|दिन|दिवस|రోజు|ದಿನ|ദിവസ|দিন|દિવસ|ਦਿਨ|%)"
     r"|(\d[\d,./-]{2,})",
     re.I,
 )
-
-
-def wrong_language(text: str, lang: str) -> bool:
-    letters = sum(c.isalpha() for c in text)
-    tamil = len(TAMIL.findall(text))
-    return letters > 12 and (tamil < letters * 0.3 if lang == "ta" else tamil > letters * 0.3)
 
 
 def plain(number: str) -> str:
@@ -24,8 +18,14 @@ def plain(number: str) -> str:
     return re.sub(r"\.0+$", "", number)
 
 
+def ascii_digits(text: str) -> str:
+    """Hindi, Bengali and others also have digits of their own."""
+    return "".join(str(unicodedata.digit(c)) if c.isdigit() else c for c in text)
+
+
 def unsupported_figures(reply: str, seen: str) -> list[str]:
     """Fees, limits and dates in the reply that no tool result or message contained."""
+    reply, seen = ascii_digits(reply), ascii_digits(seen)
     known = {plain(n) for n in re.findall(r"\d[\d,./-]*", seen)}
     known |= set(re.findall(r"\d+", seen))
     found = [plain(next(g for g in m.groups() if g)) for m in FIGURE.finditer(reply)]
@@ -48,5 +48,5 @@ def promises_work(reply: str) -> bool:
 def without_questions(reply: str) -> str:
     """The reply without the sentences that ask something."""
     # The space after a sentence stays with it, so a list keeps its lines.
-    parts = re.split(r"(?<=[.!?。])(?=\s)", reply.strip())
+    parts = re.split(r"(?<=[.!?।])(?=\s)", reply.strip())
     return "".join(p for p in parts if not p.rstrip("\"')”’ ").endswith("?")).strip()

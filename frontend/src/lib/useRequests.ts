@@ -15,6 +15,7 @@ import { nextStep, nextText } from "./nextStep";
 import type { ServiceSummary } from "./types";
 import { ERROR } from "./words";
 import { useWorkspace } from "./workspace";
+import { inLang } from "./lang";
 
 type Found = Awaited<ReturnType<typeof api.search>>;
 /** Jobs that can start from a photo that is already here. */
@@ -58,7 +59,7 @@ export function useRequests() {
     if (ai === "live" && w.speaks()) void w.say(text);
   };
   const problem = (e: unknown) =>
-    post({ who: "problem", text: ERROR[errorCode(e)][lang] });
+    post({ who: "problem", text: inLang(lang, ERROR[errorCode(e)]) });
 
   /** Runs some work with the message box closed, and shows what went wrong. */
   async function during(work: () => Promise<unknown>) {
@@ -75,7 +76,7 @@ export function useRequests() {
   /** Plain search, for when AI is off or did not answer. */
   async function show(result: Found | null, text: string) {
     try {
-      const { services } = result ?? (await api.search(text));
+      const { services } = result ?? (await api.search(text, w.settings.state));
       if (services.length === 1) await w.openService(services[0].id);
       else setFound(services);
     } catch (e) {
@@ -131,7 +132,7 @@ export function useRequests() {
     });
     if (text || files.length)
       post({ who: "you", text, given: files.map((f) => f.name) });
-    if (!given.length) reply(info.ask[lang]);
+    if (!given.length) reply(inLang(lang, info.ask));
     post(line);
   }
 
@@ -150,7 +151,7 @@ export function useRequests() {
     await w.changeApplication(a.id, { status });
     // News gets a card of its own, from where the customer is told.
     if (!NEWS.includes(status))
-      reply(`${a.person}: ${APP_STATUS[status][lang]}.`);
+      reply(`${a.person}: ${inLang(lang, APP_STATUS[status])}.`);
   }
 
   async function send(text: string, files: File[]) {
@@ -168,7 +169,9 @@ export function useRequests() {
     const { sure, maybe } = customersIn(text, customers);
     const named = [...sure, ...maybe];
     const nameless = withoutCustomers(forAi(text), named) || forAi(text);
-    const hit = text ? await api.search(nameless).catch(() => null) : null;
+    const hit = text
+      ? await api.search(nameless, w.settings.state).catch(() => null)
+      : null;
     const asksService = Boolean(hit?.services.length);
 
     // A photo, print or PDF job, or more for the one that is open.
@@ -234,7 +237,9 @@ export function useRequests() {
         L("Saved: ", "சேமித்தேன்: ") +
           got.map((k) => detailName(k, lang)).join(", ") +
           ".",
-      ...wrong.map((x) => `${detailName(x.key!, lang)}: ${x.wrong![lang]}.`),
+      ...wrong.map(
+        (x) => `${detailName(x.key!, lang)}: ${inLang(lang, x.wrong!)}.`,
+      ),
     ]
       .filter(Boolean)
       .join(" ");

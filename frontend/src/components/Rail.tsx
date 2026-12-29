@@ -9,13 +9,14 @@ import {
   SquarePen,
   Trash2,
   Users,
+  Wallet,
   WandSparkles,
   type LucideIcon,
 } from "lucide-react";
 import { dayOf, waitsForYou } from "../lib/applications";
 import { useWorkspace } from "../lib/workspace";
 import { Kolam } from "./Kolam";
-import { LanguageButton } from "./LanguageButton";
+import { LanguageMenu } from "./LanguageMenu";
 import { Link } from "./Link";
 
 /** Main navigation: a side bar, or a bar at the bottom of a phone. */
@@ -48,6 +49,7 @@ export function Rail({ path }: { path: string }) {
   const pages: [string, LucideIcon, string, string?][] = [
     ["/", Bot, L("Agent", "முகவர்")],
     ["/customers", Users, L("Customers", "வாடிக்கையாளர்")],
+    ["/earnings", Wallet, L("Earnings", "வருமானம்")],
     ["/fill", SquarePen, L("Fill forms", "படிவம் நிரப்பு")],
     ["/services", LayoutList, L("Services", "சேவைகள்")],
     ["/tools", WandSparkles, L("Photo & PDF", "போட்டோ & PDF")],
@@ -138,7 +140,7 @@ export function Rail({ path }: { path: string }) {
               <span className="who">{session.account.name}</span>
             </button>
           )}
-          <LanguageButton />
+          <LanguageMenu />
         </div>
       </div>
     </header>

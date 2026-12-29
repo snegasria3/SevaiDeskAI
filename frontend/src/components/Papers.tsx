@@ -10,6 +10,7 @@ import type { Corner, Doc } from "../lib/types";
 import { ERROR, FIELD, ROLE, SIDE } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Corners } from "./Cropper";
+import { inLang } from "../lib/lang";
 
 const WHOLE: Corner[] = [
   { x: 0, y: 0 },
@@ -36,7 +37,9 @@ export function PaperCard({ doc: d }: { doc: Doc }) {
     looking: L("Finding the page…", "பக்கத்தைக் கண்டறிகிறது…"),
     reading: L("Reading it…", "படிக்கிறது…"),
     read: place ? L(place.label_en, place.label_ta) : L("Read", "படிக்கப்பட்டது"),
-    failed: d.problem ? ERROR[d.problem][lang] : L("Not read", "படிக்கப்படவில்லை"),
+    failed: d.problem
+      ? inLang(lang, ERROR[d.problem])
+      : L("Not read", "படிக்கப்படவில்லை"),
   }[d.stage];
   return (
     <>
@@ -68,7 +71,9 @@ export function PaperCard({ doc: d }: { doc: Doc }) {
           <strong>
             {d.kind ? (
               kindName(d.kind) +
-              (d.side && d.side !== "one" ? `, ${SIDE[d.side][lang]}` : "")
+              (d.side && d.side !== "one"
+                ? `, ${inLang(lang, SIDE[d.side])}`
+                : "")
             ) : (
               <span className="fname">{d.name}</span>
             )}
@@ -256,10 +261,10 @@ export function PaperDialog({
         <tbody>
           {FIELDS.map((key) => (
             <tr key={key}>
-              <th scope="row">{FIELD[key][lang]}</th>
+              <th scope="row">{inLang(lang, FIELD[key])}</th>
               <td>
                 <input
-                  aria-label={FIELD[key][lang]}
+                  aria-label={inLang(lang, FIELD[key])}
                   value={d.fields[key] ?? ""}
                   maxLength={120}
                   autoComplete="off"
@@ -286,7 +291,7 @@ export function PaperDialog({
           >
             {Object.entries(ROLE).map(([id, text]) => (
               <option key={id} value={id}>
-                {text[lang]}
+                {inLang(lang, text)}
               </option>
             ))}
           </select>

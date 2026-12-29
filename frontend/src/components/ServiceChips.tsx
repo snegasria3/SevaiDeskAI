@@ -4,6 +4,7 @@ import type { ServiceSummary } from "../lib/types";
 import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Link } from "./Link";
+import { inLang } from "../lib/lang";
 
 const COMMON = [
   "income",
@@ -12,6 +13,11 @@ const COMMON = [
   "first-graduate",
   "old-age",
   "pan-new",
+  "pan-correction",
+  "voter-registration",
+  "pmkisan",
+  "udyam",
+  "eshram",
 ];
 
 /** Services as one-tap replies: the ones given, or those asked for most. */
@@ -22,11 +28,11 @@ export function ServiceChips({
   services?: ServiceSummary[];
   grid?: boolean;
 }) {
-  const { L, lang, catalogue, openService } = useWorkspace();
+  const { L, lang, offered, openService } = useWorkspace();
   const [error, setError] = useState<string | null>(null);
   const shown =
     services ??
-    COMMON.flatMap((id) => catalogue.find((s) => s.id === id) ?? []);
+    COMMON.flatMap((id) => offered.find((s) => s.id === id) ?? []).slice(0, 6);
   async function choose(s: ServiceSummary) {
     setError(null);
     try {
@@ -49,7 +55,7 @@ export function ServiceChips({
       )}
       {error && (
         <p className="error" role="alert">
-          {ERROR[error][lang]}
+          {inLang(lang, ERROR[error])}
         </p>
       )}
     </div>

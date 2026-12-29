@@ -1,6 +1,7 @@
 {
  "id": "passport-new",
  "category": "identity",
+ "state": null,
  "label_en": "Fresh passport",
  "label_ta": "புதிய பாஸ்போர்ட்",
  "aliases": [

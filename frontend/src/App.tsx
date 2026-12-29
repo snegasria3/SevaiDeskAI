@@ -8,16 +8,19 @@ import { useWorkspace } from "./lib/workspace";
 import { About } from "./pages/About";
 import { Agent } from "./pages/Agent";
 import { Customers } from "./pages/Customers";
+import { Earnings } from "./pages/Earnings";
 import { Fill } from "./pages/Fill";
 import { Form } from "./pages/Form";
 import { Services } from "./pages/Services";
 import { SettingsPage } from "./pages/Settings";
 import { SignIn } from "./pages/SignIn";
 import { Tools } from "./pages/tools";
+import { inLang } from "./lib/lang";
 
 const PAGES: Partial<Record<string, () => ReactNode>> = {
   prepare: Form,
   customers: Customers,
+  earnings: Earnings,
   fill: Fill,
   services: Services,
   tools: Tools,
@@ -42,7 +45,7 @@ export function App() {
       <main id="main" tabIndex={-1}>
         {loadError && (
           <div className="notice bad" role="alert">
-            <p>{ERROR[loadError][lang]}</p>
+            <p>{inLang(lang, ERROR[loadError])}</p>
             <button className="btn" onClick={() => void load()}>
               {L("Try again", "மீண்டும் முயல்க")}
             </button>

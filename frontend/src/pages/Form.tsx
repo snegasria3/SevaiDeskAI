@@ -14,6 +14,7 @@ import { Checklist } from "../components/form/Checklist";
 import { Files } from "../components/form/Files";
 import { Finish } from "../components/form/Finish";
 import { Review } from "../components/form/Review";
+import { inLang } from "../lib/lang";
 
 const STEPS = ["list", "files", "check", "download"] as const;
 
@@ -144,7 +145,7 @@ function CaseForm({ service }: { service: Service }) {
         </h2>
         {evaluationError && (
           <div className="notice bad" role="alert">
-            <p>{ERROR[evaluationError][lang]}</p>
+            <p>{inLang(lang, ERROR[evaluationError])}</p>
             <button className="btn" onClick={retryEvaluation}>
               {L("Try again", "மீண்டும் முயல்க")}
             </button>

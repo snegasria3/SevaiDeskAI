@@ -1,6 +1,6 @@
-import type { Lang, Status } from "./types";
+import type { Both as Text } from "./lang";
+import type { Status } from "./types";
 
-type Text = Record<Lang, string>;
 const t = (en: string, ta: string): Text => ({ en, ta });
 
 export const STATUS_TEXT: Record<Status, Text> = {
@@ -298,6 +298,10 @@ export const ERROR: Record<string, Text> = {
   mic: t(
     "The microphone is blocked. Allow it in the browser, or type instead.",
     "மைக் அனுமதி இல்லை. உலாவியில் அனுமதிக்கவும் அல்லது தட்டச்சு செய்யவும்.",
+  ),
+  phone: t(
+    "Write your ten-digit mobile number, or leave it empty.",
+    "பத்து இலக்கக் கைபேசி எண்ணை எழுதவும், அல்லது காலியாக விடவும்.",
   ),
   signed_out: t("Please sign in again.", "மீண்டும் உள்நுழையவும்."),
   bad_login: t(

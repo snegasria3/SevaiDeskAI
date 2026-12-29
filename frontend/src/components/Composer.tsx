@@ -14,6 +14,7 @@ import { useWorkspace } from "../lib/workspace";
 import { ANY_FILE } from "./FilePick";
 import { Info } from "./Info";
 import { MicButton } from "./MicButton";
+import { inLang } from "../lib/lang";
 
 /** Where the operator types, talks or attaches papers. */
 export function Composer({
@@ -198,7 +199,7 @@ export function Composer({
       </div>
       {error && (
         <p className="error" role="alert">
-          {ERROR[error][lang]}
+          {inLang(lang, ERROR[error])}
         </p>
       )}
     </form>

@@ -2,12 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { errorCode } from "./case";
 import { watchSilence } from "./silence";
+import type { Lang } from "./types";
 import { toWav } from "./wav";
 
 /** Records one request and turns it into text. Nothing is recorded until `start`. */
 export function useMic(
   onText: (t: string) => void,
   onError: (code: string) => void,
+  /** What is spoken most at this counter. */
+  spoken: Lang,
   tidy = false,
 ) {
   const [state, setState] = useState<"idle" | "recording" | "sending">("idle");
@@ -70,6 +73,7 @@ export function useMic(
         try {
           const text = await api.transcribe(
             await toWav(new Blob(chunks, { type: r.mimeType })),
+            spoken,
             tidy,
           );
           if (!alive.current) return;
@@ -84,7 +88,7 @@ export function useMic(
       r.start();
       setState("recording");
     },
-    [tidy],
+    [spoken, tidy],
   );
   const stop = () => {
     if (recorder.current?.state === "recording") recorder.current.stop();

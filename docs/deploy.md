@@ -90,7 +90,7 @@ The app checks the key with Sarvam. It is kept encrypted in that browser and pas
 
 ## Part 5: Calls to customers (optional)
 
-The app works without this. Then the operator hears the message, and phones or sends it by WhatsApp. For calls that an AI voice makes by itself, you need an agent and a phone number at Sarvam. Seen in December 2026: about ₹4 a minute, and ₹59 for an Indian number every 30 days. Check the prices there. You pay Sarvam, and Sarvam asks for identity papers (KYC) before it gives a number.
+The app works without this. Then the operator sends the ready WhatsApp message or gives a missed call. For calls that an AI voice makes by itself, you need an agent and a phone number at Sarvam. Seen in December 2026: about ₹4 a minute, and ₹59 for an Indian number every 30 days. Check the prices there. You pay Sarvam, and Sarvam asks for identity papers (KYC) before it gives a number.
 
 1. Sign in at [indus.sarvam.ai](https://indus.sarvam.ai) and open **Agents**. Press **Create from Scratch**.
 2. In SevaiDesk, open **Settings → Calls to customers → Set up** and press **Copy the agent's instructions**. Paste them into the agent's **Instruction** tab.

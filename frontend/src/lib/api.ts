@@ -1,4 +1,5 @@
 import type { CallAccount } from "./calls";
+import type { Both } from "./lang";
 import type {
   AiMode,
   Answer,
@@ -8,6 +9,7 @@ import type {
   Mime,
   Service,
   ServiceSummary,
+  State,
 } from "./types";
 
 export class ApiError extends Error {
@@ -158,7 +160,12 @@ export type DeskAction =
   | { type: "submit_form" }
   | { type: "run_job"; name: string }
   | { type: "set_detail"; key: string; value: string }
-  | { type: "open_official_site"; url: string };
+  | {
+      type: "open_official_site";
+      url: string;
+      service: string;
+      label: Both;
+    };
 export interface DeskSeen {
   did: Exclude<DeskAction["type"], "open_official_site">;
   ok: boolean;
@@ -260,6 +267,8 @@ export const api = {
     password: string;
     name: string;
     centre: string;
+    phone: string;
+    state: string;
   }) => post<{ signed_in: boolean }>("/auth/signup", b),
   signIn: (b: { email: string; password: string }) =>
     post<{ signed_in: boolean }>("/auth/signin", b),
@@ -313,15 +322,16 @@ export const api = {
     (await request("/health")).json(),
   services: async (): Promise<{
     categories: { id: string; label_en: string; label_ta: string }[];
+    states: State[];
     services: ServiceSummary[];
   }> => (await request("/services")).json(),
   service: async (id: string): Promise<Service> =>
     (await request("/services/" + encodeURIComponent(id))).json(),
-  search: (text: string) =>
+  search: (text: string, state: string) =>
     post<{
       services: ServiceSummary[];
       tool: { tool: ToolName; target_kb?: number | null } | null;
-    }>("/search", { text }),
+    }>("/search", { text, state }),
   evaluate: (
     job: JobFacts & { open_conflicts: number },
     signal?: AbortSignal,
@@ -407,6 +417,7 @@ export const api = {
     turn: {
       text: string;
       lang: Lang;
+      state: string;
       form_open: boolean;
       form_title: string;
       customer_chosen: boolean;
@@ -426,11 +437,18 @@ export const api = {
         body: JSON.stringify({ ...job, lang }),
       })
     ).blob(),
-  /** `tidy` gives clean written text for the chat. Orders beside a portal are taken as spoken. */
-  transcribe: async (clip: Blob, tidy = false): Promise<string> =>
+  /**
+   * `tidy` gives clean written text for the chat. Orders beside a portal are taken as spoken.
+   * `language` is what is spoken most at the counter.
+   */
+  transcribe: async (
+    clip: Blob,
+    language: Lang,
+    tidy = false,
+  ): Promise<string> =>
     (
       await (
-        await request("/transcribe" + (tidy ? "?tidy=true" : ""), {
+        await request(`/transcribe?language=${language}&tidy=${tidy}`, {
           method: "POST",
           body: clip,
         })

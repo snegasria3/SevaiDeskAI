@@ -1,4 +1,4 @@
-import { SearchX } from "lucide-react";
+import { ExternalLink, SearchX } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Empty } from "../components/Empty";
 import { Link } from "../components/Link";
@@ -11,17 +11,32 @@ import { useWorkspace } from "../lib/workspace";
 const plain = (text: string) => text.normalize("NFC").toLowerCase();
 
 export function Services() {
-  const { L } = useWorkspace();
-  const official = useRoute() === "/services/official";
+  const { L, region } = useWorkspace();
+  // The live list belongs to Tamil Nadu. Every other state has its own portal.
+  const own = region?.id === "TN";
+  const official = useRoute() === "/services/official" && own;
   return (
     <Page title={L("Services", "சேவைகள்")}>
       <nav className="tabs" aria-label={L("Lists", "பட்டியல்கள்")}>
         <Link to="/services" current={!official}>
           {L("SevaiDesk services", "எங்கள் சேவைகள்")}
         </Link>
-        <Link to="/services/official" current={official}>
-          {L("Official e-Sevai list", "அதிகாரப்பூர்வ பட்டியல்")}
-        </Link>
+        {own ? (
+          <Link to="/services/official" current={official}>
+            {L("Official e-Sevai list", "அதிகாரப்பூர்வ பட்டியல்")}
+          </Link>
+        ) : (
+          region?.portal && (
+            <a
+              href={region.portal.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {L(`Portal of ${region.en}`, `${region.ta} மாநிலத்தின் போர்டல்`)}
+              <ExternalLink aria-hidden size={14} />
+            </a>
+          )
+        )}
       </nav>
       {official ? <OfficialServices /> : <Catalogue />}
     </Page>
@@ -29,13 +44,12 @@ export function Services() {
 }
 
 function Catalogue() {
-  const { L, catalogue, categories } = useWorkspace();
+  const { L, offered, categories, region } = useWorkspace();
   const area = useRoute().split("/")[2] ?? "";
   const [query, setQuery] = useState("");
-  const [only, setOnly] = useState(false);
   const shown = useMemo(() => {
     const words = plain(query).split(/\s+/).filter(Boolean);
-    return catalogue.filter((s) => {
+    return offered.filter((s) => {
       const text = plain(
         [
           s.label_en,
@@ -46,12 +60,13 @@ function Catalogue() {
         ].join(" "),
       );
       return (
-        (!area || s.category === area) &&
-        (!only || s.coverage !== "directory_only") &&
-        words.every((w) => text.includes(w))
+        (!area || s.category === area) && words.every((w) => text.includes(w))
       );
     });
-  }, [catalogue, query, area, only]);
+  }, [offered, query, area]);
+  const used = categories.filter((c) =>
+    offered.some((s) => s.category === c.id),
+  );
   return (
     <>
       <div className="toolbar">
@@ -70,20 +85,12 @@ function Catalogue() {
           }
         >
           <option value="">{L("All categories", "எல்லாப் பிரிவுகளும்")}</option>
-          {categories.map((c) => (
+          {used.map((c) => (
             <option key={c.id} value={c.id}>
               {L(c.label_en, c.label_ta)}
             </option>
           ))}
         </select>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={only}
-            onChange={(e) => setOnly(e.target.checked)}
-          />
-          {L("With a checklist", "பட்டியல் உள்ளவை")}
-        </label>
         <span className="quiet-text" role="status">
           {L(
             `${shown.length} ${shown.length === 1 ? "service" : "services"}`,
@@ -91,17 +98,19 @@ function Catalogue() {
           )}
         </span>
       </div>
-      {!shown.length && catalogue.length > 0 && (
+      {!shown.length && offered.length > 0 && (
         <Empty
           icon={SearchX}
           title={L("No service matches.", "பொருத்தமான சேவை இல்லை.")}
         >
-          <Link className="btn" to="/services/official">
-            {L("Search the official list", "அதிகாரப்பூர்வ பட்டியலில் தேடு")}
-          </Link>
+          {region?.id === "TN" && (
+            <Link className="btn" to="/services/official">
+              {L("Search the official list", "அதிகாரப்பூர்வ பட்டியலில் தேடு")}
+            </Link>
+          )}
         </Empty>
       )}
-      {categories.map((c) => {
+      {used.map((c) => {
         const items = shown.filter((s) => s.category === c.id);
         return (
           items.length > 0 && (

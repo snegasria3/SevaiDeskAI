@@ -1,12 +1,12 @@
 # Testing
 
-Last full run: 28 December 2026, Windows 11.
+Last full run: 29 December 2026, Windows 11.
 
 | Check | Result |
 |---|---|
-| Backend tests | 203 passed |
-| Unit tests | 265 passed |
-| Browser tests, 1440×900 and 390×844 | 88 passed, 25 of them with the real extension in Edge. Five needed a second run after a fix in the tests or the app. One more needs paid AI and was last run before the evening's changes |
+| Backend tests | 216 passed |
+| Unit tests | 288 passed |
+| Browser tests, 1440×900 and 390×844 | 95 passed, 27 of them with the real extension in Edge. Three failed in the full run and passed after a fix: one was an outdated test, two showed the faults described under Form filling. One more test needs paid AI and was not run again |
 | Rule search, 44 fixed questions | 43 correct |
 | Type checks and lint | No errors |
 
@@ -28,6 +28,14 @@ A test on desktop and phone follows one PAN case with invented answers from AI. 
 
 Whether the real model finds the Aadhaar number on a real card has not been tested. A number with a wrong check digit is dropped.
 
+## Money and languages
+
+Each of the ten practice runs also answers the assistant's question about the money, in one line ("200 paid, 107 fee") or in two, and checks what is left for the centre. One run then opens **Earnings** and compares the day, the month and the table. Another test writes the amounts by hand, on desktop and phone.
+
+All ten languages are opened on both screen sizes, and the choice must survive a reload. A unit test compares the eight lists: the same sentences, every gap kept, and nothing merely copied from English. That last check was added after a run left up to 60 short words of a list in English. **No native speaker has read the eight lists**, and speech was not tried with the real service in these languages.
+
+Choosing Kerala as the state must hide every Tamil Nadu list and show the official portal of Kerala.
+
 ## Ten applications
 
 `tests/e2e/practice.spec.ts` does all ten with the real extension and AI off: income, community, nativity, first graduate, old age pension, new PAN, PAN correction, voter registration, PM-Kisan and Udyam. Each run starts at **Fill forms**, takes the invented papers, fills the practice portal and attaches the files. The test then types the OTP or CAPTCHA and ticks the declaration, as an operator would, and checks that the number from the portal is in the chat and with the customer. One of them then opens the portal's status page, and "Approved" must appear in the chat by itself.
@@ -38,16 +46,17 @@ Whether the real model finds the Aadhaar number on a real card has not been test
 
 ## Calls to customers
 
-`calls.spec.ts` uses an invented calling service. An approval said in the chat starts the countdown; **Stop** must mean that nothing goes out, and the next one goes out once, with the right number and without the customer's name in the words. Without a calling agent, the message can be heard, sent or phoned by hand. `test_calls.py` checks the hours, the errors and that nothing is kept. **No real call has been made.**
+`calls.spec.ts` uses an invented calling service. An approval said in the chat starts the countdown; **Stop** must mean that nothing goes out, and the next one goes out once, with the right number and without the customer's name in the words. Without a calling agent, the card shows the WhatsApp message, and the test compares it with what WhatsApp opens with. A missed call goes to the customer's number. Practice customers get neither. `test_calls.py` checks the hours, the errors and that nothing is kept. **No real call has been made.**
 
 ## Form filling
 
-The built extension runs in Microsoft Edge against the practice portals. In these tests its panel is opened in a tab, because a test cannot click the browser's side panel. The tests cover:
+The built extension runs in Microsoft Edge against the practice portals. In most of these tests its panel is opened in a tab, because a test cannot click the browser's side panel. One test lets the browser's own side panel do the filling. The tests cover:
 
 - A long certificate form: names, a date over three lists, a table with two addresses, late district lists, a photo and a signature
 - Three pages in a row with unclear labels, then the next customer without AI
 - A missing detail, typed once and kept for the customer
 - A shop licence job, recorded once and run for someone else
+- A recorded job that belongs to a service and starts by itself from the web app
 - A renamed button, and a portal that logs the operator out
 - Passwords and CAPTCHA refused when the page script is asked directly, and Submit while one of them is empty
 - A wrong CAPTCHA: the portal's words are shown, and the right one is submitted without a press
@@ -63,6 +72,8 @@ The built extension runs in Microsoft Edge against the practice portals. In thes
 They found nine faults, now fixed: "Name as per Aadhaar" was read as the Aadhaar number; a file's name was typed into the Aadhaar number box; a language chosen before sign-in finished was forgotten; a slow fill could undo a choice the operator made meanwhile; "Confirm" was read as "firm"; after a submit, opening the form again would have gone on with the last customer; an edit during filling stopped it halfway; a job typed into a login page just before it reloaded; and an open app page lost its connection when the extension was reloaded.
 
 AI answers in these tests are invented. The real models were asked once, on 27 December: `sarvam-105b` matched two unclear labels and left out the third, which had no match. `sarvam-prism` then judged 14 pairs of a box and a detail. All seven above 0.8 were right. The wrong ones, such as "Bank: Branch name" with "Village", got 0.05 to 0.66. So 0.8 is the line above which a box is filled without asking. This is a small sample.
+
+On 29 December the full run found two more. The panel announced the same receipt every three seconds and forgot the money that was being typed, because Chrome's storage ignores `undefined` and the finished application was never cleared. And the order to fill was lost when the operator changed tabs in the first second. Both are fixed, and a test waits for each.
 
 The new way to change any box by words (28 December) was tested with invented AI answers only.
 
@@ -174,6 +185,6 @@ $env:E2E_URL="https://sevaidesk-ai.vercel.app"; npm.cmd --prefix frontend run te
 - Real microphones in a noisy shop, or real operators
 - Firefox and Safari
 - An independent security review of sign-in and the encrypted cases
-- A real phone call to a customer
+- A real phone call to a customer, and a WhatsApp message really sent
 - Filling or uploading on any real portal, and the question the browser asks before the extension may work on a new site
 - The extension in Chrome, and its microphone

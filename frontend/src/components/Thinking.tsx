@@ -11,6 +11,7 @@ import { download } from "../lib/export";
 import { DOING, TOOL } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { PaperCard } from "./Papers";
+import { inLang } from "../lib/lang";
 
 const time = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
@@ -51,14 +52,15 @@ export function Thinking({ run }: { run: Run }) {
   );
   const step = run.steps.findLast((s) => s.status === "running");
   const title = {
-    working: (step && DOING[step.tool]?.[lang]) ?? L("Thinking", "யோசிக்கிறேன்"),
+    working:
+      (step && inLang(lang, DOING[step.tool])) || L("Thinking", "யோசிக்கிறேன்"),
     done: L(`Thought for ${seconds} s`, `${seconds} விநாடி யோசித்தேன்`),
     stopped: L("Stopped", "நிறுத்தப்பட்டது"),
     failed: L("Could not finish", "முடிக்க இயலவில்லை"),
   }[run.state];
   const words = (s: Step) => {
     if (s.text) return s.text;
-    const name = TOOL[s.tool]?.[lang] ?? s.tool;
+    const name = inLang(lang, TOOL[s.tool]) || s.tool;
     const kind = job.docs.find((d) => d.id === s.docId)?.kind;
     const about = kind ? kindName(kind) : s.about;
     return about ? `${name}: ${about}` : name;

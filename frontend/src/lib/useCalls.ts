@@ -5,6 +5,7 @@ import { callWords, canCall, goodHour, mobileOf, NEWS } from "./calls";
 import { errorCode } from "./case";
 import type { Customer } from "./details";
 import type { Settings } from "./settings";
+import { loadLang, type Lang } from "./lang";
 
 /** Seconds in which the operator can stop a call that starts by itself. */
 const COUNTDOWN = 10;
@@ -22,6 +23,8 @@ interface Needs {
   customers: Customer[];
   /** The name of the centre, which the voice says first. */
   shop: string;
+  /** The language of a call that starts by itself. */
+  spoken: Lang;
   changeApplication: (id: string, part: Partial<Application>) => Promise<void>;
 }
 
@@ -30,6 +33,7 @@ export function useCalls({
   settings,
   customers,
   shop,
+  spoken,
   changeApplication,
 }: Needs) {
   const [ringing, setRinging] = useState<Ringing | null>(null);
@@ -47,7 +51,7 @@ export function useCalls({
   useEffect(() => () => clearInterval(timer.current), []);
 
   const ring = useCallback(
-    async (a: Application, lang: "ta" | "en" = "ta") => {
+    async (a: Application, lang: Lang = spoken) => {
       clearInterval(timer.current);
       const to = mobileFor(a);
       // An invented customer has no phone. The number may belong to somebody real.
@@ -55,6 +59,7 @@ export function useCalls({
       const now = { application: a.id, person: a.person, left: 0 };
       setRinging({ ...now, stage: "calling" });
       try {
+        await loadLang(lang);
         await api.call(account, to, callWords(a, shop, lang), lang);
         setRinging({ ...now, stage: "placed" });
         timer.current = setInterval(endCall, 7_000);
@@ -65,7 +70,7 @@ export function useCalls({
         setRinging({ ...now, stage: "failed", code: errorCode(error) });
       }
     },
-    [account, changeApplication, endCall, mobileFor, shop],
+    [account, changeApplication, endCall, mobileFor, shop, spoken],
   );
 
   /** There is news about an application. The customer is rung after a short countdown. */

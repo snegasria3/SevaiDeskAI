@@ -53,7 +53,7 @@ export function NeedsYou({ d }: { d: Desk }) {
   );
 }
 
-/** Every other box, in one place for whoever wants to look. */
+/** Every other box. */
 export function AllBoxes({ d }: { d: Desk }) {
   const { L, rows } = d;
   const known = (r: Row) =>
@@ -68,8 +68,7 @@ export function AllBoxes({ d }: { d: Desk }) {
     [L("Ready to fill", "நிரப்பத் தயார்"), waiting],
   ] as const;
   return (
-    <details className="card">
-      <summary>{L("All boxes", "எல்லாக் கட்டங்களும்")}</summary>
+    <section className="card">
       {parts.map(
         ([name, list]) =>
           list.length > 0 && (
@@ -95,7 +94,7 @@ export function AllBoxes({ d }: { d: Desk }) {
         </section>
       )}
       <PutHere d={d} />
-    </details>
+    </section>
   );
 }
 

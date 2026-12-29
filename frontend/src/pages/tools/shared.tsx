@@ -12,6 +12,7 @@ import { ERROR, NOTE } from "../../lib/words";
 import { findPortrait, portraitCrop } from "../../lib/portrait";
 import type { Crop, Portrait } from "../../lib/types";
 import { useWorkspace } from "../../lib/workspace";
+import { inLang } from "../../lib/lang";
 
 export interface Made {
   blob: Blob;
@@ -69,7 +70,7 @@ export function useMaker() {
       {busy && <p>{L("Working…", "செய்து கொண்டிருக்கிறது…")}</p>}
       {error && (
         <p className="error" role="alert">
-          {ERROR[error][lang]}
+          {inLang(lang, ERROR[error])}
         </p>
       )}
       {made.map((m) => (
@@ -83,7 +84,7 @@ export function useMaker() {
           </p>
           {m.notes?.map((n) => (
             <p className="spec" key={n}>
-              {NOTE[n][lang]}
+              {inLang(lang, NOTE[n])}
             </p>
           ))}
           <div className="row">

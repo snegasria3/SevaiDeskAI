@@ -1,8 +1,9 @@
 # Working on SevaiDesk AI
 
-README.md describes the code. The `sevaidesk-readiness` skill defines document preparation. On 27 December 2026 the owner added customers, a browser extension and form filling, so this file wins where the skill forbids them. The product is for operators only, never for citizens.
+README.md describes the code. The `sevaidesk-readiness` skill defines document preparation. On 27 December 2026 the owner added customers, a browser extension and form filling, and on 29 December the whole of India, so this file wins where the skill forbids them. The product is for operators only, never for citizens.
 
 - Requirements come only from `knowledge/services/*.json`, each with an official source. Never invent one. Use `directory_only` when unsure, and run `python -m scripts.coverage` after a change.
+- `state` in a service file is the state whose rule it is, or null for all of India. Only services with a checked list, of the operator's own state or national, are offered (`offered` in `workspace.tsx`). Never show one state's rule for another. `knowledge/states.json` has each state's official portal, or null when none was checked.
 - `backend/official.py` reads official pages live. Show that text as theirs, beside the checklist; it never changes a requirement by itself. Run `python -m scripts.refresh_official` only after a person has reviewed what changed.
 - Questions about rules are answered through `search_rules` with a source. After changing it, run `python -m scripts.evaluate`.
 - A question that only matters after another answer needs `ask_if`. A question that a date of birth answers needs `known_by`: `frontend/src/lib/facts.ts` then answers it from the papers, and the operator can change it.
@@ -34,14 +35,20 @@ README.md describes the code. The `sevaidesk-readiness` skill defines document p
 - What the operator says beside a form is read by `frontend/src/lib/spoken.ts` first. Only sentences it does not understand go to AI, with long numbers replaced by marks (`hideNumbers`). A sentence about a password, OTP or CAPTCHA goes nowhere.
 - The ten practice applications (`TRIALS` in `trials.ts`, `job.trial`) must work without AI. The real portal may be opened to look at, but the extension never fills it for them (`mayFill` in `work.ts`). A practice customer is never saved.
 - A customer is saved by itself once the papers give a name with a mobile, date of birth or Aadhaar and no open difference about it (owner, 28 December 2026), when the operator keeps data on this computer. The number that the portal shows goes into the register.
+- The panel of the extension talks (owner, 29 December 2026). It never shows the form by itself; the button at the top opens the boxes for whoever wants them. After a submission it asks what the customer paid and what the official fee was, and offers the WhatsApp message.
+- What is earned is `charge` less `fee` (`earned` in `applications.ts`). `pages/Earnings.tsx` counts it by day, month and service.
+- A recorded job may belong to a service and then runs by itself after **Fill on the portal**.
+- There is no import of customer lists (owner, 29 December 2026).
 - Applications are part of the Customers page, and what the agent did is under each reply (`components/Thinking.tsx`). There is no Applications or Activity page (owner, 28 December 2026).
 - After "submitted", "approved" or "sent back" the customer may be called (owner, 28 December 2026). `backend/calls.py` is the only code that places a call. The words come from `callWords` in `lib/calls.ts`: no name, number or amount, and they say that an AI speaks. Never call for a practice customer. A call that starts by itself has a countdown that can be stopped.
 - The extension reads a decision only from a portal's status page and only beside a known application number (`decisionIn` in `receipt.ts`). Doubt changes nothing.
 - Mobile, PAN and bank details are read from papers for the operator's browser only.
 - `EXPRESSIVE_TTS_MODEL` names a voice that is not public yet. Never write its name into code, tests, docs or posts. It is "Sarvam's latest TTS model".
+- A WhatsApp message opens with its words ready and the operator sends it. A missed call goes out from the operator's own phone. The words on the card are the words that go out.
 - There is one voice button, Talk.
 - Shop jobs are found by `find_tool` in `backend/search.py` without AI and run in the browser. A new job needs a line in `JOBS`, a view in `pages/tools/views.tsx` and a test. Match Tamil words by their stem.
 - Never make a card, certificate or seal that looks like the government's. `looksOfficial` in `cards.ts` refuses it.
 - Letters and closing words use `writer_model`. The planning model can use up its whole length on thinking in Tamil and return nothing.
 - Test form filling only on the practice portals in `frontend/public/practice`. They must look invented and say so.
-- Text shown to users needs both languages. Tamil is the default.
+- Text shown to users is written in English and Tamil, in the code. Tamil is the default. The other eight languages are in `frontend/public/lang`, by their English text; run `python -m scripts.translate` when texts are final, which costs credits. A sentence that is missing there appears in English. Ten languages are the limit (owner).
+- `frontend/extension/page.ts` runs inside portals, so nothing it imports may load React. Hooks for languages are in `useWords.ts`, not in `lang.ts`.

@@ -2,20 +2,21 @@
 {name}, and the operator's browser puts the values in."""
 
 import re
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .checks import unsupported_figures, wrong_language
+from .checks import unsupported_figures
+from .languages import Lang, simple, wrong_language
 from .sarvam import ProviderError, Sarvam
 
 MARKS = ("name", "father_name", "address", "village", "district", "pincode", "mobile", "today")
 BLANK = "__________"
 
-PROMPT = """You write short, polite letters that a customer of a service centre in Tamil Nadu signs
-and hands to an office, a bank, a school or a company.
+PROMPT = """You write short, polite letters that a customer of a service centre in India signs and
+hands to an office, a bank, a school or a company.
 Write in {language}, in this layout, with an empty line between the parts:
 {layout}
+Write the fixed words of the layout in that language too.
 Use only these marks for the customer's own details, exactly as written: {marks}.
 Use a mark only where the layout shows it or a sentence needs it. Everything else that you were
 not told, such as a number, a date or an office's address, is
@@ -76,7 +77,7 @@ __________
 class LetterBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     about: str = Field(min_length=3, max_length=500)
-    lang: Literal["ta", "en"] = "ta"
+    lang: Lang = "ta"
 
 
 def tidy(text: str) -> str:
@@ -90,13 +91,15 @@ def _mark(word: str) -> str:
 
 
 def write_letter(body: LetterBody, sarvam: Sarvam) -> str:
-    language = "simple Tamil" if body.lang == "ta" else "simple English"
     marks = ", ".join("{" + m + "}" for m in MARKS)
     messages = [
         {
             "role": "system",
             "content": PROMPT.format(
-                language=language, layout=LAYOUT[body.lang], marks=marks, blank=BLANK
+                language=simple(body.lang),
+                layout=LAYOUT["ta" if body.lang == "ta" else "en"],
+                marks=marks,
+                blank=BLANK,
             ),
         },
         {"role": "user", "content": "The letter is about: " + body.about},

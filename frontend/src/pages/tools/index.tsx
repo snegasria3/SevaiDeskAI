@@ -4,6 +4,7 @@ import { go, useRoute } from "../../lib/router";
 import { useWorkspace } from "../../lib/workspace";
 import { TOOL_GROUPS, TOOL_LIST } from "./toolList";
 import { VIEWS } from "./views";
+import { inLang } from "../../lib/lang";
 
 export function Tools() {
   const { L, lang } = useWorkspace();
@@ -28,10 +29,10 @@ export function Tools() {
           onChange={(e) => go("/tools/" + e.target.value)}
         >
           {TOOL_GROUPS.map((g) => (
-            <optgroup key={g.en} label={g[lang]}>
+            <optgroup key={g.en} label={inLang(lang, g)}>
               {g.tools.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t[lang]}
+                  {inLang(lang, t)}
                 </option>
               ))}
             </optgroup>
@@ -39,19 +40,19 @@ export function Tools() {
         </select>
         <nav aria-label={L("Tools", "கருவிகள்")}>
           {TOOL_GROUPS.map((g) => (
-            <section key={g.en} aria-label={g[lang]}>
-              <h2>{g[lang]}</h2>
+            <section key={g.en} aria-label={inLang(lang, g)}>
+              <h2>{inLang(lang, g)}</h2>
               {g.tools.map((t) => (
                 <Link key={t.id} to={"/tools/" + t.id} current={t === current}>
                   <t.icon aria-hidden size={18} />
-                  {t[lang]}
+                  {inLang(lang, t)}
                 </Link>
               ))}
             </section>
           ))}
         </nav>
         <section className="tool" aria-labelledby="tool-title">
-          <h2 id="tool-title">{current[lang]}</h2>
+          <h2 id="tool-title">{inLang(lang, current)}</h2>
           <View key={current.id} />
         </section>
       </div>

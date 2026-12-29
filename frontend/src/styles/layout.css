@@ -191,6 +191,23 @@ main > .notice {
   padding-inline: 9px;
   font-size: 0.88rem;
 }
+.language {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--soft);
+}
+.language select {
+  width: auto;
+  min-height: 36px;
+  padding: 4px 24px 4px 4px;
+  border-color: transparent;
+  background-color: transparent;
+  font-size: 0.9rem;
+}
+.language select:hover {
+  background-color: var(--fill);
+}
 .who {
   max-width: 76px;
   overflow: hidden;
@@ -198,6 +215,22 @@ main > .notice {
   white-space: nowrap;
 }
 @media (min-width: 901px) {
+  .rail-row {
+    flex-direction: column;
+  }
+  .rail-row .btn {
+    justify-content: flex-start;
+    padding-inline: 13px;
+  }
+  .rail-row .who {
+    max-width: none;
+  }
+  .rail-row .language {
+    padding-left: 13px;
+  }
+  .rail-row .language select {
+    flex: 1;
+  }
   #root:has(> .rail) {
     display: grid;
     grid-template-columns: 232px minmax(0, 1fr);

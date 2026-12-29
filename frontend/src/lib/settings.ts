@@ -4,8 +4,16 @@ import type { Lang } from "./types";
 export type AgentModel =
   "sarvam-105b" | "glm5.3-flash" | "gemma4" | "deepseekv4.1-flash-1214";
 
+/** What customers read when the operator gave no name of their own. */
+export const CENTRE = "SevaiDesk Center";
+
 export interface Settings {
   lang: Lang;
+  /** The name of the centre and the number customers may call back. */
+  centre: string;
+  phone: string;
+  /** Where the centre is, as "TN". It decides which services and which portal are shown. */
+  state: string;
   apiKey: string;
   agentModel: AgentModel;
   /** careful: two models read every page. quick: only the vision model. */
@@ -25,6 +33,9 @@ export interface Settings {
 
 export const DEFAULTS: Settings = {
   lang: "ta",
+  centre: "",
+  phone: "",
+  state: "TN",
   apiKey: "",
   agentModel: "sarvam-105b",
   reading: "careful",

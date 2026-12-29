@@ -8,6 +8,7 @@ import {
 } from "../lib/applications";
 import { useWorkspace } from "../lib/workspace";
 import { Link } from "./Link";
+import { inLang } from "../lib/lang";
 
 /** The operator asked what is open. The answer comes from this computer, not from AI. */
 export function RegisterCard({ shelf }: { shelf: Shelf }) {
@@ -36,7 +37,7 @@ export function RegisterCard({ shelf }: { shelf: Shelf }) {
                 <span>{L(a.label_en, a.label_ta)}</span>
               </span>
               <span className={"tag" + tone(a.status)}>
-                {APP_STATUS[a.status][lang]}
+                {inLang(lang, APP_STATUS[a.status])}
               </span>
               {!a.gone && (
                 <button

@@ -8,6 +8,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .config import ROOT
+from .languages import Lang
 
 KNOWLEDGE = ROOT / "knowledge"
 
@@ -124,9 +125,29 @@ def condition_questions(node: dict[str, Any] | None) -> set[str]:
     raise ValueError(f"Unsupported condition {node}")
 
 
+class Portal(Strict):
+    name: str
+    url: str = Field(pattern=r"^https://")
+
+
+class State(Strict):
+    """A state or union territory, with the official portal for its services."""
+
+    id: str = Field(pattern=r"^[A-Z]{2}$")
+    en: str
+    ta: str
+    # What is spoken most at a counter there, among the languages of the screen.
+    lang: Lang
+    portal: Portal | None
+    # When somebody last opened the portal's page.
+    checked: date
+
+
 class Service(Strict):
     id: str = Field(pattern=r"^[a-z0-9-]+$")
     category: str
+    # Offered by one state only, such as "TN". None means all of India.
+    state: str | None
     label_en: str
     label_ta: str
     aliases: list[str]
@@ -196,7 +217,7 @@ class Service(Strict):
     @property
     def summary(self) -> dict[str, Any]:
         keys = {
-            "id", "category", "label_en", "label_ta", "official_code", "coverage", "authority",
+            "id", "category", "state", "label_en", "label_ta", "official_code", "coverage", "authority",
             "window_status", "official_url", "last_checked", "summary_en", "summary_ta", "aliases",
         }  # fmt: skip
         return self.model_dump(mode="json", include=keys)
@@ -209,6 +230,13 @@ def services() -> dict[str, Service]:
     order = [c["id"] for c in categories()]
     loaded.sort(key=lambda s: (order.index(s.category), s.priority, s.id))
     return {s.id: s for s in loaded}
+
+
+@lru_cache
+def states() -> dict[str, State]:
+    listed = json.loads((KNOWLEDGE / "states.json").read_text(encoding="utf-8"))
+    every = [State.model_validate({**s, "checked": listed["checked"]}) for s in listed["states"]]
+    return {s.id: s for s in every}
 
 
 @lru_cache

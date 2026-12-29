@@ -5,17 +5,7 @@ import { go } from "../lib/router";
 import type { ServiceSummary } from "../lib/types";
 import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
-
-export function coverageText(
-  s: ServiceSummary,
-  L: (en: string, ta: string) => string,
-): string {
-  if (s.window_status === "closed")
-    return L("Applications closed", "விண்ணப்பம் முடிந்தது");
-  if (s.coverage === "directory_only")
-    return L("Official link", "அதிகாரப்பூர்வ இணைப்பு");
-  return L("Checklist", "ஆவணப் பட்டியல்");
-}
+import { inLang } from "../lib/lang";
 
 export function ServiceRow({ s }: { s: ServiceSummary }) {
   const { L, lang, openService } = useWorkspace();
@@ -34,24 +24,14 @@ export function ServiceRow({ s }: { s: ServiceSummary }) {
       >
         <span className="two-line">
           <strong>{L(s.label_en, s.label_ta)}</strong>
-          <span>{lang === "ta" ? s.label_en : s.label_ta}</span>
+          <span>{lang === "en" ? s.authority : s.label_en}</span>
         </span>
         <span className="quiet-text code">{s.official_code}</span>
-        <span
-          className={
-            "tag " +
-            (s.coverage === "directory_only" || s.window_status === "closed"
-              ? ""
-              : "good")
-          }
-        >
-          {coverageText(s, L)}
-        </span>
         <ChevronRight aria-hidden size={18} />
       </button>
       {error && (
         <p className="error" role="alert">
-          {ERROR[error][lang]}
+          {inLang(lang, ERROR[error])}
         </p>
       )}
     </li>

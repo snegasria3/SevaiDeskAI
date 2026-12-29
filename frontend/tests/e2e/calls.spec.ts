@@ -1,9 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { online } from "./account";
+import { addCustomers, english } from "./steps";
 
 /** Calls to customers. The call itself is answered by the test, so nobody's phone rings. */
-const SHEET = `Name,Mobile,DOB
-Kavin Raja,9000000003,05-06-1990`;
+const KAVIN = {
+  Name: "Kavin Raja",
+  "Mobile number": "9000000003",
+  "Date of birth": "1990-06-05",
+};
 
 const tell = async (page: Page, text: string) => {
   const box = page.locator(".composer textarea");
@@ -21,14 +25,8 @@ test.beforeEach(async ({ context, page }) => {
   });
   await page.clock.install({ time: new Date(2026, 11, 29, 11) });
   await page.goto("/customers");
-  await page.getByRole("button", { name: "English" }).click();
-  await page.getByRole("button", { name: "Import a sheet" }).first().click();
-  await page.locator("#sheet-file").setInputFiles({
-    name: "customers.csv",
-    mimeType: "text/csv",
-    buffer: Buffer.from(SHEET),
-  });
-  await page.getByRole("button", { name: "Add them" }).click();
+  await english(page);
+  await addCustomers(page, [KAVIN]);
   await page.getByRole("link", { name: "Agent" }).click();
   await tell(page, "income certificate for Kavin Raja");
   await expect(page.locator(".top h1")).toHaveText("Income Certificate");
@@ -51,7 +49,10 @@ async function setUp(page: Page) {
   await write("Number that calls", "+91 44 0000 0000");
   await write("Calling API key", "practice-calling-key");
   await page.screenshot({ path: "test-results/calls-settings.png" });
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page
+    .locator(".key-box")
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
   await expect(page.getByText("Ready", { exact: true })).toBeVisible();
 }
 
@@ -108,7 +109,7 @@ test("a customer is called by itself when the office approves", async ({
   await expect(news).toContainText("Called on");
 });
 
-test("without a calling agent the operator hears the message and calls by phone", async ({
+test("without a calling agent the operator sends a message and rings once", async ({
   page,
 }) => {
   const said: Record<string, unknown>[] = [];
@@ -120,11 +121,20 @@ test("without a calling agent the operator hears the message and calls by phone"
   const news = page.locator(".news").last();
   await expect(news).toContainText("Approved");
   await expect(page.locator(".call-bar")).toHaveCount(0);
-  await expect(
-    news.getByRole("link", { name: "Call from your phone" }),
-  ).toBeVisible();
-  await news.getByLabel("Language of the call").selectOption("en");
-  await news.getByRole("button", { name: "Listen first" }).click();
+  await expect(news.getByRole("link", { name: "Missed call" })).toHaveAttribute(
+    "href",
+    /^tel:\+91\d{10}$/,
+  );
+  await news.getByLabel("Language of the message").selectOption("en");
+  // The words on the card are the words that WhatsApp opens with.
+  const words = await news.locator(".call-words p").innerText();
+  expect(words).toContain("Income Certificate is approved");
+  const link = await news
+    .getByRole("link", { name: "WhatsApp" })
+    .getAttribute("href");
+  expect(link).toMatch(/^https:\/\/wa\.me\/91\d{10}\?text=/);
+  expect(new URL(link!).searchParams.get("text")).toBe(words);
+  await news.getByRole("button", { name: "Voice note" }).click();
   await expect(news.locator("audio")).toBeVisible();
   expect(said[0]).toMatchObject({ lang: "en", feeling: "happy" });
   await expect(news.getByRole("link", { name: "Save" })).toHaveAttribute(

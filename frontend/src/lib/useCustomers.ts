@@ -21,10 +21,11 @@ import {
   type SentForm,
   type Waiting,
 } from "./extension";
+import { feesOf } from "./useOfficial";
 import { customerOf } from "./nextStep";
 import { copyOf } from "./prepare";
 import type { Settings } from "./settings";
-import type { AiMode, Doc } from "./types";
+import type { AiMode, Doc, Lang } from "./types";
 import type { CaseStore } from "./useCaseStore";
 import * as vault from "./vault";
 
@@ -32,6 +33,10 @@ import * as vault from "./vault";
 export function useCustomers(
   session: vault.Session | null,
   settings: Settings,
+  /** The name of the centre, as customers know it. */
+  shop: string,
+  /** What customers speak. */
+  spoken: Lang,
   ai: AiMode,
   store: CaseStore,
   /** Writes an application that a portal accepted into the register. */
@@ -98,9 +103,12 @@ export function useCustomers(
     operator: {
       id: session.account.id,
       name: session.account.name,
-      centre: session.account.centre,
+      centre: shop,
+      phone: settings.phone,
     },
     lang: settings.lang,
+    spoken,
+    state: settings.state,
     ai,
     apiKey: settings.apiKey,
   };
@@ -132,7 +140,8 @@ export function useCustomers(
             guessed,
           })),
         );
-        for (const form of sent) await onSent.current(form);
+        // The newest stands first there. What was paid comes after what was submitted.
+        for (const form of [...sent].reverse()) await onSent.current(form);
         // With the time, so a change made while this one was saved is not lost.
         saved = [
           ...changed.flatMap((c) => [c.id, `${c.id}@${c.at}`]),
@@ -149,7 +158,19 @@ export function useCustomers(
     if (!session || !ready) return;
     const timer = setTimeout(() => void share(), 250);
     return () => clearTimeout(timer);
-  }, [session, ready, customers, ai, settings.lang, settings.apiKey, share]);
+  }, [
+    session,
+    ready,
+    customers,
+    ai,
+    shop,
+    spoken,
+    settings.phone,
+    settings.state,
+    settings.lang,
+    settings.apiKey,
+    share,
+  ]);
   const watchFor = useCallback(
     (list: Waiting[]) => {
       if (JSON.stringify(list) === JSON.stringify(waiting.current)) return;
@@ -239,10 +260,18 @@ export function useCustomers(
       await saveCustomers([customer]);
       join(customer.id);
       const app = store.caseId.current;
+      const { service } = store.latest.current;
+      const about = async () => ({
+        service: service?.id ?? "",
+        label: service
+          ? { en: service.label_en, ta: service.label_ta }
+          : undefined,
+        fees: service ? await feesOf(service) : [],
+      });
       // The operator does not wait for this. Without the extension it only times out.
-      void share().then(() =>
+      void Promise.all([about(), share()]).then(([facts]) =>
         url
-          ? openInExtension(customer.id, url, app, customer.wants ?? "")
+          ? openInExtension(customer.id, url, app, facts)
           : chooseInExtension(customer.id),
       );
       return name;

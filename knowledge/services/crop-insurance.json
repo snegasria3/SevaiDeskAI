@@ -1,6 +1,7 @@
 {
  "id": "crop-insurance",
  "category": "agriculture",
+ "state": null,
  "label_en": "PMFBY crop insurance",
  "label_ta": "பயிர்க் காப்பீடு",
  "aliases": [

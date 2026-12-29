@@ -9,6 +9,7 @@ import { Thread } from "../components/Thread";
 import { useRequests } from "../lib/useRequests";
 import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
+import { inLang } from "../lib/lang";
 
 /** The agent: a conversation and nothing else. The form is a separate page at the end. */
 export function Agent() {
@@ -30,7 +31,7 @@ export function Agent() {
       {ai !== "live" && (
         <p className="hint ai-state">
           {ai === "budget"
-            ? ERROR.ai_budget[lang]
+            ? inLang(lang, ERROR.ai_budget)
             : L("AI is off.", "AI நிறுத்தத்தில் உள்ளது.")}{" "}
           <Link to="/settings">{L("Add your API key", "API விசையைச் சேர்")}</Link>
         </p>

@@ -7,6 +7,7 @@ import { STATUS_TEXT } from "../../lib/words";
 import { useWorkspace } from "../../lib/workspace";
 import { usePackage } from "../Package";
 import { ToPortal } from "../ToPortal";
+import { inLang } from "../../lib/lang";
 
 export function Finish({ service }: { service: Service }) {
   const { L, lang, evaluation, openConflicts, newCase } = useWorkspace();
@@ -46,7 +47,8 @@ export function Finish({ service }: { service: Service }) {
           <ul>
             {left.map(({ r, s }) => (
               <li key={r.id}>
-                {L(r.label_en, r.label_ta)}: {STATUS_TEXT[s.status][lang]}
+                {L(r.label_en, r.label_ta)}:{" "}
+                {inLang(lang, STATUS_TEXT[s.status])}
               </li>
             ))}
             {openConflicts.length > 0 && (

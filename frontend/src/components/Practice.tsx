@@ -6,6 +6,7 @@ import { TRIALS } from "../lib/trials";
 import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Info } from "./Info";
+import { inLang } from "../lib/lang";
 
 /** Ten applications to practise from the papers to the application number. */
 export function Practice() {
@@ -74,7 +75,7 @@ export function Practice() {
       </h2>
       {error && (
         <p className="error" role="alert">
-          {ERROR[error][lang]}
+          {inLang(lang, ERROR[error])}
         </p>
       )}
       <ul className="practice">
@@ -123,20 +124,11 @@ export function Practice() {
           {PRACTICE.map((p) => (
             <li key={p.to}>
               <a href={p.to} target="_blank" rel="noopener">
-                {p[lang]}
+                {inLang(lang, p)}
                 <ExternalLink aria-hidden size={16} />
               </a>
             </li>
           ))}
-          <li>
-            <a href="/practice/customers.csv" target="_blank" rel="noopener">
-              {L(
-                "Three invented customers, to import",
-                "மூன்று கற்பனை வாடிக்கையாளர்கள், சேர்க்க",
-              )}
-              <ExternalLink aria-hidden size={16} />
-            </a>
-          </li>
         </ul>
       </details>
     </section>

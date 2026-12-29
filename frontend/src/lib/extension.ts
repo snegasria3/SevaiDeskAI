@@ -1,4 +1,5 @@
 import type { Customer, CustomerFile } from "./details";
+import type { Both } from "./lang";
 import type { AiMode, Lang } from "./types";
 
 /**
@@ -13,8 +14,11 @@ interface Person {
   files: Omit<CustomerFile, "blob">[];
 }
 export interface LinkFacts {
-  operator: { id: string; name: string; centre: string };
+  operator: { id: string; name: string; centre: string; phone: string };
   lang: Lang;
+  /** What customers speak, and the state of the centre. */
+  spoken: Lang;
+  state: string;
   ai: AiMode;
   apiKey: string;
 }
@@ -33,6 +37,8 @@ export interface SentForm {
   trial?: true;
   /** What the office decided, read from a portal's status page. */
   status?: "approved" | "returned";
+  /** What was paid for a form that was told before, in rupees. */
+  money?: { paid: number; fee: number };
 }
 /** A submitted application whose number the extension looks for on status pages. */
 export interface Waiting {
@@ -44,7 +50,7 @@ export interface Waiting {
 }
 
 /** The extension that belongs to this version of the web app. An older one fills less. */
-const NEEDED = "1.1.0";
+const NEEDED = "1.2.0";
 export const isOld = (version: string) => {
   const [a, b] = [version, NEEDED].map((v) => v.split(".").map(Number));
   const at = a.findIndex((n, i) => n !== b[i]);
@@ -98,8 +104,8 @@ export const openInExtension = (
   person: string,
   url: string,
   app: string,
-  service: string,
-) => tell({ op: "open", person, url, app, service });
+  about: { service: string; label?: Both; fees?: number[] },
+) => tell({ op: "open", person, url, app, ...about });
 
 const asPerson = (c: Customer): Person => ({
   ...c,

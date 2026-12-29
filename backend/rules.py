@@ -142,8 +142,9 @@ def evaluate(
 def missing_message(service: Service, states: list[dict[str, Any]], lang: str) -> str:
     """What is still needed, in one sentence. Built from the rules, so it has no personal data."""
     wanted = {s["id"] for s in states if s["status"] in {"missing", "fix"}}
-    names = [getattr(r, f"label_{lang}") for r in service.requirements if r.id in wanted]
-    label = getattr(service, f"label_{lang}")
+    own = "ta" if lang == "ta" else "en"
+    names = [getattr(r, f"label_{own}") for r in service.requirements if r.id in wanted]
+    label = getattr(service, f"label_{own}")
     if not service.requirements:
         return (
             f"{label}. இதன் ஆவணப் பட்டியல் சரிபார்க்கப்படவில்லை. அதிகாரப்பூர்வ தளத்தைப் பார்க்கவும்."

@@ -8,6 +8,7 @@ import { DropArea } from "./DropArea";
 import { Kolam } from "./Kolam";
 import { Link } from "./Link";
 import { ServiceChips } from "./ServiceChips";
+import { inLang } from "../lib/lang";
 
 /** The photo and print jobs a counter gets most. */
 const QUICK: ToolName[] = [
@@ -57,7 +58,7 @@ export function Start({
             return (
               <button key={id} className="btn" onClick={() => onJob(id)}>
                 <t.icon aria-hidden size={18} />
-                {t[lang]}
+                {inLang(lang, t)}
               </button>
             );
           })}
@@ -73,10 +74,10 @@ export function Start({
               <strong>{sums.sent}</strong>{" "}
               {L("submitted today", "இன்று சமர்ப்பித்தவை")}
             </span>
-            {sums.owed > 0 && (
+            {sums.earned > 0 && (
               <span>
-                <strong>₹{sums.owed.toLocaleString("en-IN")}</strong>{" "}
-                {L("to receive", "வர வேண்டியது")}
+                <strong>₹{sums.earned.toLocaleString("en-IN")}</strong>{" "}
+                {L("earned today", "இன்றைய வருமானம்")}
               </span>
             )}
           </>

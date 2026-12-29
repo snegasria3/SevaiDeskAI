@@ -1,6 +1,7 @@
 {
  "id": "farmer-registration",
  "category": "agriculture",
+ "state": "TN",
  "label_en": "Farmer registration",
  "label_ta": "விவசாயி பதிவு",
  "aliases": [

@@ -2,6 +2,7 @@ import { LoaderCircle, Phone, X } from "lucide-react";
 import { useRoute } from "../lib/router";
 import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
+import { inLang } from "../lib/lang";
 
 /** A call that started by itself is seen, and can be stopped, on every page. */
 export function CallBar() {
@@ -14,7 +15,7 @@ export function CallBar() {
     countdown: L(`Calling ${person} in ${left}`, `${left} நொடியில் ${person}`),
     calling: L(`Calling ${person}`, `${person} அழைக்கப்படுகிறார்`),
     placed: L(`${person}'s phone is ringing`, `${person} போன் ஒலிக்கிறது`),
-    failed: ERROR[code ?? "server"][lang],
+    failed: inLang(lang, ERROR[code ?? "server"]),
   }[stage];
   return (
     <aside

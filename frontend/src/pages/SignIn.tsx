@@ -1,14 +1,17 @@
 import { UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { CentreFields, goodPhone } from "../components/CentreFields";
 import { Info } from "../components/Info";
 import { Kolam } from "../components/Kolam";
-import { LanguageButton } from "../components/LanguageButton";
+import { LanguageMenu } from "../components/LanguageMenu";
 import { api } from "../lib/api";
+import { mobileOf } from "../lib/calls";
 import { errorCode } from "../lib/case";
 import { go, useRoute } from "../lib/router";
 import { accounts, createAccount, signIn, type Account } from "../lib/vault";
 import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
+import { inLang } from "../lib/lang";
 
 /** The only way in. The rest of the app is not drawn until somebody is signed in. */
 export function SignIn() {
@@ -20,7 +23,7 @@ export function SignIn() {
           <Kolam n={2} />
           <span>SevaiDesk AI</span>
         </span>
-        <LanguageButton />
+        <LanguageMenu />
       </header>
       <main className="signin">
         {door === "loading" ? (
@@ -45,16 +48,15 @@ export function SignIn() {
   );
 }
 
+const NOBODY = { name: "", centre: "", phone: "", state: "TN" };
+type Person = typeof NOBODY;
+
 function PersonFields({
-  name,
-  setName,
-  centre,
-  setCentre,
+  person,
+  set,
 }: {
-  name: string;
-  setName: (v: string) => void;
-  centre: string;
-  setCentre: (v: string) => void;
+  person: Person;
+  set: (part: Partial<Person>) => void;
 }) {
   const { L } = useWorkspace();
   return (
@@ -63,21 +65,13 @@ function PersonFields({
         {L("Your name", "உங்கள் பெயர்")}
         <input
           required
-          value={name}
+          value={person.name}
           maxLength={60}
           autoComplete="name"
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => set({ name: e.target.value })}
         />
       </label>
-      <label>
-        {L("Centre name (optional)", "மையத்தின் பெயர் (விருப்பம்)")}
-        <input
-          value={centre}
-          maxLength={80}
-          autoComplete="organization"
-          onChange={(e) => setCentre(e.target.value)}
-        />
-      </label>
+      <CentreFields value={person} onChange={set} />
     </>
   );
 }
@@ -115,8 +109,7 @@ function CloudForm() {
   const [creating, setCreating] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const [centre, setCentre] = useState("");
+  const [person, setPerson] = useState(NOBODY);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState(problem ? "google" : "");
@@ -124,11 +117,17 @@ function CloudForm() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (creating && password.length < 10) return setError("weak_password");
+    if (creating && !goodPhone(person.phone)) return setError("phone");
     setError("");
     setBusy(true);
     try {
       const { signed_in } = creating
-        ? await api.signUp({ email, password, name, centre })
+        ? await api.signUp({
+            email,
+            password,
+            ...person,
+            phone: mobileOf(person.phone),
+          })
         : await api.signIn({ email, password });
       setPassword("");
       if (signed_in) await enterCloud();
@@ -168,8 +167,8 @@ function CloudForm() {
           : L("Sign in", "உள்நுழை")}
         <Info>
           {L(
-            "Only your email, name and centre are kept online. Customer papers never are.",
-            "உங்கள் மின்னஞ்சல், பெயர், மையம் மட்டுமே இணையத்தில் இருக்கும். வாடிக்கையாளர் ஆவணங்கள் இருக்காது.",
+            "Only what you write here is kept online. Customers and their papers never are.",
+            "இங்கு நீங்கள் எழுதுவது மட்டுமே இணையத்தில் இருக்கும். வாடிக்கையாளர்களும் அவர்களின் ஆவணங்களும் இருக்காது.",
           )}
         </Info>
       </h1>
@@ -179,7 +178,12 @@ function CloudForm() {
         </a>
       )}
       <form onSubmit={(e) => void submit(e)}>
-        {creating && <PersonFields {...{ name, setName, centre, setCentre }} />}
+        {creating && (
+          <PersonFields
+            person={person}
+            set={(part) => setPerson({ ...person, ...part })}
+          />
+        )}
         <label>
           {L("Email", "மின்னஞ்சல்")}
           <input
@@ -206,7 +210,7 @@ function CloudForm() {
         />
         {error && (
           <p className="error" role="alert">
-            {ERROR[error][lang]}
+            {inLang(lang, ERROR[error])}
           </p>
         )}
         <button className="btn main" disabled={busy || !password}>
@@ -236,14 +240,13 @@ function CloudForm() {
 
 /** Used when no account service is set up: the account exists only on this computer. */
 function DeviceForm() {
-  const { L, enter, settings } = useWorkspace();
+  const { L, lang, enter } = useWorkspace();
   const [list] = useState(accounts);
   const [chosen, setChosen] = useState<Account | null>(
     list.length === 1 ? list[0] : null,
   );
   const [creating, setCreating] = useState(!list.length);
-  const [name, setName] = useState("");
-  const [centre, setCentre] = useState("");
+  const [person, setPerson] = useState(NOBODY);
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
   const [keep, setKeep] = useState(true);
@@ -261,13 +264,13 @@ function DeviceForm() {
       return setError(
         L("The two passwords differ.", "இரண்டு கடவுச்சொற்களும் பொருந்தவில்லை."),
       );
+    if (creating && !goodPhone(person.phone))
+      return setError(inLang(lang, ERROR.phone));
     setBusy(true);
     try {
       if (creating) {
-        await enter(await createAccount(name, centre, password), {
-          ...settings,
-          keepWork: keep,
-        });
+        const own = { ...person, phone: mobileOf(person.phone) };
+        await enter(await createAccount(own, password), { keepWork: keep });
       } else {
         const session = await signIn(chosen!, password);
         if (!session)
@@ -323,7 +326,10 @@ function DeviceForm() {
       ) : (
         <form onSubmit={(e) => void submit(e)}>
           {creating && (
-            <PersonFields {...{ name, setName, centre, setCentre }} />
+            <PersonFields
+              person={person}
+              set={(part) => setPerson({ ...person, ...part })}
+            />
           )}
           <PasswordField
             label={L("Password", "கடவுச்சொல்")}

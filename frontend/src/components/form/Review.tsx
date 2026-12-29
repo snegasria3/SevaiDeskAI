@@ -4,6 +4,7 @@ import { useWorkspace } from "../../lib/workspace";
 import { Applicant } from "../Applicant";
 import { Info } from "../Info";
 import { RuleNote } from "../RuleNote";
+import { inLang } from "../../lib/lang";
 
 const FIELDS = Object.keys(FIELD) as (keyof typeof FIELD)[];
 
@@ -90,8 +91,8 @@ export function Review() {
             return (
               <li key={c.id} className={ok ? "ok" : c.level}>
                 <h3>
-                  {FIELD[c.field][lang]}
-                  <span className="tag">{ROLE[c.role]?.[lang]}</span>
+                  {inLang(lang, FIELD[c.field])}
+                  <span className="tag">{inLang(lang, ROLE[c.role])}</span>
                 </h3>
                 {c.reason !== "two_readings" && (
                   <dl>
@@ -216,14 +217,14 @@ export function Review() {
                   >
                     {Object.entries(ROLE).map(([id, text]) => (
                       <option key={id} value={id}>
-                        {text[lang]}
+                        {inLang(lang, text)}
                       </option>
                     ))}
                   </select>
                 </label>
                 {FIELDS.map((key) => (
                   <label key={key}>
-                    {FIELD[key][lang]}
+                    {inLang(lang, FIELD[key])}
                     <input
                       value={d.fields[key] ?? ""}
                       maxLength={120}
@@ -248,7 +249,7 @@ export function Review() {
         <div className="notice stack">
           {ignored.map((c) => (
             <div key={c.id}>
-              <strong>{FIELD[c.field][lang]}:</strong>{" "}
+              <strong>{inLang(lang, FIELD[c.field])}:</strong>{" "}
               {c.items.map((i) => i.value).join(" / ")}
               <RuleNote conflict={c} />
             </div>

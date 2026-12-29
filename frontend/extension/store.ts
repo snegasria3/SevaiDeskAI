@@ -3,6 +3,7 @@
  * memory and are gone when it closes. Forms, jobs and choices stay on the disk; they hold words
  * from forms, never a customer's details.
  */
+import type { Both } from "../src/lib/lang";
 import type { AiMode, Lang } from "../src/lib/types";
 import type { FileData, Mark, BoxType } from "./shapes";
 import type { Part } from "../src/lib/options";
@@ -17,8 +18,12 @@ export const APP_ORIGINS = [
 
 export interface Link {
   origin: string;
-  operator: { id: string; name: string; centre: string };
+  /** `centre` is the name customers know, `phone` the number they may call back. */
+  operator: { id: string; name: string; centre: string; phone?: string };
   lang: Lang;
+  /** What customers speak, and the state of the centre. */
+  spoken: Lang;
+  state: string;
   ai: AiMode;
   apiKey: string;
 }
@@ -81,6 +86,13 @@ export interface Job {
   id: string;
   name: string;
   steps: Step[];
+  /** Starts by itself when the web app sends a customer for this service. */
+  service?: string;
+}
+/** What a customer paid in all, and how much of it is the official fee. In rupees. */
+export interface Price {
+  paid: number;
+  fee: number;
 }
 export interface Prefs {
   typing: boolean;
@@ -114,6 +126,8 @@ export interface Sent {
   title: string;
   number: string;
   at: number;
+  /** Only the money of a form that was told before. `app` names it when the web app does not. */
+  money?: Price;
 }
 /** A submitted application of the web app that waits for the office. */
 export interface Waiting {
@@ -136,7 +150,12 @@ export interface Applying {
   /** The application of the web app, or "" when the operator opened the portal alone. */
   app: string;
   service: string;
+  /** The name of the service, and what its official pages charge. */
+  label?: Both;
+  fees?: number[];
   at: number;
+  /** Where the form was, for the next customer. */
+  start?: string;
   /** The form's title, once a form was seen in that tab. */
   title?: string;
   /** What the form's own page already said, so that it is not taken for a receipt. */
@@ -159,16 +178,28 @@ interface Disk {
   forms: Form[];
   jobs: Job[];
   prefs: Prefs;
+  /** Where the form of a service was found last time, by service. */
+  places: Record<string, string>;
+  /** What the last customer paid, by service. */
+  prices: Record<string, Price>;
 }
 export async function recall<K extends keyof Memory>(k: K) {
   return (await chrome.storage.session.get(k))[k] as Memory[K] | undefined;
 }
 export const remember = (part: Partial<Memory>) =>
-  chrome.storage.session.set(part);
+  put(chrome.storage.session, part);
 export async function load<K extends keyof Disk>(k: K) {
   return (await chrome.storage.local.get(k))[k] as Disk[K] | undefined;
 }
-export const save = (part: Partial<Disk>) => chrome.storage.local.set(part);
+export const save = (part: Partial<Disk>) => put(chrome.storage.local, part);
+/** `undefined` forgets an entry. Chrome's own `set` would leave the old one in place. */
+async function put(area: chrome.storage.StorageArea, part: object) {
+  const gone = Object.entries(part).flatMap(([k, v]) =>
+    v === undefined ? [k] : [],
+  );
+  if (gone.length) await area.remove(gone);
+  await area.set(part);
+}
 
 /** Portals that belong to SevaiDesk itself and take nothing for real. */
 export const isPractice = (url = "") =>
@@ -207,9 +238,30 @@ export async function dropFiles(keep: (person: string) => boolean) {
 export const changePerson = (person: Person) =>
   chrome.runtime.sendMessage({ to: "background", type: "change", person });
 
-/** Tells the web app that a portal took a form. */
-export const tellSent = (sent: Omit<Sent, "id" | "at">) =>
+/** Tells the web app that a portal took a form, or what was paid for one. Returns its id. */
+export const tellSent = (sent: Omit<Sent, "id" | "at">): Promise<string> =>
   chrome.runtime.sendMessage({ to: "background", type: "sent", sent });
+
+/** Opens a page for a customer. Its form is filled by itself, or by the job recorded for it. */
+export async function openFor(
+  person: Pick<Person, "id" | "trial">,
+  to: Pick<Applying, "app" | "service" | "label" | "fees"> & { url: string },
+  windowId?: number,
+) {
+  const { url: asked, ...rest } = to;
+  // Where the form was last time saves the way through the portal's menus.
+  const known = (await load("places"))?.[rest.service];
+  const url = known && !isPractice(asked) && !person.trial ? known : asked;
+  if (!/^https?:$/.test(new URL(url).protocol)) return;
+  const made = await chrome.tabs.create({ url, windowId });
+  // With an invented customer a real portal is opened only to look at it.
+  if (!made.id || (person.trial && !isPractice(url))) return;
+  const at = Date.now();
+  await remember({
+    auto: { person: person.id, tab: made.id, at },
+    applying: { ...rest, person: person.id, tab: made.id, at },
+  });
+}
 
 export type FromApp =
   | { op: "hello" }
@@ -222,5 +274,13 @@ export type FromApp =
     }
   | { op: "file"; person: string; file: string; data: FileData }
   | { op: "choose"; person: string }
-  | { op: "open"; person: string; url: string; app: string; service?: string }
+  | {
+      op: "open";
+      person: string;
+      url: string;
+      app: string;
+      service?: string;
+      label?: Both;
+      fees?: number[];
+    }
   | { op: "out" };

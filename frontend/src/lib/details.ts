@@ -1,4 +1,5 @@
 import type { Fields, Lang } from "./types";
+import { inLang } from "./lang";
 
 /** What is known about one customer. Values are plain text; dates are kept as 1998-04-12. */
 export interface CustomerFile {
@@ -306,7 +307,12 @@ export function detailFor(
 
 export function detailName(key: string, lang: Lang): string {
   if (key.startsWith(CUSTOM)) return key.slice(CUSTOM.length);
-  return DETAILS.find((d) => d.key === key)?.[lang] ?? key;
+  return (
+    inLang(
+      lang,
+      DETAILS.find((d) => d.key === key),
+    ) || key
+  );
 }
 export const isHidden = (key: string) =>
   Boolean(DETAILS.find((d) => d.key === key)?.hidden);

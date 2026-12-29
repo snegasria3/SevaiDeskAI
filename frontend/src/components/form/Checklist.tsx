@@ -11,6 +11,7 @@ import { answersTo } from "../NextCard";
 
 import { limitText } from "../../lib/limits";
 import { StatusIcon } from "./StatusIcon";
+import { inLang } from "../../lib/lang";
 export function Checklist({ service }: { service: Service }) {
   const { L, lang, job, jobFacts, evaluation, setAnswer, toggleDone, ai } =
     useWorkspace();
@@ -83,13 +84,15 @@ export function Checklist({ service }: { service: Service }) {
                           r.subject_role,
                         ) && (
                           <span className="tag">
-                            {ROLE[r.subject_role]?.[lang]}
+                            {inLang(lang, ROLE[r.subject_role])}
                           </span>
                         )}
                         {r.alternatives.length > 0 && (
                           <p>
                             {L("Any one: ", "ஏதேனும் ஒன்று: ")}
-                            {r.alternatives.map((a) => a[lang]).join(", ")}
+                            {r.alternatives
+                              .map((a) => inLang(lang, a))
+                              .join(", ")}
                           </p>
                         )}
                         {r.notes_en && <p>{L(r.notes_en, r.notes_ta)}</p>}
@@ -164,7 +167,9 @@ export function Checklist({ service }: { service: Service }) {
           )}
           <span role="status">{copied}</span>
           {voice.url && <audio controls autoPlay src={voice.url} />}
-          {voice.error && <p className="error">{ERROR[voice.error][lang]}</p>}
+          {voice.error && (
+            <p className="error">{inLang(lang, ERROR[voice.error])}</p>
+          )}
         </div>
       )}
       <Sources service={service} />

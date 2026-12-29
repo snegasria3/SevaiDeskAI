@@ -9,6 +9,9 @@ import { useGiven, useGivenValues } from "../../lib/toolFeed";
 import type { Lang } from "../../lib/types";
 import { useWorkspace } from "../../lib/workspace";
 import { CustomerPick, photoOf, useMaker, usePicture } from "./shared";
+import { LangSelect } from "../../components/LangSelect";
+import { textIn } from "../../lib/lang";
+import { useList } from "../../lib/useWords";
 
 const LINES: [string, string, string, number?][] = [
   ["name", "Name", "பெயர்"],
@@ -28,7 +31,7 @@ const LINES: [string, string, string, number?][] = [
 ];
 
 export function BiodataTool() {
-  const { L, lang } = useWorkspace();
+  const { L } = useWorkspace();
   const { busy, make, reset, view, setError } = useMaker();
   const { picture, open } = usePicture(setError);
   const [v, setV] = useState<Record<string, string>>({});
@@ -50,10 +53,11 @@ export function BiodataTool() {
   useGivenValues(({ phone, ...values }) =>
     set({ ...values, ...(phone ? { mobile: phone } : {}) }),
   );
+  useList(tongue);
   const run = () =>
     make(async () => {
       await fontsReady();
-      const T = (en: string, ta: string) => (tongue === "ta" ? ta : en);
+      const T = (en: string, ta: string) => textIn(tongue, en, ta);
       const today = new Date().toLocaleDateString("en-CA");
       const age = v.date_of_birth ? ageOn(v.date_of_birth, today) : null;
       const shown = (key: string) =>
@@ -100,20 +104,17 @@ export function BiodataTool() {
       <div className="fields">
         <label>
           {L("Language of the page", "பக்கத்தின் மொழி")}
-          <select
+          <LangSelect
             value={tongue}
-            onChange={(e) => {
+            onChange={(next) => {
               reset();
-              setTongue(e.target.value as Lang);
+              setTongue(next);
             }}
-          >
-            <option value="en">English</option>
-            <option value="ta">தமிழ்</option>
-          </select>
+          />
         </label>
         {LINES.map(([key, en, ta, max]) => (
           <label key={key}>
-            {lang === "ta" ? ta : en}
+            {L(en, ta)}
             <input
               autoComplete="off"
               type={key === "date_of_birth" ? "date" : "text"}

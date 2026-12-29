@@ -12,13 +12,14 @@ import type { Requirement, Service } from "../lib/types";
 import { ROLE } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Notes } from "./Notes";
+import { inLang } from "../lib/lang";
 
 const day = (iso: string) => iso.split("-").reverse().join("-");
 
 /** What a paper must be, in one line: which ones count, how it must look, how big it may be. */
 export function ShortNote({ requirement: r }: { requirement: Requirement }) {
   const { L, lang } = useWorkspace();
-  const any = r.alternatives.map((a) => a[lang]).join(", ");
+  const any = r.alternatives.map((a) => inLang(lang, a)).join(", ");
   const rule = L(r.notes_en, r.notes_ta);
   return (
     <>

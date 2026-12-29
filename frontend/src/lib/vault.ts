@@ -11,6 +11,9 @@ export interface Account {
   id: string;
   name: string;
   centre: string;
+  /** Given at sign-up. Settings may hold newer ones. */
+  phone?: string;
+  state?: string;
   salt: string;
   proof: string;
 }
@@ -63,6 +66,8 @@ export async function cloudSession(profile: {
   id: string;
   name: string;
   centre: string;
+  phone?: string;
+  state?: string;
   vault_key: string;
 }): Promise<Session> {
   const raw = decode64(profile.vault_key) as BufferSource;
@@ -70,8 +75,11 @@ export async function cloudSession(profile: {
     "encrypt",
     "decrypt",
   ]);
-  const { id, name, centre } = profile;
-  return { account: { id, name, centre, salt: "", proof: "" }, key };
+  const { id, name, centre, phone, state } = profile;
+  return {
+    account: { id, name, centre, phone, state, salt: "", proof: "" },
+    key,
+  };
 }
 
 /** The random 12-byte nonce goes in front of the sealed bytes. */
@@ -106,16 +114,17 @@ export async function unseal(
 }
 
 export async function createAccount(
-  name: string,
-  centre: string,
+  who: { name: string; centre: string; phone: string; state: string },
   password: string,
 ): Promise<Session> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await keyFrom(password, salt);
   const account: Account = {
     id: crypto.randomUUID(),
-    name: name.trim(),
-    centre: centre.trim(),
+    name: who.name.trim(),
+    centre: who.centre.trim(),
+    phone: who.phone,
+    state: who.state,
     salt: encode64(salt),
     proof: encode64(await seal(key, new TextEncoder().encode("sevaidesk"))),
   };

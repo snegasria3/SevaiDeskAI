@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { TRIALS } from "../../src/lib/trials";
-import { APP, beside, captcha, test } from "./edge";
+import { APP, beside, captcha, sidePanel, test } from "./edge";
+import { english } from "./steps";
 
 /**
  * The ten practice applications, each from the first press to the number in the register. AI is
@@ -27,7 +28,7 @@ for (const [id, service] of Object.entries(NAMES))
     const { details } = TRIALS[id];
     const app = await edge.newPage();
     await app.goto(APP + "/fill");
-    await app.getByRole("button", { name: "English" }).click();
+    await english(app);
     await app
       .getByRole("button", { name: new RegExp("^" + service.slice(0, 9)) })
       .filter({ hasText: details.name })
@@ -124,6 +125,34 @@ for (const [id, service] of Object.entries(NAMES))
     expect(number).toMatch(/^MAATHIRI-/);
     await portal.screenshot({ path: `test-results/practice-${id}.png` });
 
+    // The agent asks for the money, and offers a message to the customer.
+    const answer = panel.getByRole("textbox", {
+      name: "Tell the agent what to do",
+    });
+    await expect(panel.getByText(/did the customer pay in all/)).toBeVisible();
+    await answer.fill(id === "pan-new" ? "200 paid, 107 fee" : "150");
+    await answer.press("Enter");
+    if (id !== "pan-new") {
+      await expect(panel.getByText(/is the official fee/)).toBeVisible();
+      await answer.fill("60");
+      await answer.press("Enter");
+    }
+    const own = id === "pan-new" ? "₹93" : "₹90";
+    await expect(panel.getByText(new RegExp(`${own} for the`))).toBeVisible();
+    // The panel keeps looking at the page every three seconds, and tells it only once.
+    await panel.waitForTimeout(3_500);
+    await expect(panel.getByText(/^Accepted\. Number/)).toHaveCount(1);
+    // The number of an invented customer may belong to somebody, so nobody is written to.
+    await expect(panel.getByRole("link", { name: "WhatsApp" })).toHaveAttribute(
+      "href",
+      /^https:\/\/wa\.me\/\?text=/,
+    );
+    await expect(panel.getByRole("link", { name: "Missed call" })).toHaveCount(
+      0,
+    );
+    await panel.screenshot({ path: `test-results/panel-${id}.png` });
+    await panel.getByRole("button", { name: "Done", exact: true }).click();
+
     // The number the portal gave is in the register, with nothing typed.
     await app.bringToFront();
     const news = app.locator(".news").last();
@@ -134,7 +163,12 @@ for (const [id, service] of Object.entries(NAMES))
     const row = app.locator(".client-list li");
     await expect(row).toContainText(details.name);
     await expect(row).toContainText(number);
-    await expect(app.locator(".figures")).toContainText("and 1 for practice");
+    await app.getByRole("link", { name: "Earnings" }).click();
+    await expect(app.locator(".figures")).toContainText(own);
+    await expect(app.locator(".sums tbody tr")).toHaveCount(1);
+    await expect(app.locator(".day-bars figcaption")).toContainText(own);
+    await app.getByRole("link", { name: "Customers", exact: true }).click();
+    await app.getByRole("button", { name: /^Submitted/ }).click();
     if (id !== "income") return;
 
     // Later the office decides. The extension sees it on the portal's status page.
@@ -154,3 +188,43 @@ for (const [id, service] of Object.entries(NAMES))
     await expect(news).toContainText("Approved");
     await app.screenshot({ path: "test-results/practice-approved.png" });
   });
+
+test("the browser's own side panel fills the form, even when another tab is in front", async ({
+  edge,
+}) => {
+  await sidePanel(edge, true);
+  const app = await edge.newPage();
+  await app.goto(APP + "/fill");
+  await english(app);
+  await app
+    .getByRole("button", { name: /^Community/ })
+    .first()
+    .click();
+  await expect(app.getByText("Everything is ready")).toBeVisible({
+    timeout: 40_000,
+  });
+  const opened = edge.waitForEvent("page");
+  await app.getByRole("button", { name: "Fill the practice portal" }).click();
+  const portal = await opened;
+  // The operator goes back to the app as soon as the filling has started.
+  await expect(portal.locator("[name=name]")).not.toHaveValue("", {
+    timeout: 20_000,
+  });
+  await app.bringToFront();
+  await expect(portal.locator("[name=pin]")).not.toHaveValue("", {
+    timeout: 20_000,
+  });
+  await expect
+    .poll(
+      () =>
+        portal.evaluate(
+          () =>
+            document.querySelector<HTMLInputElement>("[name=photo]")?.files
+              ?.length,
+        ),
+      { timeout: 20_000 },
+    )
+    .toBe(1);
+  // What is the operator's stays empty.
+  await expect(portal.locator("[name=declaration]")).not.toBeChecked();
+});

@@ -22,6 +22,7 @@ import { NextCard } from "./NextCard";
 import { RegisterCard } from "./RegisterCard";
 import { Thinking } from "./Thinking";
 import { Words } from "./Words";
+import { inLang } from "../lib/lang";
 
 function CustomerNote({
   message: m,
@@ -35,7 +36,7 @@ function CustomerNote({
       <header>
         <strong>
           {L("For the customer", "வாடிக்கையாளருக்கு")} ·{" "}
-          {LANGUAGE[m.language]?.[lang]}
+          {inLang(lang, LANGUAGE[m.language])}
         </strong>
         <button
           className="btn quiet small"
@@ -322,7 +323,7 @@ export function Thread({ children }: { children?: ReactNode }) {
                 "The reply could not be read aloud.",
                 "பதிலைச் சத்தமாகப் படிக்க இயலவில்லை.",
               )
-            : ERROR[voiceError][lang]}
+            : inLang(lang, ERROR[voiceError])}
         </p>
       )}
       <div ref={end} />
