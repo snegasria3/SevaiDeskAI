@@ -19,6 +19,7 @@ export function Files({ service }: { service: Service }) {
     job,
     evaluation,
     addFiles,
+    addSamplePack,
     ai,
     thinking,
     readAgain,
@@ -31,16 +32,18 @@ export function Files({ service }: { service: Service }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<{ name: string; code: string }[]>([]);
   const [adjusting, setAdjusting] = useState<string | null>(null);
-  async function add(load: Promise<File[]> | File[], requirement?: string) {
+  async function prepareFiles(load: () => ReturnType<typeof addFiles>) {
     setBusy(true);
     setFailed([]);
     try {
-      setFailed(await addFiles(await load, requirement));
+      setFailed(await load());
       if (ai === "live" && !thinking) void readAgain();
     } finally {
       setBusy(false);
     }
   }
+  const add = (files: File[], requirement?: string) =>
+    prepareFiles(() => addFiles(files, requirement));
   const status = (id: string) =>
     evaluation?.requirements.find((r) => r.id === id);
   const slots = service.requirements.filter(
@@ -101,17 +104,12 @@ export function Files({ service }: { service: Service }) {
           </Info>
         </span>
         {["income", "tnpsc-group4"].includes(service.id) &&
-          !job.docs.length && (
+          !job.docs.length &&
+          !job.customer && (
             <button
               className="btn"
               disabled={busy}
-              onClick={() =>
-                void add(
-                  import("../../lib/samples").then((m) =>
-                    m.samplePack(service),
-                  ),
-                )
-              }
+              onClick={() => void prepareFiles(() => addSamplePack(service))}
             >
               {L("Try with sample papers", "மாதிரி ஆவணங்களுடன் முயல்க")}
             </button>

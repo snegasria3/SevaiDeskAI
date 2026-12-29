@@ -29,6 +29,7 @@ import type {
   AiMode,
   Answer,
   Evaluation,
+  Service,
   ServiceSummary,
   State,
 } from "./types";
@@ -536,6 +537,30 @@ function useWorkspaceValue() {
       (await newCase()) && (await fillTrial(id)),
     [fillTrial, newCase],
   );
+  /** The document-reading sample is also a practice case from its first paper. */
+  const startSample = useCallback(async (): Promise<boolean> => {
+    if (!(await newCase())) return false;
+    setJob((j) => ({ ...j, trial: true }));
+    return openService("income");
+  }, [newCase, openService, setJob]);
+  const addSamplePack = useCallback(
+    async (service: Service) => {
+      const current = run.current;
+      const { samplePack } = await import("./samples");
+      const files = await samplePack(service);
+      const job = latest.current;
+      if (
+        current !== run.current ||
+        job.service?.id !== service.id ||
+        job.customer ||
+        job.docs.length
+      )
+        return [];
+      setJob((j) => ({ ...j, trial: true }));
+      return addFiles(files);
+    },
+    [addFiles, latest, run, setJob],
+  );
   const { door } = account;
   /** Saves, then closes everything. Online, the session also ends on the server. */
   const lock = useCallback(() => {
@@ -631,6 +656,8 @@ function useWorkspaceValue() {
     saveDetails,
     addPicture,
     startTrial,
+    startSample,
+    addSamplePack,
     startJob,
     endJob,
     ...toolJobs,

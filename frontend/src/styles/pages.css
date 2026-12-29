@@ -212,6 +212,9 @@
 }
 
 /* Ten applications to practise */
+.practice-help {
+  color: var(--soft);
+}
 .practice {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

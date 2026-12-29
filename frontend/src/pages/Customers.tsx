@@ -81,8 +81,8 @@ export function Customers() {
         <p className="notice warn">
           <span className="grow">
             {L(
-              "Saving is off. This list is gone when you close the page.",
-              "சேமிப்பு நிறுத்தத்தில் உள்ளது. பக்கத்தை மூடினால் இந்தப் பட்டியல் போய்விடும்.",
+              "Saving is off. New work stays until you close this page.",
+              "சேமிப்பு அணைக்கப்பட்டுள்ளது. இந்தப் பக்கத்தை மூடும் வரை புதிய பணிகள் இருக்கும்.",
             )}
           </span>
           <Link to="/settings">{L("Settings", "அமைப்புகள்")}</Link>

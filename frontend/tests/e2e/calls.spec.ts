@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { online } from "./account";
-import { addCustomers, english } from "./steps";
+import { addCustomers, enableSaving, english } from "./steps";
 
 /** Calls to customers. The call itself is answered by the test, so nobody's phone rings. */
 const KAVIN = {
@@ -24,8 +24,10 @@ test.beforeEach(async ({ context, page }) => {
     throw new Error("AI was asked");
   });
   await page.clock.install({ time: new Date(2026, 11, 29, 11) });
-  await page.goto("/customers");
+  await page.goto("/settings");
   await english(page);
+  await enableSaving(page);
+  await page.getByRole("link", { name: "Customers" }).click();
   await addCustomers(page, [KAVIN]);
   await page.getByRole("link", { name: "Agent" }).click();
   await tell(page, "income certificate for Kavin Raja");

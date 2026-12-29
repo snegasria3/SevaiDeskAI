@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
 import { readFile } from "node:fs/promises";
 import { online } from "./account";
-import { addCustomers, english } from "./steps";
+import { addCustomers, enableSaving, english } from "./steps";
 
 /** Jobs in the talk, saved customers and the register. AI is off, so all of this is free. */
 const PEOPLE = [
@@ -161,6 +161,8 @@ test("a number is covered for good and files get readable names", async ({
 test("a saved customer comes back by name, and an application is remembered", async ({
   page,
 }) => {
+  await page.getByRole("link", { name: "Settings" }).click();
+  await enableSaving(page);
   await threeCustomers(page);
   await tell(page, "income certificate for Kavin Raja");
   await expect(page.locator(".top h1")).toHaveText("Income Certificate");
@@ -222,9 +224,15 @@ test("a saved customer comes back by name, and an application is remembered", as
 test("a customer typed in the talk is saved without asking", async ({
   page,
 }) => {
+  await page.getByRole("link", { name: "Settings" }).click();
+  await enableSaving(page);
   await page.goto("/services");
   await page.getByRole("searchbox").fill("Udyam");
   await page.locator(".service").first().click();
+  const next = page.locator(".next");
+  await expect(next).toContainText("already have an Udyam number");
+  await next.getByRole("button", { name: "No", exact: true }).click();
+  await expect(next).toContainText("need GST registration");
   await page
     .locator(".next")
     .getByRole("button", { name: "No", exact: true })

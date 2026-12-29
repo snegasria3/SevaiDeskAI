@@ -1,6 +1,7 @@
 import io
 import json
 import wave
+from typing import Any
 
 import httpx
 import pytest
@@ -35,7 +36,7 @@ class FakeSarvam:
         return reply if isinstance(reply, httpx.Response) else httpx.Response(200, json=reply)
 
 
-def chat(content="", *calls):
+def chat(content: str | None = "", *calls):
     tools = [
         {"id": f"c{i}", "type": "function", "function": {"name": n, "arguments": json.dumps(a)}}
         for i, (n, a) in enumerate(calls)
@@ -132,7 +133,7 @@ def test_ai_is_closed_to_strangers(make, monkeypatch):
     assert client.get("/api/health").json()["ai"] == "live"
     monkeypatch.setenv("VERCEL", "1")
     assert client.get("/api/health").json()["ai"] == "off"
-    assert code(client.post("/api/agent", json=ask)) == "ai_off"
+    assert code(client.post("/api/agent", json=ask)) == "accounts_unavailable"
     assert not fake.sent
 
 
@@ -188,7 +189,7 @@ def test_agent_always_ends_with_an_answer(make):
 
 def test_empty_model_answer_falls_back_to_the_rules(make):
     client, fake = make(chat("\n"), chat(""))
-    body = {"text": "what is left", "service_id": "income", "lang": "en"}
+    body: dict[str, Any] = {"text": "what is left", "service_id": "income", "lang": "en"}
     differs = {"field": "date_of_birth", "role": "applicant", "reason": "value", "file_ids": []}
     body["mismatches"] = [differs]
     reply = final(client.post("/api/agent", json=body))["reply"]

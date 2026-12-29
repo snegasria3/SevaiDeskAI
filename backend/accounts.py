@@ -212,6 +212,8 @@ def account_routes(accounts: Accounts, hosted: bool) -> APIRouter:
 
     @api.get("/options")
     def options():
+        if hosted and not accounts.on:
+            raise HTTPException(503, {"code": "accounts_unavailable"})
         return {
             "accounts": "cloud" if accounts.on else "device",
             "google": accounts.on and accounts.has_google(),

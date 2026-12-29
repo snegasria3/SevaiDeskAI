@@ -80,11 +80,12 @@ export function useCustomers(
     async (list: Customer[]) => {
       if (!session) return;
       for (const c of list)
-        await vault.put(session, "customer/" + c.id, await vault.pack(c));
+        if (!c.trial && settings.keepWork)
+          await vault.put(session, "customer/" + c.id, await vault.pack(c));
       const ids = new Set(list.map((c) => c.id));
       show([...list, ...latest.current.filter((c) => !ids.has(c.id))]);
     },
-    [session, show],
+    [session, settings.keepWork, show],
   );
   const removeCustomer = useCallback(
     async (id: string) => {
@@ -249,7 +250,12 @@ export function useCustomers(
       if (!customer) return null;
       const { name, name_ta } = customer.fields;
       if (/[\u0b80-\u0bff]/.test(name)) customer.fields.name_ta ||= name;
-      else if (!name_ta && ai === "live" && settings.readPapers) {
+      else if (
+        !customer.trial &&
+        !name_ta &&
+        ai === "live" &&
+        settings.readPapers
+      ) {
         // A form may want the name in Tamil too. The operator sees it before it is used.
         const tamil = await api.tamilName(name).catch(() => null);
         if (tamil?.name) {

@@ -4,7 +4,7 @@ import { unzipSync } from "fflate";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { deviceOnly, online } from "./account";
 import { photograph, PAPERS } from "./photos";
-import { addCustomers, english as inEnglish } from "./steps";
+import { addCustomers, enableSaving, english as inEnglish } from "./steps";
 
 test.beforeEach(async ({ page, context }) => {
   await online(context);
@@ -88,6 +88,38 @@ async function picture(page: Page, width: number, height: number) {
 }
 
 type Papers = { name: string; mimeType: string; buffer: Buffer };
+
+/** Synthetic uploads enter the same path as an operator's own files. */
+async function uploadCounterPapers(page: Page) {
+  await step(page, 2);
+  const files = await Promise.all([
+    picture(page, 300, 400).then((p) => ({
+      ...p,
+      name: "applicant-photo.jpg",
+    })),
+    pdf(
+      "Practice address proof",
+      "Name: Meena Ravi",
+      "Date of birth: 12/04/1998",
+    ).then((p) => ({ ...p, name: "address-proof.pdf" })),
+    pdf("Practice PAN copy, family head", "Name: Ravi Kumar").then((p) => ({
+      ...p,
+      name: "pan-family-head.pdf",
+    })),
+    pdf(
+      "Practice self-declaration",
+      "Name: Meena Ravi",
+      "Date of birth: 21/04/1998",
+    ).then((p) => ({ ...p, name: "self-declaration.pdf" })),
+    pdf(
+      "Practice salary certificate",
+      "Name: Ravi Kumar",
+      "Monthly salary: 18500",
+    ).then((p) => ({ ...p, name: "salary-certificate.pdf" })),
+  ]);
+  await page.locator(".drop input[type=file]").first().setInputFiles(files);
+}
+
 /** Files wait in the message box until they are sent. */
 async function sendPapers(page: Page, files: Papers | Papers[]) {
   const count = [files].flat().length;
@@ -130,6 +162,8 @@ test("income certificate from Tamil search to ZIP @phone", async ({ page }) => {
   await inEnglish(page);
   // One question at a time, answered with a tap or by typing.
   const next = page.locator(".next");
+  await expect(next).toContainText("CAN number");
+  await next.getByRole("button", { name: "Yes", exact: true }).click();
   await expect(next).toContainText(/salary/i);
   await next.getByRole("button", { name: "Yes" }).click();
   await expect(next).toContainText(/land/i);
@@ -467,7 +501,12 @@ test("assistant shows what it did and falls back to search", async ({
   await expect(page.locator(".turn .words")).toHaveText(
     "The income certificate is open.",
   );
-  // The salary question was answered already, so the next one is asked.
+  // The salary answer is kept while the earlier CAN question is answered.
+  await expect(page.locator(".next")).toContainText("CAN number");
+  await page
+    .locator(".next")
+    .getByRole("button", { name: "Yes", exact: true })
+    .click();
   await expect(page.locator(".next")).toContainText(/land/i);
   await page.getByRole("link", { name: "SevaiDesk AI" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
@@ -915,7 +954,7 @@ test("an unclear reading is shown once and the operator decides", async ({
   await expect(item).toContainText("What does the paper say?");
   await expect(item.getByText("13/04/1998")).toHaveCount(1);
   await item.getByRole("button", { name: "12/04/1998" }).click();
-  await expect(item).toHaveCount(0);
+  await expect(item).toHaveClass("ok");
 });
 test("the first look settles a misread date, and nothing more is paid", async ({
   page,
@@ -976,7 +1015,12 @@ test("PAN notes name each proof and the fee, and one Aadhaar serves two proofs @
   await page.locator(".service").first().click();
   const next = page.locator(".next");
   await expect(next.locator(".replies button").first()).toBeVisible();
-  await next.getByRole("button", { name: "No", exact: true }).click();
+  const no = next.getByRole("button", { name: "No", exact: true });
+  await no.click();
+  await expect(next).toContainText("under 18");
+  await no.click();
+  await expect(next).toContainText("free e-PAN");
+  await no.click();
   const brief = page.locator(".brief");
   await expect(brief).toContainText("Proof of address");
   await expect(brief.locator("footer a").first()).toHaveAttribute(
@@ -1060,6 +1104,7 @@ test("account keeps cases and the key encrypted, and opens them again", async ({
   });
   await signUp(page);
   await page.getByRole("link", { name: "Settings" }).click();
+  await enableSaving(page);
   await page.getByLabel("Your Sarvam API key").fill(key);
   await page.getByRole("button", { name: "Save key" }).click();
   await expect(page.getByText("The key works.")).toBeVisible();
@@ -1071,7 +1116,7 @@ test("account keeps cases and the key encrypted, and opens them again", async ({
   await page.getByRole("searchbox").fill("REV-103");
   await page.locator(".service").first().click();
   await toForm(page);
-  await samples(page);
+  await uploadCounterPapers(page);
   await expect(page.locator(".pages li")).toHaveCount(5, { timeout: 30_000 });
   await expect(page.getByText("Saved", { exact: true })).toBeVisible({
     timeout: 15_000,
@@ -1247,14 +1292,15 @@ test("nobody gets in without an account @phone", async ({ page, context }) => {
   const state = await online(context, false);
   for (const path of ["/", "/services", "/prepare", "/tools", "/settings"]) {
     await page.goto(path);
-    await expect(page.locator("input[type=password]")).toBeVisible();
-    await expect(page.locator("nav, .composer, .panel")).toHaveCount(0);
+    await expect(page.locator(".landing-nav")).toBeVisible();
+    await expect(page.locator(".composer")).toHaveCount(0);
   }
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - innerWidth,
     ),
   ).toBeLessThanOrEqual(0);
+  await page.goto("/signin");
   await inEnglish(page);
   await expect(page.getByText(/guest/i)).toHaveCount(0);
   await expect(
@@ -1266,7 +1312,8 @@ test("nobody gets in without an account @phone", async ({ page, context }) => {
   await expect(page.getByRole("alert")).toContainText("not right");
   await page.getByLabel("Password").fill("practice words 42");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  // The page they asked for opens, and a refresh does not ask again.
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  // The authenticated workspace survives a refresh.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -1275,7 +1322,7 @@ test("nobody gets in without an account @phone", async ({ page, context }) => {
   await expect(page.locator("input[type=password]")).toBeVisible();
   await expect.poll(() => state.calls).toContain("signout");
   await page.goBack();
-  await expect(page.locator("nav")).toHaveCount(0);
+  await expect(page.locator(".composer")).toHaveCount(0);
 });
 
 test("creating an account asks for a strong password, then for the email", async ({
@@ -1284,7 +1331,7 @@ test("creating an account asks for a strong password, then for the email", async
 }) => {
   await context.unroute("**/api/auth/**");
   await online(context, false);
-  await english(page);
+  await english(page, "/signin");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.getByLabel("Your name").fill("Practice Operator");
   await expect(page.getByLabel("Centre name")).toHaveAttribute(
@@ -1330,9 +1377,10 @@ test("an old session is renewed quietly, and an ended one closes the app", async
   await refused(1);
   await page.getByRole("searchbox").fill("REV-103");
   await page.locator(".service").first().click();
-  await expect(page.getByRole("link", { name: /^Open the form,/ })).toHaveText(
-    /of/,
-  );
+  await expect(page.getByRole("link", { name: "Open the form" })).toBeVisible();
+  await expect
+    .poll(() => state.calls.filter((c) => c === "session").length)
+    .toBeGreaterThan(1);
   expect(state.calls.filter((c) => c === "session").length).toBeGreaterThan(1);
   state.in = false;
   await refused(5);
@@ -1344,6 +1392,7 @@ test("cases of an online account open again after signing in", async ({
   page,
 }) => {
   await english(page, "/settings");
+  await enableSaving(page);
   await page.getByRole("link", { name: "Services" }).click();
   await page.getByRole("searchbox").fill("REV-103");
   await page.locator(".service").first().click();
@@ -1365,27 +1414,32 @@ test("PAN: the 2023 question is only for a child", async ({ page }) => {
   await page.getByRole("searchbox").fill("New PAN");
   await page.locator(".service").first().click();
   const next = page.locator(".next");
+  await expect(next).toContainText("already have a PAN");
+  await next.getByRole("button", { name: "No", exact: true }).click();
   await expect(next).toContainText("under 18");
+  await next.getByRole("button", { name: "No", exact: true }).click();
+  await expect(next).toContainText("free e-PAN");
   await next.getByRole("button", { name: "No", exact: true }).click();
   await expect(page.locator(".log")).not.toContainText("2023");
   await toForm(page);
-  await expect(page.locator(".questions fieldset")).toHaveCount(1);
+  await expect(page.locator(".questions fieldset")).toHaveCount(3);
   await expect(page.locator(".req.missing")).toHaveCount(5);
   await expect(page.locator(".req.question")).toHaveCount(0);
-  await page.getByRole("radio", { name: "Yes" }).check();
-  await expect(page.locator(".questions fieldset")).toHaveCount(2);
+  const age = page.locator("fieldset").filter({ hasText: "under 18" });
+  await age.getByRole("radio", { name: "Yes", exact: true }).check();
+  await expect(page.locator(".questions fieldset")).toHaveCount(3);
   await expect(page.locator(".questions")).toContainText(
     "Was the child born on or after 1 October 2023?",
   );
-  await page.locator("fieldset").nth(1).getByText("Yes").click();
+  await page
+    .locator("fieldset")
+    .filter({ hasText: "October 2023" })
+    .getByRole("radio", { name: "Yes", exact: true })
+    .check();
   await expect(page.locator(".req.missing")).toHaveCount(5);
   await expect(page.locator(".reqs").first()).toContainText("Child's Aadhaar");
   // Back to an adult: the child's answer no longer counts.
-  await page
-    .locator("fieldset")
-    .first()
-    .getByText("No", { exact: true })
-    .click();
+  await age.getByRole("radio", { name: "No", exact: true }).check();
   await expect(page.locator(".reqs").first()).toContainText(
     "Proof of identity",
   );
@@ -1412,7 +1466,9 @@ test("an answer about the rules shows its official source", async ({
 test("customers are added, found, taken away as a sheet and deleted @phone", async ({
   page,
 }) => {
-  await english(page, "/customers");
+  await english(page, "/settings");
+  await enableSaving(page);
+  await page.getByRole("link", { name: "Customers" }).click();
   await page.getByRole("button", { name: "Add customer" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Meena Ravi");
   await page.getByLabel("Mobile number").fill("9000000001");
@@ -1460,7 +1516,7 @@ test("customers are added, found, taken away as a sheet and deleted @phone", asy
 
 test("checked papers become a customer for the portal", async ({ page }) => {
   await open(page, "REV-103");
-  await samples(page);
+  await uploadCounterPapers(page);
   await expect(page.locator(".pages li")).toHaveCount(5, { timeout: 30_000 });
   await step(page, 4);
   const fill = page.getByRole("button", { name: "Fill on the portal" });
@@ -1475,7 +1531,7 @@ test("checked papers become a customer for the portal", async ({ page }) => {
   expect(Object.keys(unzipSync(new Uint8Array(await zip.body())))).toContain(
     "manifest.json",
   );
-  await page.goto("/customers");
+  await page.getByRole("link", { name: "Customers", exact: true }).click();
   await page.locator(".client-list .case-open").first().click();
   await expect(page.getByLabel("Date of birth")).toHaveValue("1998-04-12");
   await expect(page.locator(".file-chips li")).not.toHaveCount(0);
@@ -1524,7 +1580,7 @@ test("a chat message goes to AI and nothing is put in the operator's mouth", asy
   await expect(page.locator(".say.you")).toHaveText([
     "i need to apply new pan",
   ]);
-  await expect(page.getByText(/under 18/)).toHaveCount(1);
+  await expect(page.locator(".next")).toContainText("already have a PAN?");
   await box.fill("why do you ask that?");
   await box.press("Enter");
   await expect(page.getByText(/Because a child/)).toBeVisible();
@@ -1598,8 +1654,16 @@ test("papers wait for a message, answer the questions, and the rest is typed @ph
   await box.press("Enter");
 
   const next = page.locator(".next");
+  await expect(next).toContainText("already have a PAN", { timeout: 30_000 });
+  await next.getByRole("button", { name: "No", exact: true }).click();
+  await expect(next).toContainText("free e-PAN", { timeout: 30_000 });
+  await next.getByRole("button", { name: "No", exact: true }).click();
   await expect(next).toContainText("Mobile number", { timeout: 30_000 });
-  await expect(page.locator(".say.you")).toHaveText(["new pan for her"]);
+  await expect(page.locator(".say.you")).toHaveText([
+    "new pan for her",
+    "No",
+    "No",
+  ]);
   // The age, Aadhaar number and village came from the papers, so nobody asks.
   await expect(page.locator(".brief .fact").first()).toContainText("Age 28");
   await expect(next.locator(".wanted li")).not.toContainText([
@@ -1706,7 +1770,8 @@ test("the screen speaks ten languages and remembers the choice @phone", async ({
 test("what customers paid becomes the earnings of the day and the month @phone", async ({
   page,
 }) => {
-  await english(page);
+  await english(page, "/settings");
+  await enableSaving(page);
   await askFor(page, "income certificate");
   await page
     .getByRole("button", { name: "Income Certificate", exact: true })

@@ -62,6 +62,44 @@ test("the example plays once and can be played again", async ({
   await expect(demo.locator(".demo-list")).toContainText("5-இல் 0 தயார்");
 });
 
+test("the invented document sample stays in practice @phone", async ({
+  page,
+  context,
+}, testInfo) => {
+  await online(context);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/fill");
+  await english(page);
+  const title = page.getByRole("heading", { name: "Fill forms" });
+  await expect(title).toBeVisible();
+  await expect(
+    page.getByText("Try New PAN first.", { exact: false }),
+  ).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("practice-light.png") });
+  await page.getByRole("button", { name: "Use dark colours" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.screenshot({ path: testInfo.outputPath("practice-dark.png") });
+  await page.getByText("More to try").click();
+  await page.getByRole("button", { name: /^Sample case/ }).click();
+  await expect(page.getByText(/I straightened and sorted/)).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByRole("link", { name: /^Open the form/ }).click();
+  await page
+    .locator(".steps")
+    .getByRole("button", { name: /Download/ })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Fill on the portal" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "See the real portal" }),
+  ).toBeVisible();
+});
+
 test("questions come first, then the papers, the cost and the steps @phone", async ({
   page,
   context,

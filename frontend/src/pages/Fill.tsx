@@ -41,8 +41,8 @@ export function Fill() {
               {L("The extension is connected.", "நீட்டிப்பு இணைக்கப்பட்டுள்ளது.")}
             </strong>{" "}
             {L(
-              "Open a portal, then press the SevaiDesk button in the browser bar.",
-              "போர்டலைத் திறந்து, உலாவியின் மேற்பட்டியில் SevaiDesk பொத்தானை அழுத்தவும்.",
+              "Choose a practice application below or open the extension beside your portal.",
+              "கீழே ஒரு பயிற்சி விண்ணப்பத்தைத் தேர்வு செய்யவும் அல்லது உங்கள் போர்டலுக்கு அருகில் நீட்டிப்பைத் திறக்கவும்.",
             )}
           </p>
         </div>

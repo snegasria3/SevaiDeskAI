@@ -1,6 +1,17 @@
 # Testing
 
-Last full run: 29 December 2026, Windows 11.
+## Hackathon release checks, 29 December 2026
+
+- Backend: 244 tests passed with mocked providers, including hosted sign-in misconfiguration.
+- Frontend: 313 unit tests passed. The production web app and browser extension built successfully.
+- Edge: all ten invented applications reached a receipt with the real extension and AI off. A separate test used Edge’s own side panel.
+- The first broad browser run passed 82 checks. After updating stale assertions and fixing the release issues, all previously failing paths passed in focused desktop and phone reruns. The paid browser test was skipped.
+- Rule retrieval: 43 of 44 fixed questions passed. The ambiguous PAN correction case remains a known miss.
+- One live Tamil Sarvam agent check opened the new-PAN service and produced a reply. The three model calls reserved an estimated ₹0.37. It used invented text and did not upload documents.
+
+The public Vercel health endpoint, cloud-account configuration and extension download responded before this release. Consult the production smoke checks in [Deployment](deploy.md#part-3-check-it) after each push.
+
+## Earlier validation notes
 
 | Check | Result |
 |---|---|

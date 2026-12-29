@@ -37,7 +37,7 @@ You need two values for Vercel: `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. D
 ### 4. Set up email sign-in
 
 1. Open **Authentication → Sign In / Providers**.
-2. Turn **Confirm email** off and save. Supabase's own email service is only for trying things out and does not write to everyone. With it off, nobody's address is checked, so connect your own email service before real use.
+2. For real operator accounts, configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) and keep **Confirm email** enabled. For an isolated hackathon rehearsal, you can use an operator account you create in the dashboard and verify ahead of time.
 3. Open **Email**, set the minimum password length to `10`, and save.
 
 ### 5. Copy two values
@@ -77,7 +77,7 @@ New values work only after a new deployment.
 
 ## Part 3: Check it
 
-1. Open [/api/auth/options](https://sevaidesk-ai.vercel.app/api/auth/options). `accounts` should say `cloud`. If it says `device`, a value is missing or misspelled, or step 8 was skipped.
+1. Open [/api/auth/options](https://sevaidesk-ai.vercel.app/api/auth/options). `accounts` should say `cloud`. A 503 means the deployed function does not have both Supabase settings.
 2. Open the app and create an account.
 3. Sign in with the same account on another device.
 

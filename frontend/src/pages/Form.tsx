@@ -43,6 +43,9 @@ export function Form() {
           <ArrowLeft aria-hidden size={18} />
         </Link>
       }
+      after={
+        job.trial && <span className="tag info">{L("Practice", "பயிற்சி")}</span>
+      }
       actions={
         service && (
           <a

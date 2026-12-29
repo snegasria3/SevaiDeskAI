@@ -40,7 +40,7 @@ def ring(tmp_path):
             seen.append(request)
             return answer
 
-        config = Settings(_env_file=None, usage_file=tmp_path / "u.jsonl")
+        config = Settings(_env_file=None, usage_file=tmp_path / "u.jsonl")  # type: ignore[call-arg]
         calls = Calls(httpx.MockTransport(fake), at(hour))
         app = create_app(config, None, Official(False), calls=calls)
         return TestClient(app, base_url=BASE, headers=HEADERS), seen

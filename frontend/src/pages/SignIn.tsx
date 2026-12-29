@@ -289,7 +289,7 @@ function DeviceForm() {
   const [person, setPerson] = useState(NOBODY);
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
-  const [keep, setKeep] = useState(true);
+  const [keep, setKeep] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 

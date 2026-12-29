@@ -11,6 +11,7 @@ import { inLang } from "../lib/lang";
 /** Ten applications to practise from the papers to the application number. */
 export function Practice() {
   const { L, lang, ai, catalogue, applications, post, ...w } = useWorkspace();
+  const readsSample = ai === "live" && w.settings.readPapers;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   async function start(id: string, work: () => Promise<unknown>) {
@@ -40,9 +41,8 @@ export function Practice() {
   const sample = () =>
     start("sample", async () => {
       const { sampleCase } = await import("../lib/samples");
-      const files = await sampleCase(ai === "live");
-      if (!(await w.newCase()) || !(await w.openService("income"))) return;
-      setBusy(null);
+      const files = await sampleCase(readsSample);
+      if (!(await w.startSample())) return;
       post({
         who: "ai",
         text: L(
@@ -73,6 +73,12 @@ export function Practice() {
           )}
         </Info>
       </h2>
+      <p className="practice-help">
+        {L(
+          "Try New PAN first. The extension fills the practice portal without an AI key.",
+          "முதலில் புதிய பான் அட்டையை முயற்சிக்கவும். AI விசையின்றி நீட்டிப்பு பயிற்சிப் படிவத்தை நிரப்பும்.",
+        )}
+      </p>
       {error && (
         <p className="error" role="alert">
           {inLang(lang, ERROR[error])}
@@ -114,10 +120,25 @@ export function Practice() {
         <ul className="portals">
           <li>
             <button disabled={busy !== null} onClick={() => void sample()}>
-              {L(
-                "Sample case: photos of papers with one wrong date",
-                "மாதிரிப் பணி: ஒரு தவறான தேதியுடன் ஆவணப் படங்கள்",
-              )}
+              <span className="two-line">
+                <strong>
+                  {L(
+                    "Sample case: photos of papers with one wrong date",
+                    "மாதிரிப் பணி: ஒரு தவறான தேதியுடன் ஆவணப் படங்கள்",
+                  )}
+                </strong>
+                <span>
+                  {readsSample
+                    ? L(
+                        "Read invented papers with Sarvam AI",
+                        "Sarvam AI மூலம் கற்பனை ஆவணங்களைப் படி",
+                      )
+                    : L(
+                        "Manual review · Enable AI reading to extract and compare dates",
+                        "கைமுறைச் சரிபார்ப்பு · தேதிகளைப் படித்து ஒப்பிட AI வாசிப்பை இயக்கவும்",
+                      )}
+                </span>
+              </span>
               <CirclePlay aria-hidden size={16} />
             </button>
           </li>

@@ -232,3 +232,16 @@ def test_without_supabase_accounts_stay_on_the_computer(tmp_path):
     assert client.get("/api/auth/options").json() == {"accounts": "device", "google": False}
     assert client.post("/api/auth/signin", json=GOOD).status_code == 404
     assert client.post("/api/search", json={"text": "income"}).status_code == 200
+
+
+def test_hosted_app_does_not_fall_back_to_device_accounts(tmp_path, monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    config = Settings(_env_file=None, usage_file=tmp_path / "u.jsonl")  # type: ignore[call-arg]
+    client = TestClient(
+        create_app(config, None, Official(False)),
+        base_url=BASE,
+        headers={"Origin": BASE, "X-SevaiDesk": "1"},
+    )
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/api/auth/options").status_code == 503
+    assert client.post("/api/search", json={"text": "income"}).status_code == 503

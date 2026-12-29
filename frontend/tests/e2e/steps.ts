@@ -4,6 +4,9 @@ import type { Page } from "@playwright/test";
 export const english = (page: Page) =>
   page.getByLabel("மொழி", { exact: true }).selectOption("en");
 
+export const enableSaving = (page: Page) =>
+  page.getByRole("switch", { name: "Save customers and applications" }).check();
+
 /** Adds invented customers by hand, on the Customers page. The first field is the name. */
 export async function addCustomers(
   page: Page,

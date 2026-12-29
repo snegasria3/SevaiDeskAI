@@ -41,7 +41,7 @@ export const DEFAULTS: Settings = {
   readPapers: true,
   speak: true,
   caseLimit: 25,
-  keepWork: true,
+  keepWork: false,
   keepDays: 7,
   lockMinutes: 15,
   calls: NO_CALLS,

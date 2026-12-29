@@ -153,6 +153,7 @@ export function SettingsPage() {
     lock,
     removeAccount,
   } = useWorkspace();
+  const customerList = customers.filter((customer) => !customer.trial);
   const [key, setKey] = useState("");
   const [state, setState] = useState<"" | "busy" | "good" | string>("");
   const [sure, setSure] = useState(false);
@@ -387,10 +388,10 @@ export function SettingsPage() {
             </span>
             <button
               className="btn"
-              disabled={!customers.length}
+              disabled={!customerList.length}
               onClick={() =>
                 download(
-                  new Blob([toCsv(customers, (k) => detailName(k, lang))], {
+                  new Blob([toCsv(customerList, (k) => detailName(k, lang))], {
                     type: "text/csv",
                   }),
                   "sevaidesk-customers.csv",

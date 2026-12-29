@@ -568,7 +568,7 @@ test("goes from checked papers to the portal in one press", async ({
   await app.goto(APP + "/services");
   await app.getByRole("searchbox").fill("REV-103");
   await app.locator(".service").first().click();
-  await app.getByRole("link", { name: /^Open the form,/ }).click();
+  await app.getByRole("link", { name: /^Open the form/ }).click();
   await app.locator(".steps button").nth(1).click();
   await app.getByRole("button", { name: "Try with sample papers" }).click();
   await expect(app.locator(".pages li")).toHaveCount(5, { timeout: 60_000 });
@@ -576,7 +576,7 @@ test("goes from checked papers to the portal in one press", async ({
   await app.locator('input[value="21/04/1998"]').fill("12/04/1998");
   await app.locator(".steps button").nth(3).click();
   const opened = edge.waitForEvent("page");
-  await app.getByRole("button", { name: "Practice portal" }).click();
+  await app.getByRole("button", { name: "Fill the practice portal" }).click();
   const portal = await opened;
   await expect(portal).toHaveURL(/f=income/);
   await beside(edge, portal);
@@ -766,6 +766,10 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
   const next = app.locator(".next");
   await expect(next.locator(".replies button").first()).toBeVisible();
   await next.getByRole("button", { name: "No", exact: true }).click();
+  await expect(next).toContainText("under 18");
+  await next.getByRole("button", { name: "No", exact: true }).click();
+  await expect(next).toContainText("free e-PAN");
+  await next.getByRole("button", { name: "No", exact: true }).click();
   const paper = async (name: string) => {
     const doc = await PDFDocument.create();
     doc.addPage([300, 200]).drawRectangle({ width: 120, height: 60 });
@@ -780,7 +784,7 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
     .setInputFiles([await paper("one.pdf"), await paper("two.pdf")]);
   await app.locator(".composer").getByRole("button", { name: "Send" }).click();
   // The papers disagree about the date. The rule of the service names the one that counts.
-  await expect(next.locator(".counts")).toContainText("21/04/1998", {
+  await expect(next).toContainText("21/04/1998", {
     timeout: 30_000,
   });
   await next.getByRole("button", { name: "21/04/1998" }).click();

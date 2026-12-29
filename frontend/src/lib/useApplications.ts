@@ -74,7 +74,7 @@ export function useApplications({
     async (a: Application) => {
       // Shown even when nothing may be kept. Then it is gone with the page.
       show([a, ...register.current.filter((x) => x.id !== a.id)]);
-      if (session && keeps)
+      if (session && keeps && !a.trial)
         await vault.put(session, "summary/" + a.id, bytesOfJson(a));
     },
     [keeps, session, show],
@@ -121,7 +121,8 @@ export function useApplications({
   const saveNow = useCallback(
     async (closing = false) => {
       const j = latest.current;
-      if (!session || !keeps || !(j.service || j.docs.length)) return;
+      if (!session || !keeps || j.trial || !(j.service || j.docs.length))
+        return;
       const id = caseId.current;
       if (!closing) setSaved("saving");
       try {

@@ -220,6 +220,8 @@ def create_app(
             if length > MAX_BODY:
                 return JSONResponse({"detail": {"code": "too_large"}}, 413)
             # Public pages of the catalogue stay open. Everything that does work needs a person.
+            if settings.hosted and not accounts.on:
+                return JSONResponse({"detail": {"code": "accounts_unavailable"}}, 503)
             if accounts.on and not request.url.path.startswith("/api/auth/"):
                 token = request.cookies.get(ACCESS, "")
                 try:
