@@ -4,28 +4,124 @@ import { fontsReady, letterPages } from "../../lib/cards";
 import { errorCode } from "../../lib/case";
 import type { Customer } from "../../lib/details";
 import { encode } from "../../lib/image";
-import { filled, LETTERS } from "../../lib/letters";
+import {
+  chatLetter,
+  filled,
+  LETTERS,
+  missingLetter,
+  transferLetter,
+} from "../../lib/letters";
 import { canvasPdf } from "../../lib/pdf";
 import { detailsIn, forAi } from "../../lib/chatDetails";
 import { withoutCustomers } from "../../lib/customers";
-import { useAuto, useFeed, useInChat } from "../../lib/toolFeed";
+import { useFeed, useInChat } from "../../lib/toolFeed";
 import type { Lang } from "../../lib/types";
 import { useWorkspace } from "../../lib/workspace";
 import { CustomerPick, useMaker } from "./shared";
 import { LangSelect } from "../../components/LangSelect";
 import { inLang } from "../../lib/lang";
 import { useList } from "../../lib/useWords";
-import { Link } from "../../components/Link";
 
 /** "write a letter to change my address at the bank" says more than "write a letter". */
 const TOPIC =
   /\b(please|write|draft|make|a|an|the|letter|me|for|to|about)\b|கடிதம்|எழுது\S*|வேண்டும்|வேணும்|ஒரு/gi;
 
-/** A letter the customer signs. AI may draft it, but it never learns who the customer is. */
 export function LetterTool() {
+  return useInChat() ? <ChatLetter /> : <ManualLetter />;
+}
+
+async function pageFor(words: string, preview: boolean) {
+  await fontsReady();
+  const pages = letterPages(words);
+  return [
+    {
+      blob: await canvasPdf(pages),
+      look: preview ? await encode(pages[0], "image/png") : undefined,
+      name: "letter.pdf",
+      print: true,
+      reviewed: !preview,
+    },
+  ];
+}
+
+function ChatLetter() {
   const { L, lang, ai, customers } = useWorkspace();
-  const inChat = useInChat();
-  const { about: asked, values } = useFeed();
+  const { values } = useFeed();
+  const { busy, make, reset, view } = useMaker();
+  const [draft, setDraft] = useState<{ key: string; text: string } | null>(
+    null,
+  );
+  const tc = transferLetter(values.topic);
+  const topic = tc
+    ? "School transfer certificate request"
+    : withoutCustomers(forAi(detailsIn(values.topic ?? "", []).rest), customers)
+        .trim()
+        .slice(0, 400);
+  const key = lang + ":" + topic;
+  useEffect(() => {
+    if (topic.length < 3 || ai !== "live") return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void api
+        .letter(topic, lang, tc ? "school-transfer" : "body", controller.signal)
+        .then(({ text }) => {
+          if (!controller.signal.aborted) setDraft({ key, text });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setDraft({ key, text: "" });
+        });
+    }, 80);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [ai, key, lang, tc, topic]);
+  const writing = ai === "live" && topic.length >= 3 && draft?.key !== key;
+  const authored = draft?.key === key ? draft.text : "";
+  const text = values.topic ? chatLetter(values, lang, authored) : "";
+  useEffect(reset, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!text) return null;
+  const missing = missingLetter(values);
+  return (
+    <div className="letter-review">
+      <div className="letter-review-label">
+        <strong>{L("Review letter draft", "கடித வரைவைச் சரிபார்")}</strong>
+        <span role="status">
+          {writing
+            ? L("Drafting with Sarvam…", "Sarvam மூலம் வரைவு எழுதப்படுகிறது…")
+            : authored
+              ? L("Sarvam draft", "Sarvam வரைவு")
+              : L("Template draft", "மாதிரி வரைவு")}
+        </span>
+      </div>
+      <div className="letter-draft" lang={lang}>
+        {text}
+      </div>
+      {missing ? (
+        <p className="hint">
+          {L(
+            "Reply in chat, or say “skip” to leave it blank.",
+            "அரட்டையில் பதிலளிக்கவும். காலியாக விட “தவிர்” என்று சொல்லவும்.",
+          )}
+        </p>
+      ) : (
+        <button
+          className="btn main"
+          disabled={busy || writing}
+          onClick={() => void make(() => pageFor(text, false))}
+        >
+          {L("Prepare letter PDF", "கடித PDF-ஐத் தயாரி")}
+        </button>
+      )}
+      {view}
+    </div>
+  );
+}
+
+/** A letter the customer signs. AI may draft it, but it never learns who the customer is. */
+function ManualLetter() {
+  const { L, lang, ai, customers } = useWorkspace();
+  const { about: asked } = useFeed();
   const { busy, make, reset, view, setError } = useMaker();
   const [kind, setKind] = useState(LETTERS[0].id);
   const [tongue, setTongue] = useState<Lang>(lang);
@@ -48,50 +144,20 @@ export function LetterTool() {
     setWriting(true);
     setError(null);
     try {
-      setDraft((await api.letter(forAi(about), tongue)).text);
+      setDraft(
+        (
+          await api.letter(
+            withoutCustomers(forAi(detailsIn(about, []).rest), customers),
+            tongue,
+          )
+        ).text,
+      );
     } catch (e) {
       setError(errorCode(e));
     } finally {
       setWriting(false);
     }
   }
-  const pageFor = async (words: string) => {
-    await fontsReady();
-    const pages = letterPages(words);
-    return [
-      {
-        blob: await canvasPdf(pages),
-        look: await encode(pages[0], "image/png"),
-        name: "letter.pdf",
-        print: true,
-      },
-    ];
-  };
-  const topic = withoutCustomers(
-    forAi(detailsIn(values.topic ?? "", []).rest),
-    customers,
-  ).trim();
-  useAuto(Boolean(topic && ai === "live" && !busy), () => {
-    void make(async () => {
-      const draft = await api.letter(topic, lang);
-      return pageFor(filled(draft.text, null, lang));
-    });
-  });
-  if (inChat)
-    return (
-      <>
-        {values.topic && ai !== "live" && (
-          <p className="hint">
-            {L(
-              "Connect Sarvam to draft this letter.",
-              "இந்தக் கடிதத்தை எழுத Sarvam-ஐ இணைக்கவும்.",
-            )}{" "}
-            <Link to="/settings">{L("Settings", "அமைப்புகள்")}</Link>
-          </p>
-        )}
-        {view}
-      </>
-    );
   return (
     <>
       <CustomerPick onPick={fill} />
@@ -161,7 +227,7 @@ export function LetterTool() {
       <button
         className="btn main"
         disabled={!text.trim() || busy}
-        onClick={() => void make(() => pageFor(text))}
+        onClick={() => void make(() => pageFor(text, true))}
       >
         {L("Make the page", "பக்கத்தைத் தயாரி")}
       </button>

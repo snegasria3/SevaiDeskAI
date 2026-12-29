@@ -414,6 +414,50 @@
 .job-body > .btn.main {
   align-self: flex-start;
 }
+.letter-review {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.letter-review > .btn {
+  justify-self: start;
+}
+.letter-review-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+.letter-review-label span {
+  color: var(--soft);
+  font-size: 0.82rem;
+}
+.letter-draft {
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-size: 0.98rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .letter-draft {
+    animation: letter-enter 180ms ease-out both;
+  }
+  @keyframes letter-enter {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
 .register > header a {
   padding-right: 8px;
   font-size: 0.93rem;

@@ -8,6 +8,7 @@ import { errorCode, type Message } from "./case";
 import { detailsIn, forAi } from "./chatDetails";
 import { appsIn } from "./clients";
 import { customersIn, withoutCustomers } from "./customers";
+import { letterAnswer } from "./letters";
 import { detailFor, detailName, PRIVATE_BOX, type Customer } from "./details";
 import { missingDetails } from "./formDetails";
 import { jobQuestion, toolValues } from "./toolInput";
@@ -171,6 +172,14 @@ export function useRequests() {
       });
     if (!files.length && answered(text)) return;
     const said: Message = { who: "you", text };
+    const letter = w.openJob?.tool === "letter" ? w.feeds[w.openJob.id] : null;
+    if (letter && !files.length && !/\?\s*$/.test(text)) {
+      const detail = letterAnswer(letter.values, text);
+      if (Object.keys(detail).length) {
+        w.feedJob([], detail);
+        return post(said);
+      }
+    }
     const { sure, maybe } = customersIn(text, customers);
     const named = [...sure, ...maybe];
     const nameless = withoutCustomers(forAi(text), named) || forAi(text);
@@ -184,7 +193,12 @@ export function useRequests() {
       /^(?:can|could|would) you\b/i.test(text);
 
     // A photo, print or PDF job, or more for the one that is open.
-    if (w.openJob && !asksService && asksForWork) {
+    if (
+      w.openJob &&
+      w.openJob.tool !== "letter" &&
+      !asksService &&
+      asksForWork
+    ) {
       const { tool, id } = w.openJob;
       const feed = w.feeds[id];
       const info = TOOL_LIST.find((entry) => entry.id === tool)!;

@@ -22,7 +22,7 @@ export const test = base.extend<{ edge: BrowserContext }>({
     const context = await chromium.launchPersistentContext(profile, {
       // Playwright's own browser is blocked on some Windows computers. Edge is always there.
       channel: process.platform === "win32" ? "msedge" : "chromium",
-      headless: true,
+      headless: !(process.platform === "linux" && process.env.CI),
       locale: "en-IN",
       viewport: { width: 1200, height: 850 },
       args: [

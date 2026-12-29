@@ -127,15 +127,21 @@ test("without a calling agent the operator sends a message and rings once", asyn
     "href",
     /^tel:\+91\d{10}$/,
   );
-  await news.getByLabel("Language of the message").selectOption("en");
+  await news.getByLabel("Voice language").selectOption("en");
   // The words on the card are the words that WhatsApp opens with.
-  const words = await news.locator(".call-words p").innerText();
+  const words = await news.locator(".message-preview").textContent();
   expect(words).toContain("Income Certificate is approved");
   const link = await news
     .getByRole("link", { name: "WhatsApp" })
     .getAttribute("href");
   expect(link).toMatch(/^https:\/\/wa\.me\/91\d{10}\?text=/);
   expect(new URL(link!).searchParams.get("text")).toBe(words);
+  await news.getByLabel("Voice language").selectOption("ta");
+  await expect(news.getByRole("link", { name: "WhatsApp" })).toHaveAttribute(
+    "href",
+    link!,
+  );
+  await news.getByLabel("Voice language").selectOption("en");
   await news.getByRole("button", { name: "Voice note" }).click();
   await expect(news.locator("audio")).toBeVisible();
   expect(said[0]).toMatchObject({ lang: "en", feeling: "happy" });

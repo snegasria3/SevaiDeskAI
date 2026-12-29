@@ -17,6 +17,10 @@ Built for the **Sarvam AI Year-End Hackathon**. The idea came from watching a re
 
 Try a file job in **Agent** without the extension. For example, attach an invented portrait and say “Resize this photo to 200 × 230 px and under 50 KB,” or attach a PDF and say “Split this PDF. Keep pages 2–3.” The agent asks for any missing input, makes the file in your browser and shows the download. **Photo & PDF** has separate controls for edits that need a visual check, such as redaction.
 
+For a document demo, ask “Draft a formal letter to my school requesting a transfer certificate.” Use invented names to answer the follow-up questions, review the letter, then choose **Prepare letter PDF** to print or download it.
+
+**Fill on the portal** starts ordinary autofill for the selected customer. To replay a routine, record it under **Jobs** in the extension, choose a customer, and select **Run**. The extension pauses at upload fields so you can select the documents yourself. A submitted application's WhatsApp draft follows the app language and includes its reference number and the centre's contact details.
+
 ## What the operator sees
 
 | Step | What SevaiDesk does |

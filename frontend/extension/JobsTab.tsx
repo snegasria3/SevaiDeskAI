@@ -78,7 +78,6 @@ export function Jobs({ d }: { d: Desk }) {
                   id: crypto.randomUUID(),
                   name: d.page?.title ?? "",
                   steps,
-                  service: d.person?.wants || undefined,
                 });
             })
           }
@@ -109,8 +108,8 @@ export function Jobs({ d }: { d: Desk }) {
           {L("Record a job", "பணியைப் பதிவு செய்")}{" "}
           <InfoBox label={L("More information", "மேலும் விவரம்")}>
             {L(
-              "Do the whole work once for the chosen customer. Later it runs for any customer. Passwords are never recorded.",
-              "தேர்ந்த வாடிக்கையாளருக்கு முழு வேலையையும் ஒருமுறை செய்யவும். பின்னர் யாருக்கும் இயக்கலாம். கடவுச்சொற்கள் பதிவாகாது.",
+              "Record the steps once, then choose a customer and run them. Upload files yourself when the run pauses.",
+              "படிகளை ஒருமுறை பதிவு செய்யவும். பிறகு வாடிக்கையாளரைத் தேர்ந்தெடுத்து இயக்கவும். பணி நிற்கும்போது கோப்புகளை நீங்களே பதிவேற்றவும்.",
             )}
           </InfoBox>
         </h2>
@@ -208,8 +207,6 @@ function Editor({
   const { L, lang } = d;
   const [name, setName] = useState(job.name);
   const [steps, setSteps] = useState(job.steps);
-  const wants = job.service || d.person?.wants;
-  const [auto, setAuto] = useState(Boolean(job.service));
   const saved = d.jobs.some((j) => j.id === job.id);
   const warned = warnings(steps).length;
   const keys = [
@@ -238,7 +235,7 @@ function Editor({
           ...job,
           name: name.trim().slice(0, 80),
           steps,
-          service: auto ? wants : undefined,
+          service: undefined,
         });
       }}
     >
@@ -251,22 +248,6 @@ function Editor({
           onChange={(e) => setName(e.target.value)}
         />
       </label>
-      {wants && (
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={auto}
-            onChange={(e) => setAuto(e.target.checked)}
-          />
-          {L("Start by itself for this service", "இந்தச் சேவைக்குத் தானாகத் தொடங்கு")}
-          <InfoBox label={L("More information", "மேலும் விவரம்")}>
-            {L(
-              "When you press Fill on the portal for this service, these steps run at once.",
-              "இந்தச் சேவைக்குப் போர்டலில் நிரப்பு என்று அழுத்தியதும் இந்தப் படிகள் இயங்கும்.",
-            )}
-          </InfoBox>
-        </label>
-      )}
       {warned > 0 && (
         <p className="notice warn" role="status">
           <TriangleAlert aria-hidden size={17} />
@@ -454,6 +435,10 @@ function Running({ d }: { d: Desk }) {
     yours: L(
       "Your turn on the portal. I go on by myself after that.",
       "போர்டலில் உங்கள் முறை. பிறகு நானே தொடர்வேன்.",
+    ),
+    upload: L(
+      "Upload the requested files on the portal to continue.",
+      "தொடர, போர்டலில் கேட்கப்பட்ட கோப்புகளைப் பதிவேற்றவும்.",
     ),
     pick: L(
       "I cannot find this button. Click it on the portal.",

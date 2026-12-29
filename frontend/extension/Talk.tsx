@@ -12,7 +12,6 @@ import { statusMessage, whatsAppLink } from "../src/lib/applications";
 import { mobileOf } from "../src/lib/calls";
 import { detailName } from "../src/lib/details";
 import { inLang } from "../src/lib/lang";
-import { useList } from "../src/lib/useWords";
 import { rowValue, type Row } from "./matching";
 import { YourTurn } from "./Turn";
 import type { Desk } from "./useDesk";
@@ -330,8 +329,7 @@ function TellCustomer({ d }: { d: Desk }) {
   const { L, link } = d;
   const { person, mobile, title, number, status, trial } = d.news!;
   const { centre = "", phone = "" } = link!.operator;
-  const { spoken } = link!;
-  useList(spoken, chrome.runtime.getURL("lang/"));
+  const { lang } = d;
   // An invented number may belong to somebody, so practice goes to the operator.
   const to = mobileOf(trial ? phone : mobile);
   const text = statusMessage(
@@ -340,10 +338,10 @@ function TellCustomer({ d }: { d: Desk }) {
       label_ta: title.ta,
       number,
       status,
-      sent: status === "sent" ? Date.now() : undefined,
+      sent: d.news!.submittedAt,
     },
     centre,
-    spoken,
+    lang,
     phone,
   );
   const first = person.split(" ")[0];
@@ -353,6 +351,9 @@ function TellCustomer({ d }: { d: Desk }) {
       {!trial && to && (
         <strong className="num">{to.replace(/(\d{5})/, "$1 ")}</strong>
       )}
+      <p className="message-preview" lang={lang}>
+        {text}
+      </p>
       <div className="chips">
         <a
           className="btn main small"

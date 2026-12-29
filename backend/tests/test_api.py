@@ -658,6 +658,19 @@ def test_a_letter_request_with_an_id_number_is_refused(make):
     assert r.status_code == 422 and not fake.sent
 
 
+def test_school_letter_uses_a_fixed_provider_topic(make):
+    draft = "Please let me know when the certificate will be available."
+    client, fake = make(chat(draft))
+    result = client.post(
+        "/api/letter",
+        json={"about": "Private School Details", "format": "school-transfer", "lang": "en"},
+    )
+    assert result.json()["text"] == draft
+    sent = json.loads(fake.sent[0].content)
+    assert "Private School Details" not in str(sent)
+    assert sent["messages"][-1]["content"].endswith("collect a transfer certificate.")
+
+
 def test_the_agent_starts_jobs_and_shows_the_register_without_seeing_it(make):
     client, fake = make(
         chat(None, ("open_tool", {"tool": "idcard"}), ("show_applications", {"shelf": "todo"})),

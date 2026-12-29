@@ -49,7 +49,7 @@ export function CallCard({ application: a }: { application: Application }) {
   const mobile = mobileFor(a);
   const now = ringing?.application === a.id ? ringing : null;
   const own = canCall(settings.calls);
-  const message = statusMessage(a, shop, speech, settings.phone);
+  const message = statusMessage(a, shop, lang, settings.phone);
   useEffect(() => () => void (made && URL.revokeObjectURL(made.url)), [made]);
   async function listen() {
     setBusy(true);
@@ -70,9 +70,14 @@ export function CallCard({ application: a }: { application: Application }) {
   return (
     <div className="call">
       <div className="call-words">
-        <p lang={speech}>{own || a.trial ? words : message}</p>
+        {(own || a.trial) && <p lang={speech}>{words}</p>}
+        {!a.trial && (
+          <p className="message-preview" lang={lang}>
+            {message}
+          </p>
+        )}
         <LangSelect
-          label={L("Language of the message", "செய்தியின் மொழி")}
+          label={L("Voice language", "குரல் மொழி")}
           value={speech}
           onChange={setSpeech}
         />

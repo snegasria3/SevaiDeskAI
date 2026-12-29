@@ -122,6 +122,37 @@ test("a file and one sentence are enough for a photo or PDF job", async ({
   await expect(page.locator(".job .result:visible")).toHaveCount(0);
 });
 
+test("the school letter asks for details and shows the draft before export @phone", async ({
+  page,
+}, testInfo) => {
+  await tell(
+    page,
+    "I want you to draft a letter to ask for TC certificate in my daughter school",
+  );
+  const job = page.getByRole("region", { name: "Letter" });
+  const draft = job.locator(".letter-draft");
+  await expect(draft).toContainText("Request for a transfer certificate");
+  await expect(job.getByText("What is the student’s name?")).toBeVisible();
+  await expect(job.getByRole("button", { name: "Download" })).toHaveCount(0);
+  await tell(page, "Demo Student");
+  await expect(job.getByText("What is the school’s name?")).toBeVisible();
+  await tell(page, "Sample Learning School");
+  await expect(job.getByText("Which class should I mention?")).toBeVisible();
+  await tell(page, "8");
+  await expect(job.getByText("Who will sign the letter?")).toBeVisible();
+  await tell(page, "Demo Guardian");
+  await expect(draft).toContainText("Sample Learning School");
+  await expect(draft).toContainText("Demo Student, who is in class 8");
+  await expect(draft).toContainText("Demo Guardian");
+  await expect(job.getByRole("button", { name: "Print" })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("letter-review.png") });
+  await job.getByRole("button", { name: "Prepare letter PDF" }).click();
+  await expect(job.getByRole("button", { name: "Print" })).toBeVisible();
+  const saved = page.waitForEvent("download");
+  await job.getByRole("button", { name: "Download" }).click();
+  expect((await saved).suggestedFilename()).toBe("letter.pdf");
+});
+
 test("chat asks for PDF pages and makes the file from the reply @phone", async ({
   page,
 }) => {
@@ -141,6 +172,8 @@ test("chat asks for PDF pages and makes the file from the reply @phone", async (
   await expect(card.locator("input, select, textarea, form")).toHaveCount(0);
   await tell(page, "2–3");
   await expect(card.getByText("2 pages", { exact: false })).toBeVisible();
+  await card.getByText("Preview first page", { exact: true }).click();
+  await expect(card.getByRole("img", { name: "First page" })).toBeVisible();
   const file = page.waitForEvent("download");
   await card.getByRole("button", { name: "Download" }).click();
   const pdf = await PDFDocument.load(await readFile(await (await file).path()));

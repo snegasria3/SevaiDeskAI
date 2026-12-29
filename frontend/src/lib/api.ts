@@ -282,8 +282,12 @@ export const api = {
   officialService: async (id: string): Promise<OfficialService> =>
     (await request("/official/" + encodeURIComponent(id))).json(),
   /** A draft with marks such as {name}. The browser puts the values in. */
-  letter: (about: string, lang: Lang) =>
-    post<{ text: string }>("/letter", { about, lang }),
+  letter: (
+    about: string,
+    lang: Lang,
+    format: "letter" | "body" | "school-transfer" = "letter",
+    signal?: AbortSignal,
+  ) => post<{ text: string }>("/letter", { about, lang, format }, signal),
   /** Rings one customer through the operator's own calling agent. */
   call: async (
     account: CallAccount,

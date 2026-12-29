@@ -373,6 +373,85 @@ test("does what the operator says, by name", async ({ edge }) => {
   expect(JSON.stringify(rest)).not.toMatch(/Murugan|9000000001/);
 });
 
+test("a recorded run waits for the operator to attach a saved type of file", async ({
+  edge,
+}) => {
+  await office(edge);
+  const url = APP + "/practice/apply.html?f=income&p=2";
+  const portal = await edge.newPage();
+  await portal.goto(url);
+  const panel = await beside(edge, portal);
+  await who(panel, "Lakshmi");
+  await panel.evaluate(
+    (url) =>
+      chrome.storage.local.set({
+        jobs: [
+          {
+            id: "manual-file",
+            name: "Put in the applicant photo",
+            steps: [
+              { do: "open", tab: 0, url },
+              {
+                do: "fill",
+                tab: 0,
+                url,
+                rules: [
+                  {
+                    mark: {
+                      type: "file",
+                      hint: "photo",
+                      label: "Applicant photo",
+                      section: "Papers",
+                      nth: 0,
+                    },
+                    type: "file",
+                    key: "file:photo",
+                    part: null,
+                    fixed: null,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    url,
+  );
+  await panel.getByRole("button", { name: "Jobs" }).click();
+  await panel
+    .getByRole("button", { name: "Run Put in the applicant photo" })
+    .click();
+  const opened = edge.waitForEvent("page");
+  await panel.getByRole("button", { name: "Run for 1" }).click();
+  const run = await opened;
+  await expect(
+    panel.getByText("Upload the requested files on the portal to continue."),
+  ).toBeVisible();
+  const photo = run.locator("[name=photo]");
+  await expect(photo).toHaveValue("");
+  await photo.setInputFiles({
+    name: "demo-photo.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from([255, 216, 255, 217]),
+  });
+  await expect(
+    panel.getByText("Upload the requested files on the portal to continue."),
+  ).toBeVisible();
+  const pdf = await PDFDocument.create();
+  pdf.addPage();
+  const paper = Buffer.from(await pdf.save());
+  for (const input of await run
+    .locator('input[type="file"][accept="application/pdf"]')
+    .all()) {
+    await input.setInputFiles({
+      name: "demo-paper.pdf",
+      mimeType: "application/pdf",
+      buffer: paper,
+    });
+  }
+  await expect(panel.getByText("The job is finished.")).toBeVisible();
+});
+
 /** A recorded job as it lies in the browser's storage. */
 const job = (home: string) => {
   const url = (page: string) => `${APP}/practice/${page}.html`;
@@ -705,9 +784,24 @@ test("an open app page connects again after the extension is reloaded", async ({
   await expect.poll(() => Boolean(worker())).toBe(true);
   await worker()!.evaluate(async () => {
     await chrome.storage.session.set({ beforeTestReload: true });
-    // Let Playwright finish this call before the service worker goes away.
-    setTimeout(() => chrome.runtime.reload(), 10);
   });
+  if (process.platform === "linux" && process.env.CI) {
+    // Exercise the same Developer mode reload button operators use in Chromium.
+    const manager = await edge.newPage();
+    await manager.goto("chrome://extensions/");
+    const reload = manager.locator(
+      `extensions-item[id="${ID}"] #dev-reload-button`,
+    );
+    if (!(await reload.isVisible()))
+      await manager.locator("extensions-toolbar #dev-mode").click();
+    await reload.click();
+    await manager.close();
+  } else {
+    await worker()!.evaluate(() => {
+      // Let Playwright finish this call before the service worker goes away.
+      setTimeout(() => chrome.runtime.reload(), 10);
+    });
+  }
   // The page was not refreshed. Its customers must reach the new copy by themselves.
   await expect
     .poll(
@@ -939,7 +1033,7 @@ test("asks for what is missing and writes the answer", async ({ edge }) => {
   await expect(portal.locator("[name=q2]")).toHaveValue("64000");
 });
 
-test("a recorded way starts by itself for its service, from the web app", async ({
+test("direct practice autofill is independent of saved recorded jobs", async ({
   edge,
 }) => {
   test.setTimeout(90_000);
@@ -982,6 +1076,7 @@ test("a recorded way starts by itself for its service, from the web app", async 
       },
     ],
   );
+  await panel.close();
   await app
     .getByRole("button", { name: /^Income Ce/ })
     .first()
@@ -992,12 +1087,9 @@ test("a recorded way starts by itself for its service, from the web app", async 
   const opened = edge.waitForEvent("page");
   await app.getByRole("button", { name: "Fill the practice portal" }).click();
   const portal = await opened;
-  const own = await beside(edge, portal);
+  await beside(edge, portal);
   await expect(portal.locator("[name=name]")).not.toHaveValue("", {
     timeout: 20_000,
   });
-  // Only the recorded steps were walked, and the talk goes on from there.
-  await expect(own.getByText("The job is finished.")).toBeVisible({
-    timeout: 20_000,
-  });
+  await expect(portal.locator("[name=mobile]")).not.toHaveValue("");
 });

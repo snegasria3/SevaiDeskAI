@@ -1,5 +1,101 @@
 import { valueOf, type Customer } from "./details";
 import type { Lang } from "./types";
+import { inLang, type Both } from "./lang";
+
+export const transferLetter = (topic = "") =>
+  /\b(?:t\.?c\.?|transfer certificate)\b|மாற்றுச்\s*சான்றிதழ்/i.test(topic);
+
+const letterFields: Record<string, Both> = {
+  student: { en: "What is the student’s name?", ta: "மாணவரின் பெயர் என்ன?" },
+  school: { en: "What is the school’s name?", ta: "பள்ளியின் பெயர் என்ன?" },
+  grade: {
+    en: "Which class should I mention?",
+    ta: "எந்த வகுப்பைக் குறிப்பிட வேண்டும்?",
+  },
+  sender: {
+    en: "Who will sign the letter?",
+    ta: "கடிதத்தில் கையொப்பமிடுபவர் யார்?",
+  },
+  recipient: {
+    en: "Who should receive the letter?",
+    ta: "கடிதம் யாருக்குச் செல்ல வேண்டும்?",
+  },
+};
+
+export function missingLetter(v: Record<string, string>): string | undefined {
+  if (!v.topic) return "topic";
+  const keys = transferLetter(v.topic)
+    ? ["student", "school", "grade", "sender"]
+    : ["recipient", "sender"];
+  return keys.find((key) => !Object.hasOwn(v, key));
+}
+
+export function letterQuestion(v: Record<string, string>, ask: Both) {
+  const next = missingLetter(v);
+  return next ? (next === "topic" ? ask : letterFields[next]) : null;
+}
+
+export function letterAnswer(v: Record<string, string>, answer: string) {
+  const next = missingLetter(v);
+  if (!next || !answer.trim()) return {};
+  if (next === "topic") return { topic: answer.trim().slice(0, 400) };
+  const text = answer.trim().replace(/\s+/g, " ").slice(0, 120);
+  return {
+    [next]: /^(?:skip|leave blank|தவிர்|தவிர்க்கவும்)[.!]?$/i.test(text)
+      ? ""
+      : text,
+  };
+}
+
+export function chatLetter(v: Record<string, string>, lang: Lang, aiBody = "") {
+  const tc = transferLetter(v.topic);
+  const L = (en: string, ta: string) => inLang(lang, { en, ta });
+  const subject = tc
+    ? L("Request for a transfer certificate", "மாற்றுச் சான்றிதழ் கோருதல்")
+    : v.topic;
+  const student = v.student || L("[Student’s name]", "[மாணவர் பெயர்]");
+  const introduction = tc
+    ? L(
+        "I am writing to request a transfer certificate for my child {student}{grade}.",
+        "என் குழந்தை {student}{grade} அவர்களுக்கு மாற்றுச் சான்றிதழ் வழங்குமாறு பணிவுடன் கேட்டுக்கொள்கிறேன்.",
+      )
+        .replace("{student}", () => student)
+        .replace("{grade}", () =>
+          v.grade ? L(", who is in class ", ", வகுப்பு ") + v.grade : "",
+        )
+    : "";
+  const body = tc
+    ? aiBody ||
+      L(
+        "Please let me know when I may collect the certificate and if you need any further information.",
+        "சான்றிதழை எப்போது பெற்றுக்கொள்ளலாம் என்பதையும், மேலும் தகவல் ஏதேனும் தேவையா என்பதையும் தெரிவிக்குமாறு கேட்டுக்கொள்கிறேன்.",
+      )
+    : aiBody ||
+      L(
+        "I respectfully request your assistance regarding the subject above. I would be grateful if you could consider my request and let me know what further information you need.",
+        "மேற்கண்ட பொருள் தொடர்பாகத் தங்கள் உதவியைப் பணிவுடன் கோருகிறேன். எனது கோரிக்கையைப் பரிசீலித்து, மேலும் ஏதேனும் தகவல் தேவைப்பட்டால் தெரிவிக்குமாறு கேட்டுக்கொள்கிறேன்.",
+      );
+  const recipient = tc
+    ? [L("The Principal", "பள்ளி முதல்வர்"), v.school].filter(Boolean).join("\n")
+    : v.recipient;
+  return [
+    L("From", "அனுப்புநர்") + "\n" + (v.sender || L("[Sender]", "[அனுப்புநர்]")),
+    L("To", "பெறுநர்") + "\n" + (recipient || L("[Recipient]", "[பெறுநர்]")),
+    L("Date", "தேதி") +
+      ": " +
+      new Date().toLocaleDateString("en-GB").replaceAll("/", "-"),
+    L("Subject", "பொருள்") + ": " + subject,
+    L("Dear Sir or Madam,", "மதிப்பிற்குரிய ஐயா / அம்மா,"),
+    introduction,
+    body,
+    L("Thank you for your consideration.", "என் கோரிக்கையைப் பரிசீலிப்பதற்கு நன்றி."),
+    L("Yours faithfully,", "இப்படிக்கு,") +
+      "\n" +
+      (v.sender || L("[Sender]", "[அனுப்புநர்]")),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
 
 /** Letters that customers ask for every day. They work without AI. Blanks are filled by hand. */
 export interface LetterKind {
@@ -57,8 +153,8 @@ export const LETTERS: LetterKind[] = [
     ["The Headmaster", "தலைமை ஆசிரியர் அவர்கள்"],
     ["Request for a transfer certificate", "மாற்றுச் சான்றிதழ் வேண்டி"],
     [
-      "My son / daughter __________ studied in class __________ at your school. We are moving to another place because of __________. I request you to give the transfer certificate.",
-      "என் மகன் / மகள் __________ உங்கள் பள்ளியில் __________ வகுப்பில் படித்தார். __________ காரணமாக நாங்கள் வேறு ஊருக்குச் செல்கிறோம். மாற்றுச் சான்றிதழ் வழங்குமாறு கேட்டுக்கொள்கிறேன்.",
+      "I request a transfer certificate for my child __________, in class __________ at your school. Please let me know when I may collect it.",
+      "உங்கள் பள்ளியில் __________ வகுப்பில் படிக்கும் என் குழந்தை __________ அவர்களுக்கு மாற்றுச் சான்றிதழ் வழங்குமாறு கேட்டுக்கொள்கிறேன். அதை எப்போது பெற்றுக்கொள்ளலாம் என்பதைத் தெரிவிக்கவும்.",
     ],
   ),
   kind(

@@ -9,7 +9,7 @@ import {
 } from "../src/lib/options";
 import { matchPage, sameMark, type Row } from "./matching";
 import * as portal from "./portal";
-import type { Mark, Recorded } from "./shapes";
+import type { Box, Mark, Recorded } from "./shapes";
 import type { Job, Person, Prefs, Rule, Step } from "./store";
 import {
   afterYou,
@@ -130,7 +130,11 @@ export function addStep(
 export type JobStop = "done" | "stopped" | "lost" | "check";
 export interface JobHooks {
   signal: AbortSignal;
-  at(index: number, note: "" | "yours" | "pick" | "check", rows?: Row[]): void;
+  at(
+    index: number,
+    note: "" | "yours" | "upload" | "pick" | "check",
+    rows?: Row[],
+  ): void;
   /** Resolves when work may go on: at once, or after a pause or a step-by-step question. */
   gate(index: number): Promise<void>;
   /** A button that cannot be found. The operator points at it, or null to give up. */
@@ -211,6 +215,30 @@ export async function runJob(
       pathname(url) === pathname(first.url)
     );
   };
+  const uploads = async (tab: number, index: number, rules: Rule[] = []) => {
+    const wanted = (b: Pick<Box, "type" | "empty" | "required" | "mark">) =>
+      b.type === "file" &&
+      b.empty &&
+      (b.required ||
+        rules.some((r) => r.type === "file" && sameMark(b.mark, r.mark)));
+    const page = await portal.scan(tab).catch(() => null);
+    const file = page?.boxes.find(wanted);
+    if (!page || !file) return !signal.aborted;
+    await portal.turn(tab, "watch", false);
+    hooks.at(index, "upload");
+    await portal.show(tab, file.id).catch(() => undefined);
+    while (!signal.aborted) {
+      await portal.pause(500, signal);
+      const next = await portal.scan(tab).catch(() => null);
+      if (!next) continue;
+      if (next.url !== page.url) return false;
+      if (!next.boxes.some(wanted)) {
+        hooks.at(index, "");
+        return !signal.aborted;
+      }
+    }
+    return false;
+  };
 
   for (let i = from; i < job.steps.length; i++) {
     if (signal.aborted) return "stopped";
@@ -227,7 +255,9 @@ export async function runJob(
     await chrome.tabs.update(tab, { active: true });
 
     if (step.do === "fill") {
-      if (!(await seek(tab, step.rules[0].mark, false))) {
+      const rules = step.rules.filter((r) => r.type !== "file");
+      const first = rules[0] ?? step.rules[0];
+      if (!first || !(await seek(tab, first.mark, false))) {
         if (signal.aborted) return "stopped";
         if (await loggedOut(tab, i)) {
           again = true;
@@ -243,32 +273,45 @@ export async function runJob(
         origin: "",
         path: "",
         title: "",
-        rules: step.rules,
+        rules,
       };
       const found = matchPage(page, person, form).filter(
         (r) => r.how === "learned",
       );
       // A portal that renamed a box is searched more loosely.
-      for (const rule of step.rules)
+      for (const rule of rules)
         if (!found.some((r) => sameMark(r.box.mark, rule.mark))) {
           const id = await portal.find(tab, rule.mark, false);
           const box = page.boxes.find((b) => b.id === id);
-          if (box && !box.yours && !found.some((r) => r.box.id === id))
+          if (
+            box &&
+            box.type !== "file" &&
+            !box.yours &&
+            !found.some((r) => r.box.id === id)
+          )
             found.push({ ...rule, box, how: "learned", state: "waiting" });
         }
-      const rows = await fillRows(tab, found, person, prefs);
+      const rows = await fillRows(
+        tab,
+        found.filter((r) => r.box.type !== "file"),
+        person,
+        prefs,
+      );
       done = rows;
       const bad = rows.filter(
         (r) =>
           r.state !== "filled" && (r.state !== "missing" || r.box.required),
       );
-      if (bad.length || rows.length < step.rules.length) {
+      if (bad.length || rows.length < rules.length) {
         hooks.at(i, "check", rows);
         if (!(await hooks.check(i, rows))) return "check";
       }
+      if (!(await uploads(tab, i, step.rules)))
+        return signal.aborted ? "stopped" : "lost";
       continue;
     }
 
+    if (!(await uploads(tab, i))) return signal.aborted ? "stopped" : "lost";
     const before = portal.shape(
       await portal.scan(tab).catch(() => ({
         url: "",

@@ -1,4 +1,8 @@
 /* Colours, type and shared controls. */
+.message-preview {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 :root {
   /* The page, and the cards that lie on it */
   --page: #fff;

@@ -1,6 +1,7 @@
 import type { ToolName } from "./api";
 import { cardWords } from "./jobWords";
 import type { Both } from "./lang";
+import { letterQuestion } from "./letters";
 import type { ToolFeed } from "./toolFeed";
 
 const targetSize = /\b(\d{1,5})\s*(?:k\s*b\b|கேபி)/i;
@@ -89,7 +90,7 @@ export function toolValues(
         ? value
         : value
             .replace(
-              /\b(?:please|write|draft|make|a|an|the|letter|me|for|to|about)\b|கடிதம்|எழுது\S*|வேண்டும்|வேணும்|ஒரு/gi,
+              /^(?:i (?:want|need) you to\s+|please\s+)?(?:write|draft|make|prepare)\s+(?:me\s+)?(?:a\s+|the\s+)?(?:formal\s+)?letter(?:\s+(?:to|for|about)\s*)?|கடிதம்|எழுது\S*|வேண்டும்|வேணும்|ஒரு/gi,
               "",
             )
             .trim();
@@ -116,7 +117,7 @@ export function jobQuestion(
           "இணைய இணைப்பு, UPI ஐடி அல்லது WhatsApp எண்ணை அனுப்பவும். சாதாரண உரைக்கு ‘text:’ எனத் தொடங்கவும்.",
         );
   if (tool === "age") return v.date_of_birth ? null : ask;
-  if (tool === "letter") return v.topic ? null : ask;
+  if (tool === "letter") return letterQuestion(v, ask);
   if (tool === "biodata")
     return v.name
       ? null

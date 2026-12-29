@@ -23,6 +23,53 @@ export interface Made {
   print?: boolean;
   /** A picture of it, when the file itself is a PDF. */
   look?: Blob;
+  reviewed?: boolean;
+}
+
+function PdfPreview({ blob, name }: Pick<Made, "blob" | "name">) {
+  const { L } = useWorkspace();
+  const [shown, setShown] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!shown) return;
+    let active = true;
+    let url = "";
+    void firstPage(new File([blob], name, { type: "application/pdf" }), 1000)
+      .then((page) => {
+        if (!active) return;
+        url = URL.createObjectURL(page);
+        setPreview(url);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [blob, name, shown]);
+  return (
+    <details
+      onToggle={(e) => {
+        if (e.currentTarget.open) setShown(true);
+      }}
+    >
+      <summary>{L("Preview first page", "முதல் பக்கத்தைக் காண்க")}</summary>
+      {preview ? (
+        <img src={preview} alt={L("First page", "முதல் பக்கம்")} />
+      ) : (
+        <p className="hint" role="status">
+          {failed
+            ? L(
+                "Preview unavailable. You can still download the file.",
+                "முன்னோட்டம் கிடைக்கவில்லை. கோப்பைப் பதிவிறக்கலாம்.",
+              )
+            : L("Opening preview…", "முன்னோட்டம் திறக்கப்படுகிறது…")}
+        </p>
+      )}
+    </details>
+  );
 }
 
 /** Runs one job at a time, shows its measured result and forgets it when inputs change. */
@@ -85,6 +132,12 @@ export function useMaker() {
           {(m.look ?? m.blob).type.startsWith("image/") && (
             <img src={m.url} alt={L("Result", "முடிவு")} onLoad={reveal} />
           )}
+          {inChat &&
+            !m.look &&
+            !m.reviewed &&
+            m.blob.type === "application/pdf" && (
+              <PdfPreview key={m.url} blob={m.blob} name={m.name} />
+            )}
           <p className="result">
             <strong>{kb(m.blob.size)}</strong>
             {m.detail && ` · ${m.detail}`}
@@ -213,11 +266,11 @@ export function usePortrait(
 }
 
 /** The first page of a PDF as a picture, so an e-Aadhaar can be used like a photo of the card. */
-async function firstPage(pdf: File): Promise<File> {
+async function firstPage(pdf: File, longSide = 2200): Promise<File> {
   const pages: Blob[] = [];
   await renderPages(
     pdf,
-    2200,
+    longSide,
     async (canvas) => void pages.push(await encode(canvas, "image/png")),
     1,
   );

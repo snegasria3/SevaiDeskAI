@@ -70,7 +70,7 @@ export type Busy =
 export interface Run {
   job: Job;
   index: number;
-  note: "" | "yours" | "pick" | "check" | "paused" | "ask";
+  note: "" | "yours" | "upload" | "pick" | "check" | "paused" | "ask";
   who: string;
   left: number;
   rows: Row[];
@@ -101,6 +101,7 @@ export interface News {
   title: Both;
   number: string;
   status: "sent" | "approved" | "returned";
+  submittedAt?: number;
   trial?: true;
 }
 /** The money of the application the portal just took. The agent asks for it. */
@@ -167,6 +168,7 @@ export function useDesk() {
   const person = people[chosen] ?? null;
   const ai = link?.ai === "live";
   const state = {
+    ready,
     person,
     prefs,
     ai,
@@ -186,20 +188,36 @@ export function useDesk() {
 
   // What the background page and other windows change shows up here at once.
   useEffect(() => {
+    let version = 0;
     const read = async () => {
-      setLink((await recall("link")) ?? null);
-      setPeople((await recall("people")) ?? {});
-      setChosen((await recall("chosen")) ?? "");
-      setDone((await recall("done")) ?? []);
-      setForms((await load("forms")) ?? []);
-      setJobs((await load("jobs")) ?? []);
-      setPrefs({ ...PREFS, ...(await load("prefs")) });
+      const current = ++version;
+      const [link, people, chosen, done, forms, jobs, prefs] =
+        await Promise.all([
+          recall("link"),
+          recall("people"),
+          recall("chosen"),
+          recall("done"),
+          load("forms"),
+          load("jobs"),
+          load("prefs"),
+        ]);
+      if (current !== version) return;
+      setLink(link ?? null);
+      setPeople(people ?? {});
+      setChosen(chosen ?? "");
+      setDone(done ?? []);
+      setForms(forms ?? []);
+      setJobs(jobs ?? []);
+      setPrefs({ ...PREFS, ...prefs });
       setReady(true);
     };
     void read();
     const changed = () => void read();
     chrome.storage.onChanged.addListener(changed);
-    return () => chrome.storage.onChanged.removeListener(changed);
+    return () => {
+      version++;
+      chrome.storage.onChanged.removeListener(changed);
+    };
   }, []);
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -306,6 +324,7 @@ export function useDesk() {
         title: applying.label ?? { en: title, ta: title },
         number,
         status: "sent",
+        submittedAt: Date.now(),
         ...(who.trial ? { trial: true as const } : {}),
       });
       setMoney({
@@ -428,7 +447,9 @@ export function useDesk() {
     },
     [openTab],
   );
-  useEffect(() => void peek(), [peek, chosen]);
+  useEffect(() => {
+    if (ready) void peek();
+  }, [peek, chosen, ready]);
   /** Opened from the web app for one customer: the first real form there is filled at once. */
   const autoStart = useRef<(tab: number, list: Row[]) => void>(() => undefined);
   useEffect(() => {
@@ -653,36 +674,25 @@ export function useDesk() {
     },
     [accepted, begin, finish, openTab, say, settle, track],
   );
-  const startNow = useRef<
-    (j: Job, ids: string[], stepwise: boolean, tab?: number) => Promise<string>
-  >(async () => "");
+  const claimingAuto = useRef(false);
   autoStart.current = (tab, list) => {
+    if (!now.current.ready || claimingAuto.current || stopper.current) return;
+    claimingAuto.current = true;
     void (async () => {
       const auto = await recall("auto");
       const who = now.current.person;
       if (!auto || auto.tab !== tab || auto.person !== who?.id) return;
-      // The way was recorded once, so it is walked again. Practice stays practice.
-      const service = (await recall("applying"))?.service;
-      const practice = isPractice((await chrome.tabs.get(tab)).url);
-      const job =
-        service &&
-        now.current.jobs.find(
-          (j) =>
-            j.service === service &&
-            j.steps.every((s) => isPractice(s.url) === practice),
-        );
-      if (job && !stopper.current) {
-        await remember({ auto: undefined });
-        await track(tab, who);
-        return void (await startNow.current(job, [who.id], false, tab));
-      }
       // A search box or a menu is not the application yet.
       const known = list.filter((r) => rowValue(r, who)).length;
       const signIn = list.some((r) => r.box.yours === "password");
       if (stopper.current || (known < 2 && !signIn)) return;
       await remember({ auto: undefined });
       if (Date.now() - auto.at < 15 * 60_000) await fillAll(who, false, tab);
-    })();
+    })()
+      .catch(() => undefined)
+      .finally(() => {
+        claimingAuto.current = false;
+      });
   };
   goOn.current = (out, tab) => {
     const who = now.current.person;
@@ -1184,7 +1194,6 @@ export function useDesk() {
     },
     [begin, choose, finish, note, saveJobs, say, waiting],
   );
-  startNow.current = start;
   const pauseRun = useCallback(() => {
     paused.current = true;
     setRun((r) => r && { ...r, note: "paused" });

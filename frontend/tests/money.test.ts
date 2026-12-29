@@ -95,6 +95,22 @@ describe("the message to the customer", () => {
     ).toBe(
       "Your New PAN card was submitted.\nApplication number: MAATHIRI-1\nSevaiDesk Center, 9000000009",
     ));
+
+  it("uses the submission date and Tamil status wording", () =>
+    expect(
+      statusMessage(
+        app("1", {
+          label_ta: "புதிய பான் அட்டை",
+          number: "MAATHIRI-PANN-6803",
+          sent: at("2026-12-29"),
+        }),
+        "E-Sevai Mayam",
+        "ta",
+        "9000000009",
+      ),
+    ).toBe(
+      "உங்கள் புதிய பான் அட்டை 29-12-2026 அன்று சமர்ப்பிக்கப்பட்டது.\nவிண்ணப்ப எண்: MAATHIRI-PANN-6803\nE-Sevai Mayam, 9000000009",
+    ));
 });
 
 describe("answers in the panel", () => {
