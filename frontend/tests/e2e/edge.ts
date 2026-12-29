@@ -11,34 +11,50 @@ import { join, resolve } from "node:path";
 import { online } from "./account";
 
 /** The real extension in a real browser. */
-const BUILT = resolve("dist-extension");
+export const BUILT = resolve("dist-extension");
 export const ID = "dadkfbdigmbakfoohhmgobeomffncnkl";
 export const APP = process.env.E2E_URL ?? "http://127.0.0.1:8201";
 
-export const test = base.extend<{ edge: BrowserContext }>({
-  // eslint-disable-next-line no-empty-pattern
-  edge: async ({}, use) => {
-    const profile = await mkdtemp(join(tmpdir(), "sevaidesk-"));
-    const context = await chromium.launchPersistentContext(profile, {
-      // Playwright's own browser is blocked on some Windows computers. Edge is always there.
-      channel: process.platform === "win32" ? "msedge" : "chromium",
-      headless: !(process.platform === "linux" && process.env.CI),
-      locale: "en-IN",
-      viewport: { width: 1200, height: 850 },
-      args: [
-        `--disable-extensions-except=${BUILT}`,
-        `--load-extension=${BUILT}`,
-      ],
-    });
-    context.setDefaultTimeout(12_000);
-    await online(context);
-    // The tests look at the panel in a tab, and two panels would work against each other.
-    await sidePanel(context, false);
-    await use(context);
-    await context.close();
-    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+export const test = base.extend<{ edge: BrowserContext; viaDevTools: boolean }>(
+  {
+    viaDevTools: [false, { option: true }],
+    edge: async ({ viaDevTools }, use) => {
+      const profile = await mkdtemp(join(tmpdir(), "sevaidesk-"));
+      const context = await chromium.launchPersistentContext(profile, {
+        // Playwright's own browser is blocked on some Windows computers. Edge is always there.
+        channel: process.platform === "win32" ? "msedge" : "chromium",
+        headless: !(process.platform === "linux" && process.env.CI),
+        locale: "en-IN",
+        viewport: { width: 1200, height: 850 },
+        ignoreDefaultArgs: viaDevTools ? ["--disable-extensions"] : undefined,
+        args: viaDevTools
+          ? ["--enable-unsafe-extension-debugging"]
+          : [
+              `--disable-extensions-except=${BUILT}`,
+              `--load-extension=${BUILT}`,
+            ],
+      });
+      try {
+        if (viaDevTools) {
+          const devTools = await context.browser()!.newBrowserCDPSession();
+          try {
+            await devTools.send("Extensions.loadUnpacked", { path: BUILT });
+          } finally {
+            await devTools.detach();
+          }
+        }
+        context.setDefaultTimeout(12_000);
+        await online(context);
+        // The tests look at the panel in a tab, and two panels would work against each other.
+        await sidePanel(context, false);
+        await use(context);
+      } finally {
+        await context.close();
+        await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+      }
+    },
   },
-});
+);
 test.skip(!existsSync(BUILT), "Run npm run build first");
 
 /** Allows or forbids the browser's own side panel. */

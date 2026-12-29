@@ -1,6 +1,6 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
-import { APP, beside, captcha, ID, test } from "./edge";
+import { APP, beside, BUILT, captcha, ID, test } from "./edge";
 import { addCustomers, english } from "./steps";
 
 const PEOPLE = [
@@ -770,56 +770,56 @@ test("makes each file fit what the portal asks for", async ({ edge }) => {
   expect(photo.size).toBeLessThanOrEqual(50_000);
 });
 
-test("an open app page connects again after the extension is reloaded", async ({
-  edge,
-}) => {
-  const app = await office(edge);
-  const faults: string[] = [];
-  app.on("console", (m) => m.type() === "error" && faults.push(m.text()));
-  app.on("pageerror", (e) => faults.push(e.message));
-  const worker = () =>
-    edge
-      .serviceWorkers()
-      .find((w) => w.url().startsWith(`chrome-extension://${ID}/`));
-  await expect.poll(() => Boolean(worker())).toBe(true);
-  await worker()!.evaluate(async () => {
-    await chrome.storage.session.set({ beforeTestReload: true });
-  });
-  if (process.platform === "linux" && process.env.CI) {
-    // Exercise the same Developer mode reload button operators use in Chromium.
-    const manager = await edge.newPage();
-    await manager.goto("chrome://extensions/");
-    const reload = manager.locator(
-      `extensions-item[id="${ID}"] #dev-reload-button`,
+test.describe("extension updates", () => {
+  // Load an unpacked extension into the profile the same way as Developer mode.
+  test.use({ viaDevTools: true });
+
+  test("an open app page reconnects when the unpacked extension is replaced", async ({
+    edge,
+  }) => {
+    const app = await office(edge);
+    const faults: string[] = [];
+    app.on("console", (m) => m.type() === "error" && faults.push(m.text()));
+    app.on("pageerror", (e) => faults.push(e.message));
+    const original = await app.evaluate(() => performance.timeOrigin);
+    let probe = await edge.newPage();
+    const manifest = `chrome-extension://${ID}/manifest.json`;
+    await probe.goto(manifest);
+    const read = () =>
+      probe.evaluate(async () => {
+        const { people, beforeTestReload } = await chrome.storage.session.get([
+          "people",
+          "beforeTestReload",
+        ]);
+        return {
+          count: Object.keys(people ?? {}).length,
+          reloaded: !beforeTestReload,
+        };
+      });
+    await expect.poll(read).toEqual({ count: 2, reloaded: true });
+    await probe.evaluate(() =>
+      chrome.storage.session.set({ beforeTestReload: true }),
     );
-    if (!(await reload.isVisible()))
-      await manager.locator("extensions-toolbar #dev-mode").click();
-    await reload.click();
-    await manager.close();
-  } else {
-    await worker()!.evaluate(() => {
-      // Let Playwright finish this call before the service worker goes away.
-      setTimeout(() => chrome.runtime.reload(), 10);
-    });
-  }
-  // The page was not refreshed. Its customers must reach the new copy by themselves.
-  await expect
-    .poll(
-      async () =>
-        worker()
-          ?.evaluate(async () => {
-            const { people, beforeTestReload } =
-              await chrome.storage.session.get(["people", "beforeTestReload"]);
-            return {
-              count: Object.keys(people ?? {}).length,
-              reloaded: !beforeTestReload,
-            };
-          })
-          .catch(() => undefined),
-      { timeout: 30_000 },
-    )
-    .toEqual({ count: 2, reloaded: true });
-  expect(faults.join()).not.toContain("context invalidated");
+
+    await probe.close();
+    const devTools = await edge.browser()!.newBrowserCDPSession();
+    try {
+      await devTools.send("Extensions.uninstall", { id: ID });
+      expect(
+        await devTools.send("Extensions.loadUnpacked", { path: BUILT }),
+      ).toEqual({ id: ID });
+    } finally {
+      await devTools.detach();
+    }
+    probe = await edge.newPage();
+    await probe.goto(manifest);
+    // Storage starts empty after replacement. The same app document must have repopulated it.
+    await expect
+      .poll(read, { timeout: 30_000 })
+      .toEqual({ count: 2, reloaded: true });
+    expect(await app.evaluate(() => performance.timeOrigin)).toBe(original);
+    expect(faults.join()).not.toContain("context invalidated");
+  });
 });
 
 test("a PAN-like case goes from the app to a finished form, with every proof", async ({
