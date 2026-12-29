@@ -60,13 +60,14 @@ export function Rail({ path }: { path: string }) {
     <header className="rail">
       <Link to="/" className="brand">
         <Kolam n={2} />
-        <span>SevaiDesk AI</span>
+        <span><strong>SevaiDesk AI</strong><small>CSC Command Centre</small></span>
       </Link>
       <button className="btn new-case" onClick={() => void newCase()}>
         <Plus aria-hidden size={17} />
         {L("New application", "புதிய விண்ணப்பம்")}
       </button>
       <nav aria-label={L("Main", "முதன்மை")}>
+        <p className="rail-heading">{L("Workspace", "பணியிடம்")}</p>
         {pages.map(([to, Icon, text, extra]) => (
           <Link key={to} to={to} current={at(to)} className={extra}>
             <Icon aria-hidden size={18} />
