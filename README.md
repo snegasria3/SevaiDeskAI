@@ -14,6 +14,8 @@ Built for the **Sarvam Year-End Hackathon 2026** (25–30 December, online) · b
 [![Backend tests](https://img.shields.io/badge/backend%20tests-244%20passed-16A34A?style=flat-square)](#test-evidence)
 [![Unit tests](https://img.shields.io/badge/unit%20tests-313%20passed-16A34A?style=flat-square)](#test-evidence)
 [![Browser tests](https://img.shields.io/badge/browser%20checks-82%20passed-16A34A?style=flat-square)](#test-evidence)
+| **Demo video** | [Watch the 2-minute demo]([https://drive.google.com/file/d/1LzE7t4oAYaGjxGoUad4bXW1GBwcBQzjP/view?usp=drive\_link](https://drive.google.com/file/d/1LzE7t4oAYaGjxGoUad4bXW1GBwcBQzjP/view?usp=drive_link)) |
+
 
 ![SevaiDesk AI home screen](docs/images/home1.png)
 ![SevaiDesk AI home screen](docs/images/home2.png)
