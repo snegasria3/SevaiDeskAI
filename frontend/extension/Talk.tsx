@@ -224,14 +224,36 @@ function Question({ d, r }: { d: Desk; r: Row }) {
   if (r.state === "changed")
     return (
       <Says>
-        {L(
-          `The portal shows something else in “${name}”.`,
-          `“${name}” கட்டத்தில் போர்டல் வேறு மதிப்பைக் காட்டுகிறது.`,
-        )}
+        {r.box.options.length && value
+          ? L(
+              `Select “${value}” for “${name}” on the portal, then check the selection.`,
+              `போர்டலில் “${name}” என்பதற்கு “${value}” என்பதைத் தேர்ந்தெடுத்து, தேர்வைச் சரிபார்க்கவும்.`,
+            )
+          : L(
+              `The portal shows something else in “${name}”.`,
+              `“${name}” கட்டத்தில் போர்டல் வேறு மதிப்பைக் காட்டுகிறது.`,
+            )}
         <div className="chips">
-          <button className="btn small" onClick={again}>
-            {L("Write it again", "மீண்டும் எழுது")}
-          </button>
+          {r.box.options.length && value ? (
+            <>
+              <button
+                className="btn small"
+                onClick={() => void d.showBox(r.box.id)}
+              >
+                {L("Show on portal", "போர்டலில் காட்டு")}
+              </button>
+              <button
+                className="btn main small"
+                onClick={() => void d.checkSelection(r)}
+              >
+                {L("Check selection", "தேர்வைச் சரிபார்")}
+              </button>
+            </>
+          ) : (
+            <button className="btn small" onClick={again}>
+              {L("Write it again", "மீண்டும் எழுது")}
+            </button>
+          )}
         </div>
       </Says>
     );

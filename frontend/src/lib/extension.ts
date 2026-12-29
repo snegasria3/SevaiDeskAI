@@ -50,7 +50,7 @@ export interface Waiting {
 }
 
 /** The extension that belongs to this version of the web app. An older one fills less. */
-const NEEDED = "1.2.0";
+const NEEDED = "1.2.1";
 export const isOld = (version: string) => {
   const [a, b] = [version, NEEDED].map((v) => v.split(".").map(Number));
   const at = a.findIndex((n, i) => n !== b[i]);

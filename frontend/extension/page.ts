@@ -7,6 +7,7 @@
 import { PRIVATE_BOX } from "../src/lib/details";
 import { partOf, pickOption, pickPart, writeDate } from "../src/lib/options";
 import { decisionIn, receiptIn } from "./receipt";
+import { sameMark } from "./shapes";
 import type {
   Box,
   BoxType,
@@ -366,6 +367,13 @@ function start(): PageCommands {
   const chosen = (nodes: Element[]) =>
     nodes.find((n) => n.matches("[type=radio]:checked")) ?? nodes[0];
 
+  /** A portal can rebuild a control while keeping its name and label. */
+  const liveTarget = (list: Target[], id: number, mark?: Mark) =>
+    list.find((t) => t.box.id === id) ??
+    (mark && (mark.hint || mark.label)
+      ? list.find((t) => sameMark(t.box.mark, mark))
+      : undefined);
+
   const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const tell = (e: Element, type: string) =>
     e.dispatchEvent(new Event(type, { bubbles: true }));
@@ -448,9 +456,10 @@ function start(): PageCommands {
       }
       if (at < 0) return "no_option";
       if (e instanceof HTMLSelectElement) {
-        e.focus();
         // Two lines of a list can share one value, so the line itself is chosen.
-        answers(e)[at].selected = true;
+        const index = answers(e)[at].index;
+        if (e.selectedIndex === index) return "filled";
+        e.selectedIndex = index;
         tell(e, "input");
         tell(e, "change");
       } else t.nodes[at].click();
@@ -586,19 +595,22 @@ function start(): PageCommands {
       const results: FillResult[] = [];
       for (const i of items) {
         // Looked up each time, because filling one box can redraw the others.
-        const t = targets().find((x) => x.box.id === i.id);
-        const state = t ? await fillOne(t, i, typing, wait) : "missing";
+        const t = liveTarget(targets(), i.id, i.mark);
+        const state = t ? await fillOne(t, i, typing, wait) : "changed";
         results.push({ id: i.id, state, options: t?.box.options });
         if (t) outline(chosen(t.nodes), state);
       }
       const readBack = () => {
         const after = targets();
         for (const r of results) {
-          const t = after.find((x) => x.box.id === r.id);
           const i = items.find((x) => x.id === r.id)!;
-          if (!["filled", "changed"].includes(r.state) || !t) continue;
-          r.state = verdict(t, i);
-          outline(chosen(t.nodes), r.state);
+          if (!["filled", "changed"].includes(r.state)) continue;
+          const t = liveTarget(after, i.id, i.mark);
+          r.state = t && !t.box.yours ? verdict(t, i) : "changed";
+          if (t) {
+            r.options = t.box.options;
+            outline(chosen(t.nodes), r.state);
+          }
         }
       };
       await pause(250);
@@ -608,8 +620,8 @@ function start(): PageCommands {
       if (lost.length) {
         await pause(700);
         for (const r of lost) {
-          const t = targets().find((x) => x.box.id === r.id);
           const i = items.find((x) => x.id === r.id)!;
+          const t = liveTarget(targets(), i.id, i.mark);
           if (t && t.box.type !== "file" && !shown(t))
             r.state = await fillOne(t, i, typing, wait);
         }
@@ -620,12 +632,11 @@ function start(): PageCommands {
     },
     check({ items }) {
       const now = targets();
-      return items.flatMap((i) => {
-        const t = now.find((x) => x.box.id === i.id);
-        if (!t) return [];
-        const state = verdict(t, i);
-        outline(chosen(t.nodes), state);
-        return [{ id: i.id, state }];
+      return items.map((i) => {
+        const t = liveTarget(now, i.id, i.mark);
+        const state = t && !t.box.yours ? verdict(t, i) : "changed";
+        if (t) outline(chosen(t.nodes), state);
+        return { id: i.id, state };
       });
     },
     press({ id, submit }) {
@@ -657,8 +668,12 @@ function start(): PageCommands {
       const t = focused && findTarget(focused);
       return t && !t.box.yours ? t.box.id : null;
     },
-    show({ id }) {
-      const e = id === null ? undefined : known.get(id);
+    show({ id, mark }) {
+      const e =
+        id === null
+          ? undefined
+          : (mark && liveTarget(targets(), id, mark)?.nodes[0]) ||
+            known.get(id);
       e?.scrollIntoView({ block: "center", behavior: "smooth" });
       outline(e, "look");
       if (e instanceof HTMLElement) e.focus({ preventScroll: true });

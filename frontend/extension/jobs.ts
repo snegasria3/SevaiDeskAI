@@ -7,9 +7,9 @@ import {
   pickPart,
   writeDate,
 } from "../src/lib/options";
-import { matchPage, sameMark, type Row } from "./matching";
+import { matchPage, type Row } from "./matching";
 import * as portal from "./portal";
-import type { Box, Mark, Recorded } from "./shapes";
+import { sameMark, type Box, type Mark, type Recorded } from "./shapes";
 import type { Job, Person, Prefs, Rule, Step } from "./store";
 import {
   afterYou,

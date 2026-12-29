@@ -9,6 +9,13 @@ export interface Mark {
   /** Which one it is, when several look the same. */
   nth: number;
 }
+
+export const sameMark = (a: Mark, b: Mark) =>
+  a.type === b.type &&
+  a.label === b.label &&
+  a.section === b.section &&
+  a.hint === b.hint &&
+  a.nth === b.nth;
 export type BoxType =
   | "text"
   | "date"
@@ -61,6 +68,7 @@ export interface FileData {
 }
 export interface FillItem {
   id: number;
+  mark?: Mark;
   value: string;
   part: Part | null;
   file: FileData | null;
@@ -117,7 +125,7 @@ export interface PageCommands {
   find(a: { mark: Mark; button: boolean }): number | null;
   /** The box the operator clicked last. */
   focused(a: null): number | null;
-  show(a: { id: number | null }): void;
+  show(a: { id: number | null; mark?: Mark }): void;
   record(a: { on: boolean }): void;
   watch(a: { on: boolean }): void;
   pick(a: { on: boolean }): void;

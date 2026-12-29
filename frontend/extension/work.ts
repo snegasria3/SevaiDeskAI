@@ -375,6 +375,7 @@ export async function stillThere(
     )
     .map((r) => ({
       id: r.box.id,
+      mark: r.box.mark,
       value: rowValue(r, person),
       part: partFor(r),
       file: null,

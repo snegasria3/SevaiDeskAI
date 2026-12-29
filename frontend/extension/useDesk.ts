@@ -797,14 +797,35 @@ export function useDesk() {
 
   /** Fills some rows again after the operator corrected them. */
   const fillSome = useCallback(
-    async (next: Row[], ids: string[], who = now.current.person) => {
+    async (
+      next: Row[],
+      ids: string[],
+      who = now.current.person,
+      readOnly = false,
+    ) => {
       const { page: here } = now.current;
-      if (!here) return;
-      stopper.current?.abort();
-      stopper.current = null;
-      const done = await fillRows(here.tab, next, who, now.current.prefs, (r) =>
-        ids.includes(r.box.id),
-      ).catch(() => next);
+      if (!here || !ids.length) return;
+      const mine = begin();
+      setBusy(readOnly ? "checking" : "filling");
+      const selected = (r: Row) => ids.includes(r.box.id);
+      const edited = next.filter(selected);
+      const fresh = await portal.scan(here.tab).catch(() => null);
+      if (stopper.current !== mine) return;
+      if (!fresh || fresh.url !== here.url) {
+        finish(mine);
+        void peek(true);
+        return;
+      }
+      const done = await (
+        readOnly
+          ? stillThere(
+              here.tab,
+              edited.map((r) => ({ ...r, state: "waiting" })),
+              who,
+            )
+          : fillRows(here.tab, next, who, now.current.prefs, selected)
+      ).catch(() => edited.map((r): Row => ({ ...r, state: "changed" })));
+      if (stopper.current !== mine) return;
       // The operator may have corrected another box meanwhile. Only these ones are new.
       const filled = now.current.rows.map((r) =>
         ids.includes(r.box.id)
@@ -813,25 +834,26 @@ export function useDesk() {
       );
       now.current.rows = filled;
       setRows(filled);
-      setBusy(null);
-      await rememberForm(here, filled);
       const { result: last } = now.current;
+      if (!readOnly) await rememberForm(here, filled).catch(() => undefined);
+      if (stopper.current !== mine) return;
+      finish(mine);
       if (!last) return;
       const stop = needs(filled).length
         ? "details"
-        : here.payment
+        : fresh.payment
           ? "payment"
           : filled.some((r) => r.state === "yours")
             ? "yours"
-            : goButton(here)?.role === "next"
+            : goButton(fresh)?.role === "next"
               ? "next"
               : "submit";
-      const out: Result = { ...last, page: here, rows: filled, stop };
+      const out: Result = { ...last, page: fresh, rows: filled, stop };
       setResult(out);
       // Everything is in now, so the autopilot takes over again.
       if (stop !== "details" && stop !== "payment") goOn.current(out, here.tab);
     },
-    [],
+    [begin, finish, peek],
   );
   const setRow = useCallback(
     async (id: string, part: Partial<Row>) => {
@@ -1549,6 +1571,8 @@ export function useDesk() {
       return pay(n);
     },
     answerBox,
+    checkSelection: (row: Row) =>
+      fillSome(now.current.rows, [row.box.id], now.current.person, true),
     /** Options of a list that are written nearly like the customer's detail. */
     closeTo: (row: Row) =>
       closest(row.box.options, rowValue({ ...row, once: undefined }, person)),
@@ -1586,7 +1610,10 @@ export function useDesk() {
         url: (link?.origin ?? "https://sevaidesk-ai.vercel.app") + "/customers",
       }),
     showBox: (id: string) =>
-      page && portal.show(page.tab, id).catch(() => undefined),
+      page &&
+      portal
+        .show(page.tab, id, rows.find((r) => r.box.id === id)?.box.mark)
+        .catch(() => undefined),
   };
 }
 export type Desk = ReturnType<typeof useDesk>;

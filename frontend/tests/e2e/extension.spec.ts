@@ -84,6 +84,92 @@ const who = async (panel: Page, name: string) => {
   await panel.getByRole("searchbox").fill(name);
   await panel.getByRole("button", { name: new RegExp("^" + name) }).click();
 };
+
+test("one applicant category answer survives the portal rebuilding its list", async ({
+  edge,
+}) => {
+  await office(edge);
+  const portal = await edge.newPage();
+  const url = APP + "/practice/category-test";
+  await portal.route(url, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><h1>Invented application</h1>
+      <label>Applicant name <input name="applicant_name" required></label>
+      <label>Applicant Category <select name="category" required>
+        <option value="">Please Select</option><option value="P">INDIVIDUAL</option>
+        <option value="B">BODY OF INDIVIDUALS</option></select></label>
+      <label><input type="checkbox" name="declaration" required> I declare</label>
+      <script>
+        document.addEventListener("change", (event) => {
+          const field = event.target;
+          if (field.name !== "category") return;
+          const replacement = field.cloneNode(true);
+          replacement.selectedIndex = field.selectedIndex;
+          field.replaceWith(replacement);
+          replacement.dataset.updated = "true";
+        });
+      </script>`,
+    }),
+  );
+  await portal.goto(url);
+  const panel = await beside(edge, portal);
+  await who(panel, "Lakshmi");
+  await panel.getByRole("button", { name: "Fill this form" }).click();
+  await panel.getByRole("button", { name: "INDIVIDUAL", exact: true }).click();
+  const category = portal.locator('[name="category"]');
+  await expect(category).toHaveValue("P");
+  await expect(category).toHaveAttribute("data-updated", "true");
+  await expect(
+    panel.getByText("2 of 2 boxes filled and checked"),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "INDIVIDUAL", exact: true }),
+  ).toBeHidden();
+  await expect(portal.locator('[name="declaration"]')).not.toBeChecked();
+});
+
+test("a portal that clears an automatic choice accepts a manual selection and readback", async ({
+  edge,
+}) => {
+  await office(edge);
+  const portal = await edge.newPage();
+  const url = APP + "/practice/category-manual-test";
+  await portal.route(url, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><h1>Invented application</h1>
+      <label>Applicant name <input name="applicant_name" required></label>
+      <label>Applicant Category <select name="category" required>
+        <option value="">Please Select</option><option value="P">INDIVIDUAL</option>
+        <option value="B">BODY OF INDIVIDUALS</option></select></label>
+      <label><input type="checkbox" name="declaration" required> I declare</label>
+      <script>
+        document.querySelector("select").onchange = (event) => {
+          if (!event.isTrusted) event.target.selectedIndex = 0;
+        };
+      </script>`,
+    }),
+  );
+  await portal.goto(url);
+  const panel = await beside(edge, portal);
+  await who(panel, "Lakshmi");
+  await panel.getByRole("button", { name: "Fill this form" }).click();
+  await panel.getByRole("button", { name: "INDIVIDUAL", exact: true }).click();
+  const check = panel.getByRole("button", { name: "Check selection" });
+  await expect(check).toBeVisible();
+  await check.click();
+  await expect(check).toBeVisible();
+  const category = portal.locator('[name="category"]');
+  await expect(category).toHaveValue("");
+  await category.press("ArrowDown");
+  await expect(category).toHaveValue("P");
+  await check.click();
+  await expect(
+    panel.getByText("2 of 2 boxes filled and checked"),
+  ).toBeVisible();
+  await expect(check).toBeHidden();
+});
 test("fills a long certificate form and leaves the rest to the operator", async ({
   edge,
 }) => {

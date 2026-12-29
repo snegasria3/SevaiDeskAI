@@ -13,7 +13,7 @@ import { namePartOf, splitName } from "../src/lib/names";
 import { datePart, type Part } from "../src/lib/options";
 import { fileFor, fileFrom } from "./files";
 import { fitFile } from "./fit";
-import type { Box, FillState, Mark } from "./shapes";
+import { sameMark, type Box, type FillState } from "./shapes";
 import type { Fill, Page, Seen } from "./portal";
 import { fileOf, type Form, type Person, type Rule } from "./store";
 
@@ -44,13 +44,6 @@ const whose = (key: string | null, section: string) =>
   key === "name" && SECTION_OF.test(section)
     ? (detailFor(section) ?? key)
     : key;
-
-export const sameMark = (a: Mark, b: Mark) =>
-  a.type === b.type &&
-  a.label === b.label &&
-  a.section === b.section &&
-  a.hint === b.hint &&
-  a.nth === b.nth;
 
 /** Matches the boxes of a page without AI. */
 export function matchPage(
@@ -202,6 +195,7 @@ export async function toFill(
     );
     return {
       id: row.box.id,
+      mark: row.box.mark,
       value: fit.file.name,
       part: null,
       file: fit.file,
@@ -210,6 +204,7 @@ export async function toFill(
   }
   return {
     id: row.box.id,
+    mark: row.box.mark,
     value: rowValue(row, person),
     part: partFor(row),
     file: null,

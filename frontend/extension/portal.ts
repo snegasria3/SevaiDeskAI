@@ -145,9 +145,9 @@ export async function focused(tab: number): Promise<Id | null> {
   const [first] = await call(tab, "focused", null);
   return first ? `${first.frameId}:${first.result}` : null;
 }
-export async function show(tab: number, id: Id) {
+export async function show(tab: number, id: Id, mark?: Mark) {
   const [frame, n] = split(id);
-  await call(tab, "show", { id: n }, frame);
+  await call(tab, "show", { id: n, mark }, frame);
 }
 /** What the page says about an accepted application, from whichever frame says it. */
 export async function received(
