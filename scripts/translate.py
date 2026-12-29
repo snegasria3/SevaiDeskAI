@@ -2,6 +2,7 @@
 
     python -m scripts.translate            only sentences that are new
     python -m scripts.translate hi te      only these languages
+    python -m scripts.translate --check    verify coverage without calling Sarvam
 
 English and Tamil stand in the code and are written by people. These lists are made by a model
 and nobody who speaks the languages has read them yet, so a correction by hand is welcome: a
@@ -64,6 +65,9 @@ def knowledge() -> Iterator[str]:
     for service in services().values():
         if service.coverage != "directory_only":
             yield from walk(service.model_dump())
+        else:
+            yield service.label_en
+            yield service.summary_en
     for name in ("categories", "states"):
         path = ROOT / "knowledge" / f"{name}.json"
         yield from walk(json.loads(path.read_text(encoding="utf-8")))
@@ -119,9 +123,18 @@ def write(path: Path, words: dict[str, str]) -> None:
 
 
 def main(only: list[str]) -> None:
+    wanted = sentences()
+    if only == ["--check"]:
+        for path in sorted(LISTS.glob("*.json")):
+            words = json.loads(path.read_text(encoding="utf-8"))
+            missing = sorted(set(wanted) - words.keys())
+            if missing:
+                print(f"{path.stem}: missing {len(missing)} labels", *missing, sep="\n  ")
+                raise SystemExit(1)
+        print(f"All {len(wanted)} collected labels are present in each translation list.")
+        return
     settings = Settings()
     client = Sarvam(settings, Ledger(settings))
-    wanted = sentences()
     LISTS.mkdir(exist_ok=True)
     for lang in [x for x in NAMES if x not in ("ta", "en") and (not only or x in only)]:
         path = LISTS / f"{lang}.json"

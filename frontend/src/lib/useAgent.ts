@@ -70,7 +70,7 @@ interface Needs {
   openService: (id: string) => Promise<boolean>;
   setAnswer: (id: string, value: Answer | undefined) => void;
   /** Starts a photo or PDF job and gives the line that shows it in the talk. */
-  openTool: (tool: ToolName, targetKb: number | null) => Message;
+  openTool: (tool: ToolName, targetKb: number | null, text: string) => Message;
   askToClear: () => void;
   fillOnPortal: (url: string | null) => Promise<string | null>;
   knownCustomer: () => Customer | null;
@@ -293,6 +293,7 @@ export function useAgent({
       action: AgentAction,
       runId: string,
       signal: AbortSignal,
+      requested: string,
     ): Promise<Observation[]> => {
       const line = (id: string, text: string, ok = true) =>
         step(runId, {
@@ -367,7 +368,7 @@ export function useAgent({
           return [];
         }
         case "open_tool": {
-          const started = openTool(action.tool, action.target_kb);
+          const started = openTool(action.tool, action.target_kb, requested);
           setMessages((m) => [...m, started]);
           return [];
         }
@@ -603,7 +604,7 @@ export function useAgent({
           seen = [];
           for (const action of result.actions) {
             if (!alive()) return null;
-            seen.push(...(await perform(action, id, stop.signal)));
+            seen.push(...(await perform(action, id, stop.signal, shown)));
           }
           if (!seen.length) break;
         }

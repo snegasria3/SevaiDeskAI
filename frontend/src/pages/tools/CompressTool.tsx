@@ -3,13 +3,20 @@ import { FilePick } from "../../components/FilePick";
 import { errorCode } from "../../lib/case";
 import { kb } from "../../lib/export";
 import { compressPdf } from "../../lib/pdf";
-import { useAuto, useFeed, useGiven } from "../../lib/toolFeed";
+import {
+  useAuto,
+  useFeed,
+  useGiven,
+  useGivenValues,
+  useInChat,
+} from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { asPdf, Num, number, useMaker } from "./shared";
 
 export function CompressTool() {
   const { L } = useWorkspace();
+  const inChat = useInChat();
   const { target } = useFeed();
   const { busy, make, reset, view, setError } = useMaker();
   const [pdf, setPdf] = useState<{ file: File; pages: number } | null>(null);
@@ -21,7 +28,11 @@ export function CompressTool() {
   };
   const run = () =>
     make(async () => {
-      const out = await compressPdf(pdf!.file, number(max)! * 1000);
+      const top =
+        max === "none"
+          ? Math.round(pdf!.file.size * 0.85)
+          : number(max)! * 1000;
+      const out = await compressPdf(pdf!.file, top);
       const notes = [
         out.flattened
           ? "flattened"
@@ -32,7 +43,10 @@ export function CompressTool() {
       return [{ blob: out.blob, name: "smaller.pdf", notes }];
     });
   useGiven(([f]) => pick(f));
-  useAuto(Boolean(pdf && target), () => void run());
+  useGivenValues((v) => v.max && setMax(v.max));
+  const { values } = useFeed();
+  useAuto(Boolean(pdf && (target || values.max) && !busy), () => void run());
+  if (inChat) return view;
   return (
     <>
       <FilePick

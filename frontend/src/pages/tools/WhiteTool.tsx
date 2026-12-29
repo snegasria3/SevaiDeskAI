@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { FilePick, PICTURES } from "../../components/FilePick";
 import { newBackground, onlyInk } from "../../lib/background";
 import { decode, encode, encodeWithin, inkBox, render } from "../../lib/image";
-import { useAuto, useGiven } from "../../lib/toolFeed";
+import { useAuto, useGiven, useInChat } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 import { useMaker, usePicture, usePortrait } from "./shared";
 
@@ -13,6 +13,7 @@ const BEHIND: Record<string, [number, number, number]> = {
 
 /** Changes a plain wall behind a person, or keeps only the ink of a signature. */
 export function WhiteTool() {
+  const inChat = useInChat();
   const { L } = useWorkspace();
   const { busy, make, reset, view, setError } = useMaker();
   const { picture, open } = usePicture(setError);
@@ -66,6 +67,7 @@ export function WhiteTool() {
     });
   useGiven(([f]) => void open(f));
   useAuto(ready, () => void run());
+  if (inChat) return view;
   return (
     <>
       <FilePick

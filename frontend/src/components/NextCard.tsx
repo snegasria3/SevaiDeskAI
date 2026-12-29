@@ -1,5 +1,5 @@
 import { ArrowRight, ExternalLink } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { answersTo } from "../lib/answers";
 import { detailName } from "../lib/details";
 import { nextStep, nextText, questionsFor, type Next } from "../lib/nextStep";
@@ -10,7 +10,6 @@ import { FIELD, ISSUE, QUALITY, ROLE } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Applicant } from "./Applicant";
 import { ShortNote } from "./Brief";
-import { Details } from "./Details";
 import { FilePick } from "./FilePick";
 import { Info } from "./Info";
 import { Link } from "./Link";
@@ -59,7 +58,7 @@ export function NextCard() {
       body = <Difference next={next} />;
       break;
     case "details":
-      body = <AskDetails next={next} service={job.service!} />;
+      body = <AskDetails service={job.service!} />;
       break;
     case "finish":
       body = job.service?.requirements.length ? (
@@ -344,49 +343,37 @@ const EXAMPLE: Record<string, string> = {
   village: "Omalur",
 };
 
-/** Everything still missing, in one place. It can be typed in the chat or into a form. */
-function AskDetails({
-  next,
-  service,
-}: {
-  next: Of<"details">;
-  service: Service;
-}) {
-  const { L, lang, person, postpone, evaluation } = useWorkspace();
-  const [form, setForm] = useState(false);
+/** Ask for the next detail. Manual corrections live on the review page. */
+function AskDetails({ service }: { service: Service }) {
+  const { L, lang, person, postpone, evaluation, setCaseStep } = useWorkspace();
   const open = missingDetails(service, person.fields);
-  if (form)
-    return (
-      <>
-        <p className="say ai">{nextText(next, lang)}</p>
-        <Details service={service} onDone={() => postpone("details")} />
-      </>
-    );
+  const first = open[0];
+  if (!first) return null;
   const papers = evaluation ? missingPapers(service, evaluation) : [];
-  const example = open
-    .filter((k) => EXAMPLE[k])
-    .slice(0, 2)
-    .map((k) => `${detailName(k, lang)} ${EXAMPLE[k]}`)
-    .join(", ");
+  const example = EXAMPLE[first];
   return (
     <>
-      <p className="say ai">{nextText(next, lang)}</p>
+      <p className="say ai">
+        {L("Please send the next detail.", "அடுத்த விவரத்தை அனுப்பவும்.")}
+      </p>
       <div className="card asks">
         <ul className="wanted">
-          {open.map((k) => (
-            <li key={k}>{detailName(k, lang)}</li>
-          ))}
+          <li>{detailName(first, lang)}</li>
         </ul>
         {example && (
           <p className="hint">
             {L("For example: ", "உதாரணம்: ")}
-            {example}
+            {detailName(first, lang)} {example}
           </p>
         )}
         <div className="row">
-          <button className="btn main" onClick={() => setForm(true)}>
-            {L("Fill a form", "படிவத்தில் நிரப்பு")}
-          </button>
+          <Link
+            className="btn quiet"
+            to="/prepare"
+            onFollow={() => setCaseStep("check")}
+          >
+            {L("Review details", "விவரங்களைச் சரிபார்")}
+          </Link>
           <button className="btn quiet" onClick={() => postpone("details")}>
             {L("Skip for now", "இப்போது வேண்டாம்")}
           </button>
@@ -517,7 +504,7 @@ function Finish({ service }: { service: Service }) {
     );
   return (
     <>
-      <Applicant service={service} />
+      <Applicant service={service} readOnly />
       {ignored.map((c) => (
         <div key={c.id} className="ignored">
           <p>

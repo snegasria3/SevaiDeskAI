@@ -81,16 +81,15 @@ test("make an ID card: asks for the photo and name, then makes the page @phone",
   page,
 }) => {
   await tell(page, "make an id card");
-  await expect(page.getByText(/Send the photo, the name/)).toBeVisible();
+  await expect(
+    page.getByText("Attach the photo in the message box."),
+  ).toBeVisible();
   const card = page.locator(".job");
   await tell(page, "Meena Ravi, teacher, Example School", [await face(page)]);
   // Everything it asked for is here, so it makes the card without another press.
   await expect(card.locator(".result")).toBeVisible({ timeout: 20_000 });
-  await expect(card.getByLabel("Name", { exact: true })).toHaveValue(
-    "Meena Ravi",
-  );
-  await expect(card.getByLabel("Role or class")).toHaveValue("teacher");
-  await expect(card.getByLabel(/Shop, school/)).toHaveValue("Example School");
+  await expect(card.locator("input, select, textarea, form")).toHaveCount(0);
+  await expect(card.locator(".made img")).toBeVisible();
   await page.screenshot({ path: "test-results/job-idcard.png" });
   const download = page.waitForEvent("download");
   await card.getByRole("button", { name: "Download" }).click();
@@ -98,11 +97,9 @@ test("make an ID card: asks for the photo and name, then makes the page @phone",
   expect((await PDFDocument.load(file)).getPageCount()).toBe(1);
 
   // A card that looks like one of the state is refused.
-  await card.getByLabel(/Shop, school/).fill("Tamil Nadu Government");
+  await tell(page, "shop: Tamil Nadu Government");
   await expect(card.getByRole("alert")).toContainText("government card");
-  await expect(
-    card.getByRole("button", { name: "Make the card" }),
-  ).toBeDisabled();
+  await expect(card.getByRole("button", { name: "Download" })).toHaveCount(0);
 });
 
 test("a file and one sentence are enough for a photo or PDF job", async ({
@@ -121,15 +118,91 @@ test("a file and one sentence are enough for a photo or PDF job", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Open again" }).click();
   await expect(page.locator(".job .result:visible")).toHaveCount(1);
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
   await expect(page.locator(".job .result:visible")).toHaveCount(0);
+});
+
+test("chat asks for PDF pages and makes the file from the reply @phone", async ({
+  page,
+}) => {
+  const source = await PDFDocument.create();
+  for (const width of [210, 220, 230]) source.addPage([width, 300]);
+  await tell(page, "split this PDF", [
+    {
+      name: "practice.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await source.save()),
+    },
+  ]);
+  const card = page.locator(".job");
+  await expect(
+    card.getByText("Which pages should I keep?", { exact: false }),
+  ).toBeVisible();
+  await expect(card.locator("input, select, textarea, form")).toHaveCount(0);
+  await tell(page, "2–3");
+  await expect(card.getByText("2 pages", { exact: false })).toBeVisible();
+  const file = page.waitForEvent("download");
+  await card.getByRole("button", { name: "Download" }).click();
+  const pdf = await PDFDocument.load(await readFile(await (await file).path()));
+  expect(pdf.getPages().map((p) => p.getWidth())).toEqual([220, 230]);
+});
+
+test("chat makes a portrait to the specified pixels and file size", async ({
+  page,
+}) => {
+  await tell(page, "resize this photo");
+  const card = page.locator(".job");
+  await expect(
+    card.getByText("Attach the photo in the message box."),
+  ).toBeVisible();
+  await tell(page, "", [await face(page)]);
+  await expect(
+    card.getByText("What size should it be?", { exact: false }),
+  ).toBeVisible();
+  await tell(page, "200 x 230 px under 50 KB");
+  await expect(card.getByText("200×230 px", { exact: false })).toBeVisible();
+  const result = await card
+    .locator(".made img")
+    .evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    });
+  expect(result).toEqual([200, 230]);
+  const download = page.waitForEvent("download");
+  await card.getByRole("button", { name: "Download" }).click();
+  expect(
+    (await readFile(await (await download).path())).length,
+  ).toBeLessThanOrEqual(50_000);
+});
+
+test("a running chat job follows the interface language in both themes @phone", async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await tell(page, "resize this photo");
+  const card = page.locator(".job");
+  const prompt = card.getByRole("status");
+  await expect(prompt).toHaveText("Attach the photo in the message box.");
+  await page.screenshot({ path: testInfo.outputPath("agent-light.png") });
+  await page.getByRole("button", { name: "Use dark colours" }).click();
+  await page.getByRole("combobox", { name: "Language" }).selectOption("hi");
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  await expect(prompt).toHaveText(/[\u0900-\u097f]/);
+  await expect(card.getByRole("heading")).toHaveText(/[\u0900-\u097f]/);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: testInfo.outputPath("agent-dark.png") });
 });
 
 test("a number is covered for good and files get readable names", async ({
   page,
 }) => {
   await tell(page, "hide the aadhaar number", [await face(page)]);
-  const job = page.locator(".job").last();
+  await page.getByRole("link", { name: "Review redaction" }).click();
+  const job = page.locator(".tool");
   await job.getByRole("button", { name: "Add a box" }).click();
   await job.getByRole("button", { name: /^Box 1/ }).press("ArrowDown");
   await job.getByRole("button", { name: "Hide them for good" }).click();
@@ -237,14 +310,8 @@ test("a customer typed in the talk is saved without asking", async ({
     .locator(".next")
     .getByRole("button", { name: "No", exact: true })
     .click();
-  await page
-    .locator(".next")
-    .getByRole("button", { name: "Fill a form" })
-    .click();
-  const form = page.locator(".details-form");
-  await form.getByLabel("Name", { exact: true }).fill("Sathya Narayanan");
-  await form.getByLabel("Mobile number").fill("9000000019");
-  await form.getByRole("button", { name: "Save details" }).click();
+  await expect(page.locator(".next .details-form")).toHaveCount(0);
+  await tell(page, "name: Sathya Narayanan, mobile: 9000000019");
   await expect(page.locator(".who-line")).toContainText("Sathya Narayanan");
   await page.getByRole("link", { name: "Customers", exact: true }).click();
   await expect(page.locator(".client-list li")).toContainText(

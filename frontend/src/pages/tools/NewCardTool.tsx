@@ -12,7 +12,12 @@ import { valueOf, type Customer } from "../../lib/details";
 import { decode, encode, render } from "../../lib/image";
 import { cardSheet } from "../../lib/pdf";
 import { HEAD } from "../../lib/portrait";
-import { useAuto, useGiven, useGivenValues } from "../../lib/toolFeed";
+import {
+  useAuto,
+  useGiven,
+  useGivenValues,
+  useInChat,
+} from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 import {
   CustomerPick,
@@ -39,6 +44,7 @@ const PHOTO = 0.8;
 
 /** A new card for the staff of a shop or the pupils of a school. Never one of the state. */
 export function NewCardTool() {
+  const inChat = useInChat();
   const { L, session } = useWorkspace();
   const { busy, make, reset, view, setError } = useMaker();
   const { picture, open } = usePicture(setError);
@@ -126,6 +132,21 @@ export function NewCardTool() {
       />
     </label>
   );
+  const refusal = refused && (
+    <p className="error" role="alert">
+      {L(
+        "I do not make cards that look like a government card. The office issues those.",
+        "அரசு அட்டை போன்ற அட்டைகளை நான் தயாரிப்பதில்லை. அவற்றை அலுவலகமே வழங்கும்.",
+      )}
+    </p>
+  );
+  if (inChat)
+    return (
+      <>
+        {refusal}
+        {!refused && view}
+      </>
+    );
   return (
     <>
       <CustomerPick onPick={fill} />
@@ -200,14 +221,7 @@ export function NewCardTool() {
           </details>
         </div>
       </div>
-      {refused && (
-        <p className="error" role="alert">
-          {L(
-            "I do not make cards that look like a government card. The office issues those.",
-            "அரசு அட்டை போன்ற அட்டைகளை நான் தயாரிப்பதில்லை. அவற்றை அலுவலகமே வழங்கும்.",
-          )}
-        </p>
-      )}
+      {refusal}
       <button
         className="btn main"
         disabled={!ready || busy || Boolean(picture && !cut)}

@@ -4,11 +4,12 @@ import { FilePick, PICTURES } from "../../components/FilePick";
 import { decode, encodeWithin, render } from "../../lib/image";
 import { photoSheet, sheetLayout } from "../../lib/pdf";
 import { HEAD, onWhite } from "../../lib/portrait";
-import { useAuto, useFeed, useGiven } from "../../lib/toolFeed";
+import { useAuto, useFeed, useGiven, useInChat } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 import { Num, number, useMaker, usePicture, usePortrait } from "./shared";
 
 export function SheetTool() {
+  const inChat = useInChat();
   const { L } = useWorkspace();
   const { busy, make, reset, view, setError } = useMaker();
   const { picture, open } = usePicture(setError);
@@ -56,6 +57,7 @@ export function SheetTool() {
     });
   useGiven(([f]) => void open(f));
   useAuto(ready && spots.length > 0, () => void run());
+  if (inChat) return view;
   return (
     <>
       <FilePick

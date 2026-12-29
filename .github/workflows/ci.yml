@@ -20,8 +20,16 @@ jobs:
         working-directory: frontend
       - run: ruff format --check backend api scripts && ruff check backend api scripts
       - run: frontend/node_modules/.bin/pyright
+      - run: python -m scripts.translate --check
       - run: python -m pytest -q
       - run: npm run lint && npm test && npm run build
         working-directory: frontend
       - run: npx playwright install --with-deps chromium && npm run test:e2e
         working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

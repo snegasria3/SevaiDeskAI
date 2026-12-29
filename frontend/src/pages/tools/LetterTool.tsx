@@ -6,14 +6,16 @@ import type { Customer } from "../../lib/details";
 import { encode } from "../../lib/image";
 import { filled, LETTERS } from "../../lib/letters";
 import { canvasPdf } from "../../lib/pdf";
-import { forAi } from "../../lib/chatDetails";
-import { useFeed } from "../../lib/toolFeed";
+import { detailsIn, forAi } from "../../lib/chatDetails";
+import { withoutCustomers } from "../../lib/customers";
+import { useAuto, useFeed, useInChat } from "../../lib/toolFeed";
 import type { Lang } from "../../lib/types";
 import { useWorkspace } from "../../lib/workspace";
 import { CustomerPick, useMaker } from "./shared";
 import { LangSelect } from "../../components/LangSelect";
 import { inLang } from "../../lib/lang";
 import { useList } from "../../lib/useWords";
+import { Link } from "../../components/Link";
 
 /** "write a letter to change my address at the bank" says more than "write a letter". */
 const TOPIC =
@@ -21,8 +23,9 @@ const TOPIC =
 
 /** A letter the customer signs. AI may draft it, but it never learns who the customer is. */
 export function LetterTool() {
-  const { L, lang, ai } = useWorkspace();
-  const { about: asked } = useFeed();
+  const { L, lang, ai, customers } = useWorkspace();
+  const inChat = useInChat();
+  const { about: asked, values } = useFeed();
   const { busy, make, reset, view, setError } = useMaker();
   const [kind, setKind] = useState(LETTERS[0].id);
   const [tongue, setTongue] = useState<Lang>(lang);
@@ -52,6 +55,43 @@ export function LetterTool() {
       setWriting(false);
     }
   }
+  const pageFor = async (words: string) => {
+    await fontsReady();
+    const pages = letterPages(words);
+    return [
+      {
+        blob: await canvasPdf(pages),
+        look: await encode(pages[0], "image/png"),
+        name: "letter.pdf",
+        print: true,
+      },
+    ];
+  };
+  const topic = withoutCustomers(
+    forAi(detailsIn(values.topic ?? "", []).rest),
+    customers,
+  ).trim();
+  useAuto(Boolean(topic && ai === "live" && !busy), () => {
+    void make(async () => {
+      const draft = await api.letter(topic, lang);
+      return pageFor(filled(draft.text, null, lang));
+    });
+  });
+  if (inChat)
+    return (
+      <>
+        {values.topic && ai !== "live" && (
+          <p className="hint">
+            {L(
+              "Connect Sarvam to draft this letter.",
+              "இந்தக் கடிதத்தை எழுத Sarvam-ஐ இணைக்கவும்.",
+            )}{" "}
+            <Link to="/settings">{L("Settings", "அமைப்புகள்")}</Link>
+          </p>
+        )}
+        {view}
+      </>
+    );
   return (
     <>
       <CustomerPick onPick={fill} />
@@ -121,20 +161,7 @@ export function LetterTool() {
       <button
         className="btn main"
         disabled={!text.trim() || busy}
-        onClick={() =>
-          void make(async () => {
-            await fontsReady();
-            const pages = letterPages(text);
-            return [
-              {
-                blob: await canvasPdf(pages),
-                look: await encode(pages[0], "image/png"),
-                name: "letter.pdf",
-                print: true,
-              },
-            ];
-          })
-        }
+        onClick={() => void make(() => pageFor(text))}
       >
         {L("Make the page", "பக்கத்தைத் தயாரி")}
       </button>

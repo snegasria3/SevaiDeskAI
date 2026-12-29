@@ -392,20 +392,19 @@ test("PDF tools", async ({ page }) => {
 });
 
 test("compress reaches the limit or refuses", async ({ page }) => {
-  await english(page, "/tools/merge");
-  await page
-    .locator(".drop input")
-    .setInputFiles(await picture(page, 1600, 1200));
-  await page.getByRole("button", { name: "Join into one PDF" }).click();
-  const big = await saved(page, "Download");
+  await english(page, "/tools/compress");
+  const doc = await PDFDocument.create();
+  const jpeg = await doc.embedJpg((await picture(page, 1600, 1200)).buffer);
+  doc.addPage([800, 600]).drawImage(jpeg, { width: 800, height: 600 });
+  const big = Buffer.from(await doc.save());
   expect(big.length).toBeGreaterThan(300_000);
-  await page.getByRole("link", { name: /Make a PDF smaller/ }).click();
   await page.locator(".drop input").setInputFiles({
     name: "big.pdf",
     mimeType: "application/pdf",
     buffer: big,
   });
   await page.getByLabel(/Largest size/).fill("200");
+  await expect(page.getByText(/big\.pdf:/)).toBeVisible();
   await page.getByRole("button", { name: "Make it smaller" }).click();
   await expect(page.locator(".result, .error")).toBeVisible({
     timeout: 30_000,
@@ -815,20 +814,16 @@ test("agent crops, reads and compares without asking for permission @phone", asy
   // The app says what the official pages say, and the chosen date goes into the form.
   await expect(next.locator(".rule")).toContainText("CAN");
   await next.getByRole("button", { name: "12/04/1998" }).click();
-  // Then it asks for everything a form needs that the papers did not say.
-  await next.getByRole("button", { name: "Fill a form" }).click();
-  const mobile = next.getByLabel("Mobile number");
-  await expect(mobile).toBeVisible();
-  await expect(next.getByLabel("Date of birth")).toHaveCount(0);
-  await mobile.fill("12345");
-  await next.getByRole("button", { name: "Save details" }).click();
-  await expect(next.getByRole("alert")).toContainText("10 digits");
-  await mobile.fill("90000 00001");
-  await next.getByLabel("Community").selectOption("BC");
-  await next.getByRole("button", { name: "Save details" }).click();
-  await expect(next.locator(".applicant")).toContainText("12-04-1998");
-  await expect(next.locator(".applicant")).toContainText("9000000001");
-  await expect(next).toContainText("Still empty:");
+  // The operator fills the remaining details by replying in the conversation.
+  await expect(next.locator(".details-form")).toHaveCount(0);
+  const answer = page.locator(".composer textarea");
+  await answer.fill("mobile: 12345");
+  await answer.press("Enter");
+  await expect(page.locator(".log")).toContainText("10 digits");
+  await answer.fill("mobile: 90000 00001, community: BC");
+  await answer.press("Enter");
+  await expect(page.locator(".log")).toContainText("Saved: Mobile number");
+  await expect(next.locator(".wanted li")).toHaveCount(1);
   await expect(page.locator(".composer textarea")).toBeInViewport();
 
   // Only kinds and reasons reach the chat model, never a name, date or file name.
@@ -1056,8 +1051,10 @@ test("PAN notes name each proof and the fee, and one Aadhaar serves two proofs @
     path: `test-results/rule-${page.viewportSize()!.width}.png`,
   });
   await next.getByRole("button", { name: "21/04/1998" }).click();
-  await next.getByRole("button", { name: "Fill a form" }).click();
-  await expect(next.getByLabel("Aadhaar number")).toBeVisible();
+  await expect(
+    next.getByRole("link", { name: "Review details" }),
+  ).toBeVisible();
+  await expect(next.locator(".details-form")).toHaveCount(0);
   await page.waitForTimeout(600);
   await page.screenshot({
     path: `test-results/details-${page.viewportSize()!.width}.png`,

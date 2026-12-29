@@ -1,36 +1,42 @@
 import { useState } from "react";
 import { ageOn } from "../../lib/age";
-import { useGivenValues } from "../../lib/toolFeed";
+import { useGivenValues, useInChat } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 const today = () => new Date().toLocaleDateString("en-CA");
 
 export function AgeTool() {
   const { L } = useWorkspace();
+  const inChat = useInChat();
   const [birth, setBirth] = useState("");
   const [on, setOn] = useState(today);
-  useGivenValues((v) => v.date_of_birth && setBirth(v.date_of_birth));
+  useGivenValues((v) => {
+    if (v.date_of_birth) setBirth(v.date_of_birth);
+    if (v.on) setOn(v.on);
+  });
   const age = birth && on ? ageOn(birth, on) : null;
   return (
     <>
-      <div className="fields">
-        <label>
-          {L("Date of birth", "பிறந்த தேதி")}
-          <input
-            type="date"
-            value={birth}
-            onChange={(e) => setBirth(e.target.value)}
-          />
-        </label>
-        <label>
-          {L("Age on", "வயது கணக்கிடும் தேதி")}
-          <input
-            type="date"
-            value={on}
-            onChange={(e) => setOn(e.target.value)}
-          />
-        </label>
-      </div>
+      {!inChat && (
+        <div className="fields">
+          <label>
+            {L("Date of birth", "பிறந்த தேதி")}
+            <input
+              type="date"
+              value={birth}
+              onChange={(e) => setBirth(e.target.value)}
+            />
+          </label>
+          <label>
+            {L("Age on", "வயது கணக்கிடும் தேதி")}
+            <input
+              type="date"
+              value={on}
+              onChange={(e) => setOn(e.target.value)}
+            />
+          </label>
+        </div>
+      )}
       <div className="tool-result" aria-live="polite">
         {age && (
           <p className="result big">

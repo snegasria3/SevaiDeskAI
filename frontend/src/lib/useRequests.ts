@@ -10,7 +10,7 @@ import { appsIn } from "./clients";
 import { customersIn, withoutCustomers } from "./customers";
 import { detailFor, detailName, PRIVATE_BOX, type Customer } from "./details";
 import { missingDetails } from "./formDetails";
-import { cardWords } from "./jobWords";
+import { jobQuestion, toolValues } from "./toolInput";
 import { nextStep, nextText } from "./nextStep";
 import { today } from "./facts";
 import { typedAnswer } from "./typedAnswer";
@@ -23,7 +23,6 @@ type Found = Awaited<ReturnType<typeof api.search>>;
 /** Jobs that can start from a photo that is already here. */
 const FROM_PHOTO = ["photo", "sheet", "white", "newcard", "biodata"];
 /** Jobs that need a name or other words, not only files. */
-const FROM_WORDS = ["newcard", "biodata", "rename", "age", "letter"];
 const REGISTER =
   /\b(pending|to-?do|still to do|not finished|unfinished|my applications)\b|what.*\b(left|remaining)\b|நிலுவை|முடிக்க வேண்டிய|செய்ய வேண்டியவை|பாக்கி/i;
 
@@ -118,7 +117,6 @@ export function useRequests() {
     files: File[] = [],
     customer?: Customer,
   ) {
-    const info = TOOL_LIST.find((t) => t.id === tool.tool)!;
     const given = [...files];
     if (!files.length && FROM_PHOTO.includes(tool.tool)) {
       const here = docs.findLast((d) => d.kind === "photo");
@@ -131,13 +129,15 @@ export function useRequests() {
     const line = w.startJob(tool.tool, {
       files: given,
       target: tool.target_kb ?? null,
-      values: FROM_WORDS.includes(tool.tool) ? cardWords(text) : {},
+      values: {
+        ...(tool.target_kb ? { max: String(tool.target_kb) } : {}),
+        ...toolValues(tool.tool, text),
+      },
       customer: customer?.id,
       about: text,
     });
     if (text || files.length)
       post({ who: "you", text, given: files.map((f) => f.name) });
-    if (!given.length) reply(inLang(lang, info.ask));
     post(line);
   }
 
@@ -161,8 +161,7 @@ export function useRequests() {
 
   async function send(text: string, files: File[]) {
     forget();
-    if (!files.length && answered(text)) return;
-    if (PRIVATE_BOX.test(text) && /\d{3,}/.test(text))
+    if (PRIVATE_BOX.test(text))
       return post({
         who: "problem",
         text: L(
@@ -170,6 +169,7 @@ export function useRequests() {
           "கடவுச்சொல், OTP, CAPTCHA ஆகியவற்றைத் தளத்தில் மட்டும் எழுதவும். அதை நான் அனுப்பவோ வைத்திருக்கவோ இல்லை.",
         ),
       });
+    if (!files.length && answered(text)) return;
     const said: Message = { who: "you", text };
     const { sure, maybe } = customersIn(text, customers);
     const named = [...sure, ...maybe];
@@ -178,26 +178,40 @@ export function useRequests() {
       ? await api.search(nameless, w.settings.state).catch(() => null)
       : null;
     const asksService = Boolean(hit?.services.length);
+    const asksForWork =
+      !/\?\s*$/.test(text) ||
+      Boolean(files.length) ||
+      /^(?:can|could|would) you\b/i.test(text);
 
     // A photo, print or PDF job, or more for the one that is open.
-    if (hit?.tool && !asksService && !/\?\s*$/.test(text))
-      return begin(hit.tool, text, files, sure[0]);
-    if (w.openJob && !asksService) {
-      const words = FROM_WORDS.includes(w.openJob.tool) ? cardWords(text) : {};
-      if (files.length || Object.keys(words).length) {
-        w.feedJob(files, words);
-        return post(
-          { ...said, given: files.map((f) => f.name) },
-          {
-            who: "ai",
-            text: L(
-              "Added to the work above.",
-              "மேலே உள்ள வேலையில் சேர்த்துவிட்டேன்.",
-            ),
-          },
+    if (w.openJob && !asksService && asksForWork) {
+      const { tool, id } = w.openJob;
+      const feed = w.feeds[id];
+      const info = TOOL_LIST.find((entry) => entry.id === tool)!;
+      const waiting = feed && jobQuestion(tool, feed, info.ask);
+      let words = toolValues(tool, text, true);
+      if (
+        tool === "newcard" &&
+        feed?.values.name &&
+        !feed.values.org &&
+        words.name &&
+        !words.org
+      )
+        words = { ...words, name: feed.values.name, org: words.name };
+      const revision =
+        /^(?:make it|try|change it to|instead|under|at most|இதை|மாற்று)\b/i.test(
+          text,
         );
+      if (
+        (waiting || revision || !hit?.tool || hit.tool.tool === tool) &&
+        (files.length || Object.keys(words).length)
+      ) {
+        w.feedJob(files, words);
+        return post({ ...said, given: files.map((f) => f.name) });
       }
     }
+    if (hit?.tool && !asksService && asksForWork)
+      return begin(hit.tool, text, files, sure[0]);
     if (!files.length && !asksService && REGISTER.test(text))
       return post(said, { who: "register", shelf: "todo" });
     const status = files.length ? null : statusIn(text);
@@ -231,10 +245,11 @@ export function useRequests() {
   async function tellAgent(text: string, files: File[], hit: Found | null) {
     // Details are taken out of the message here, so AI never gets them.
     const missing = service ? missingDetails(service, person.fields) : [];
-    const { values, wrong, rest } = detailsIn(
-      text,
-      files.length ? [] : missing,
-    );
+    const first = detailsIn(text, files.length ? [] : missing);
+    const { values, wrong, rest } =
+      !files.length && !Object.keys(first.values).length && !first.wrong.length
+        ? detailsIn(text, missing.slice(0, 1))
+        : first;
     const got = Object.keys(values);
     if (got.length) w.saveDetails(values, false);
     const saved = [
@@ -261,7 +276,8 @@ export function useRequests() {
       return void tell();
     }
     if (ai === "live") {
-      if (await w.ask(forModel || text, [], text)) await show(hit, forModel);
+      if (forModel.trim() && (await w.ask(forModel, [], text)))
+        await show(hit, forModel);
       return void tell();
     }
     post({ who: "you", text });

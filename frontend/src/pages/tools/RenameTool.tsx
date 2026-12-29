@@ -3,13 +3,20 @@ import { useCallback, useState } from "react";
 import { ANY_FILE, FilePick } from "../../components/FilePick";
 import type { Customer } from "../../lib/details";
 import { bytesOf } from "../../lib/image";
-import { useFeed, useGiven, useGivenValues } from "../../lib/toolFeed";
+import {
+  useAuto,
+  useFeed,
+  useGiven,
+  useGivenValues,
+  useInChat,
+} from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 import { newNames, safeName } from "./newNames";
 import { CustomerPick, useMaker } from "./shared";
 
 export function RenameTool() {
   const { L } = useWorkspace();
+  const inChat = useInChat();
   const { values } = useFeed();
   const { busy, make, reset, view } = useMaker();
   const [files, setFiles] = useState<File[]>([]);
@@ -24,6 +31,28 @@ export function RenameTool() {
   useGiven(add);
   useGivenValues((v) => v.name && setPerson(v.name));
   const fill = useCallback((c: Customer) => setPerson(c.fields.name ?? ""), []);
+  const ready = files.length > 0 && !twice && !names.some((n) => !n) && !busy;
+  const run = () =>
+    make(async () => {
+      const { zipSync } = await import("fflate");
+      const all: Record<string, Uint8Array> = {};
+      for (const [i, f] of files.entries())
+        all[names[i].replace(/[\\/]/g, "-")] = await bytesOf(f);
+      return [
+        {
+          blob: new Blob([zipSync(all, { level: 0 }) as BlobPart], {
+            type: "application/zip",
+          }),
+          name: `${safeName(person) || "files"}.zip`,
+          detail:
+            files.length === 1
+              ? L("1 file", "1 கோப்பு")
+              : L(`${files.length} files`, `${files.length} கோப்புகள்`),
+        },
+      ];
+    });
+  useAuto(Boolean(ready && person.trim()), () => void run());
+  if (inChat) return view;
   return (
     <>
       <CustomerPick onPick={fill} />
@@ -81,30 +110,7 @@ export function RenameTool() {
           {L("Two files have the same name.", "இரண்டு கோப்புகளுக்கு ஒரே பெயர்.")}
         </p>
       )}
-      <button
-        className="btn main"
-        disabled={!files.length || twice || names.some((n) => !n) || busy}
-        onClick={() =>
-          void make(async () => {
-            const { zipSync } = await import("fflate");
-            const all: Record<string, Uint8Array> = {};
-            for (const [i, f] of files.entries())
-              all[names[i].replace(/[\\/]/g, "-")] = await bytesOf(f);
-            return [
-              {
-                blob: new Blob([zipSync(all, { level: 0 }) as BlobPart], {
-                  type: "application/zip",
-                }),
-                name: `${safeName(person) || "files"}.zip`,
-                detail: L(
-                  files.length === 1 ? "1 file" : `${files.length} files`,
-                  `${files.length} கோப்புகள்`,
-                ),
-              },
-            ];
-          })
-        }
-      >
+      <button className="btn main" disabled={!ready} onClick={() => void run()}>
         {L("Name them", "பெயரிடு")}
       </button>
       {view}

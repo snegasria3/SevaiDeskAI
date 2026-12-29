@@ -698,26 +698,33 @@ test("an open app page connects again after the extension is reloaded", async ({
   const faults: string[] = [];
   app.on("console", (m) => m.type() === "error" && faults.push(m.text()));
   app.on("pageerror", (e) => faults.push(e.message));
-  const open = async () => {
-    const page = await edge.newPage();
-    await page.goto(`chrome-extension://${ID}/panel.html`);
-    return page;
-  };
-  const before = await open();
-  await before.evaluate(() => chrome.runtime.reload()).catch(() => undefined);
+  const worker = () =>
+    edge
+      .serviceWorkers()
+      .find((w) => w.url().startsWith(`chrome-extension://${ID}/`));
+  await expect.poll(() => Boolean(worker())).toBe(true);
+  await worker()!.evaluate(async () => {
+    await chrome.storage.session.set({ beforeTestReload: true });
+    // Let Playwright finish this call before the service worker goes away.
+    setTimeout(() => chrome.runtime.reload(), 10);
+  });
   // The page was not refreshed. Its customers must reach the new copy by themselves.
-  await expect(async () => {
-    const page = await open();
-    try {
-      const count = await page.evaluate(async () => {
-        const { people } = await chrome.storage.session.get("people");
-        return Object.keys(people ?? {}).length;
-      });
-      expect(count).toBe(2);
-    } finally {
-      await page.close();
-    }
-  }).toPass({ timeout: 20_000 });
+  await expect
+    .poll(
+      async () =>
+        worker()
+          ?.evaluate(async () => {
+            const { people, beforeTestReload } =
+              await chrome.storage.session.get(["people", "beforeTestReload"]);
+            return {
+              count: Object.keys(people ?? {}).length,
+              reloaded: !beforeTestReload,
+            };
+          })
+          .catch(() => undefined),
+      { timeout: 30_000 },
+    )
+    .toEqual({ count: 2, reloaded: true });
   expect(faults.join()).not.toContain("context invalidated");
 });
 
@@ -804,8 +811,9 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
     State: "Tamil Nadu",
     "PIN code": "636455",
   };
-  await next.getByRole("button", { name: "Fill a form" }).click();
-  const form = next.locator(".details-form");
+  await next.getByRole("link", { name: "Review details" }).click();
+  await app.getByRole("button", { name: "Add or correct details" }).click();
+  const form = app.locator(".details-form");
   await expect(form).toBeVisible();
   for (const [label, value] of Object.entries(typed)) {
     const box = form.getByLabel(label, { exact: true });
@@ -836,6 +844,7 @@ test("a PAN-like case goes from the app to a finished form, with every proof", a
       buffer: picture,
     });
   await form.getByRole("button", { name: "Save details" }).click();
+  await app.getByRole("link", { name: "Back to the agent" }).click();
   await expect(next).not.toContainText("Still empty");
 
   // The list of practice portals opens the form that fits this service.

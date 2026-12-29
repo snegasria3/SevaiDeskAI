@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { FilePick, PICTURES } from "../../components/FilePick";
 import { cardSheet } from "../../lib/pdf";
-import { useAuto, useGiven } from "../../lib/toolFeed";
+import { useAuto, useGiven, useInChat } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { useMaker } from "./shared";
 
 export function CardTool() {
+  const inChat = useInChat();
   const { L } = useWorkspace();
   const { busy, make, reset, view } = useMaker();
   const [sides, setSides] = useState<(File | null)[]>([null, null]);
@@ -30,6 +31,7 @@ export function CardTool() {
     });
   });
   useAuto(Boolean(sides[0] && sides[1]), () => void run());
+  if (inChat) return view;
   return (
     <>
       <p className="hint">

@@ -81,6 +81,19 @@ def test_the_agent_answers_from_rules_and_shows_the_source(make):  # noqa: F811
     assert "Aadhaar is not accepted" in told
 
 
+def test_a_proof_answer_without_evidence_is_looked_up(make):  # noqa: F811
+    client, fake = make(
+        chat("Yes, Aadhaar is enough."),
+        chat("Aadhaar is not accepted as proof of date of birth for a new PAN."),
+    )
+    events, done = ask(client, "Is Aadhaar enough for birth date?", service_id="pan-new")
+    assert any(e.get("tool") == "search_rules" and e["status"] == "done" for e in events)
+    assert "not accepted" in done["reply"]
+    assert done["sources"]
+    sent = json.loads(fake.sent[1].content)["messages"][-1]["content"]
+    assert "Reviewed rules:" in sent and "Aadhaar is not accepted" in sent
+
+
 def test_an_invented_fee_is_caught_and_corrected(make):  # noqa: F811
     client, _ = make(chat("The fee is ₹499."), chat("I do not have a confirmed fee."))
     events, done = ask(client, "What is the fee?")

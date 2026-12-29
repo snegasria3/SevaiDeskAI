@@ -24,7 +24,7 @@ from .checks import (
 )
 from .languages import Lang, simple, wrong_language
 from .official import Official
-from .passages import as_result, find_passages, source_of, whole_checklist
+from .passages import as_result, find_passages, named_services, source_of, whole_checklist
 from .reader import Reader, allowed, as_source, links_in, start_pages
 from .rules import (
     PreparedFile,
@@ -781,6 +781,15 @@ def unread(text: str, reply: str) -> bool:
     )
 
 
+PROOF_QUESTION = re.compile(
+    r"(?:\b(?:which|what|whose|can|is|are|accepted|required|enough|need)\b.*"
+    r"\b(?:proof|papers?|documents?|certificate|aadhaar|signature)\b)|"
+    r"\b(?:which|what)\s+(?:id|identity proof)\b|"
+    r"(?:சான்று|ஆவணம்|ஆதார்|கையொப்பம்).*?(?:போதுமா|வேண்டுமா|தேவையா|ஏற்குமா)",
+    re.I,
+)
+
+
 def searched(tool: str, raw: str) -> dict[str, str]:
     """What a search was for, so the operator can follow the work."""
     if tool not in {"find_service", "search_rules", "official_info", "read_official"}:
@@ -841,6 +850,16 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
     reply = ""
     runs = 0
     nudged = False
+    proof_question = (
+        not turn.uploads
+        and not turn.observations
+        and bool(PROOF_QUESTION.search(turn.text))
+        and (
+            "?" in turn.text or bool(re.match(r"^(which|what|whose|can|is|are)\b", turn.text, re.I))
+        )
+    )
+    tried_proofs = False
+    named_proof_service = proof_question and len(named_services(turn.text)) == 1
     for turn_number in range(1, MAX_MODEL_CALLS + 1):
         last = turn_number == MAX_MODEL_CALLS
         choice = "none" if last else "auto"
@@ -853,6 +872,30 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
         calls = [] if last else message.tool_calls or []
         if not calls:
             reply = (message.content or "").strip()[:900]
+            if (
+                proof_question
+                and (runner.service or named_proof_service)
+                and not (runner.sources or tried_proofs)
+            ):
+                tried_proofs = True
+                runs += 1
+                step = {"type": "tool", "id": runs, "tool": "search_rules"}
+                yield {**step, "status": "running"}
+                started = time.monotonic()
+                rules = runner.search_rules(SearchRules(question=turn.text[:200]))
+                yield {**step, "status": "done", "ms": round((time.monotonic() - started) * 1000)}
+                if not runner.sources or last:
+                    reply = UNSURE[side(turn.lang)]
+                    break
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": "Reviewed rules: "
+                        + json.dumps(rules, ensure_ascii=False)
+                        + " Answer using these rules. If they do not answer, say so.",
+                    }
+                )
+                continue
             idle = not (last or nudged or runner.service or runner.actions or runs)
             if idle and (not reply or promises_work(reply)):
                 # It said that work began, or nothing at all, but called no tool.
@@ -915,6 +958,13 @@ def run_turn(turn: Turn, sarvam: Sarvam, official: Official) -> Iterator[dict[st
             yield {"type": "model", **sarvam.trace[-1]}
         except ProviderError:
             pass
+    if (
+        proof_question
+        and (runner.service or named_proof_service)
+        and not runner.sources
+        and not waiting
+    ):
+        reply = UNSURE[side(turn.lang)]
     if reply and not waiting:
         seen = " ".join(str(m["content"]) for m in messages[1:])
         fault = problem_with(reply, turn.lang, seen, language)

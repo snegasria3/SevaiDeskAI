@@ -1,5 +1,12 @@
 # Testing
 
+## Conversational job update
+
+- The release's GitHub Actions run passed its format, type, unit and build steps. It reported two browser failures, in the PDF compression fixture and the extension reload check. The updated compression and reload checks passed in local Edge.
+- Focused browser checks also passed for chat file requests and downloads, voice turn-taking, application details, and localized job prompts on desktop and phone in both themes.
+- The 44 fixed retrieval questions now pass. A fresh live Sarvam call answered an invented PAN proof question with a reviewed source. The call reserved about ₹0.25.
+- All eight translation files cover the 1,517 collected interface strings. Run `python -m scripts.translate --check` to check coverage without spending credits.
+
 ## Hackathon release checks, 29 December 2026
 
 - Backend: 244 tests passed with mocked providers, including hosted sign-in misconfiguration.

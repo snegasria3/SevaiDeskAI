@@ -40,21 +40,21 @@ export function useGiven(take: (files: File[]) => void) {
 
 /** Does the work without a press when the chat gave everything it needs. */
 export function useAuto(ready: boolean, run: () => void) {
-  const { files } = useFeed();
-  const did = useRef(0);
+  const feed = useFeed();
+  const did = useRef<ToolFeed | null>(null);
   const latest = useRef(run);
   useEffect(() => {
     latest.current = run;
   });
   useEffect(() => {
-    if (!ready || did.current === files.length) return;
+    if (!ready || feed === NO_FEED || did.current === feed) return;
     // The crop and sizes follow from the file, so they settle first.
     const timer = setTimeout(() => {
-      did.current = files.length;
+      did.current = feed;
       latest.current();
     }, 60);
     return () => clearTimeout(timer);
-  }, [files, ready]);
+  }, [feed, ready]);
 }
 
 /** Takes words from the chat, such as a name, whenever new ones arrive. */

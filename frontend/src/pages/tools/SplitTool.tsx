@@ -3,19 +3,22 @@ import { FilePick } from "../../components/FilePick";
 import { errorCode } from "../../lib/case";
 import { parsePages } from "../../lib/pages";
 import { buildPdf } from "../../lib/pdf";
-import { useAuto, useFeed, useGiven } from "../../lib/toolFeed";
+import {
+  useAuto,
+  useGiven,
+  useGivenValues,
+  useInChat,
+} from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { asPdf, useMaker } from "./shared";
 
 export function SplitTool() {
   const { L } = useWorkspace();
+  const inChat = useInChat();
   const { busy, make, reset, view, setError } = useMaker();
   const [pdf, setPdf] = useState<{ file: File; pages: number } | null>(null);
-  const { about } = useFeed();
-  const [text, setText] = useState(
-    about.match(/(?:pages?|பக்க\S*)\s*(\d[\d,\s-]*)/i)?.[1].trim() ?? "",
-  );
+  const [text, setText] = useState("");
   const chosen = pdf && parsePages(text, pdf.pages);
   const pick = (f: File) => {
     reset();
@@ -38,7 +41,22 @@ export function SplitTool() {
       },
     ]);
   useGiven(([f]) => pick(f));
-  useAuto(Boolean(chosen), () => void run());
+  useGivenValues((v) => v.pages && setText(v.pages));
+  useAuto(Boolean(chosen && !busy), () => void run());
+  if (inChat)
+    return (
+      <>
+        {pdf && text && !chosen && (
+          <p className="error" role="alert">
+            {L(
+              `This PDF has ${pdf.pages} pages. Which pages should I keep?`,
+              `இந்த PDF-இல் ${pdf.pages} பக்கங்கள் உள்ளன. எந்தப் பக்கங்களை வைக்க வேண்டும்?`,
+            )}
+          </p>
+        )}
+        {view}
+      </>
+    );
   return (
     <>
       <FilePick

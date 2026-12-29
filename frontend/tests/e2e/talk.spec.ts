@@ -54,7 +54,7 @@ test("Talk listens, answers aloud and listens again until End", async ({
   await page.route("**/api/health", (r) =>
     r.fulfill({ json: { ok: true, ai: "live", services: 50 } }),
   );
-  const words = ["make an id card", "Meena Ravi, teacher, Example School"];
+  const words = ["calculate age", "date of birth: 1998-04-12"];
   let heard = 0;
   let spoken = 0;
   await page.route("**/api/transcribe**", (r) =>
@@ -76,8 +76,9 @@ test("Talk listens, answers aloud and listens again until End", async ({
   await expect(page.locator(".job")).toBeVisible();
   await expect.poll(() => spoken).toBeGreaterThan(0);
   // Then it listens again without a press.
-  const name = page.locator(".job").getByLabel("Name", { exact: true });
-  await expect(name).toHaveValue("Meena Ravi", { timeout: 25_000 });
+  await expect(page.locator(".job .result")).toContainText("years", {
+    timeout: 25_000,
+  });
   await page.getByRole("button", { name: "End", exact: true }).click();
   await expect(page.getByRole("button", { name: "Talk" })).toBeVisible();
   const before = heard;

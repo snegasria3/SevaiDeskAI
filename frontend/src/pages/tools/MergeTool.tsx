@@ -4,12 +4,13 @@ import { FilePick } from "../../components/FilePick";
 import { errorCode } from "../../lib/case";
 import { bytesOf, FileProblem, sniff } from "../../lib/image";
 import { buildPdf, pdfInfo, type PageItem } from "../../lib/pdf";
-import { useAuto, useGiven } from "../../lib/toolFeed";
+import { useAuto, useGiven, useInChat } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { useMaker } from "./shared";
 
 export function MergeTool() {
+  const inChat = useInChat();
   const { L } = useWorkspace();
   const { busy, make, reset, view, setError } = useMaker();
   const [pages, setPages] = useState<
@@ -58,12 +59,13 @@ export function MergeTool() {
       },
     ]);
   useGiven((files) => void add(files));
-  useAuto(pages.length > 1 && !adding, () => void run());
+  useAuto(pages.length > 0 && !adding && !busy, () => void run());
   const swap = (a: number, b: number) => {
     const next = [...pages];
     [next[a], next[b]] = [next[b], next[a]];
     change(next);
   };
+  if (inChat) return view;
   return (
     <>
       <FilePick

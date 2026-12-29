@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { encode, FileProblem } from "../../lib/image";
 import { qrCanvas, qrText, type QrKind } from "../../lib/qr";
+import { useAuto, useGivenValues, useInChat } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { useMaker } from "./shared";
 
 export function QrTool() {
   const { L } = useWorkspace();
+  const inChat = useInChat();
   const { busy, make, reset, view } = useMaker();
   const [kind, setKind] = useState<QrKind>("link");
   const [v, setV] = useState<Record<string, string>>({});
@@ -21,6 +23,35 @@ export function QrTool() {
     ["text", L("Text", "உரை"), L("Text", "உரை")],
   ];
   const text = qrText(kind, v);
+  useGivenValues((values) => {
+    if (
+      values.kind === "link" ||
+      values.kind === "whatsapp" ||
+      values.kind === "upi" ||
+      values.kind === "text"
+    )
+      setKind(values.kind);
+    setV(values);
+  });
+  const run = () =>
+    make(async () => {
+      let canvas;
+      try {
+        canvas = qrCanvas(text!);
+      } catch {
+        throw new FileProblem("impossible");
+      }
+      return [
+        {
+          blob: await encode(canvas, "image/png"),
+          name: `qr-${kind}.png`,
+          print: true,
+          detail: L("Scan it once to check", "ஒருமுறை ஸ்கேன் செய்து பார்க்கவும்"),
+        },
+      ];
+    });
+  useAuto(Boolean(text && !busy), () => void run());
+  if (inChat) return view;
   return (
     <>
       <div className="fields">
@@ -79,27 +110,7 @@ export function QrTool() {
       <button
         className="btn main"
         disabled={!text || busy}
-        onClick={() =>
-          void make(async () => {
-            let canvas;
-            try {
-              canvas = qrCanvas(text!);
-            } catch {
-              throw new FileProblem("impossible");
-            }
-            return [
-              {
-                blob: await encode(canvas, "image/png"),
-                name: `qr-${kind}.png`,
-                print: true,
-                detail: L(
-                  "Scan it once to check",
-                  "ஒருமுறை ஸ்கேன் செய்து பார்க்கவும்",
-                ),
-              },
-            ];
-          })
-        }
+        onClick={() => void run()}
       >
         {L("Make the QR code", "QR குறியீட்டைத் தயாரி")}
       </button>

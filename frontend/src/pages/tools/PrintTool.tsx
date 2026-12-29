@@ -3,12 +3,13 @@ import { useState } from "react";
 import { ANY_FILE, FilePick } from "../../components/FilePick";
 import { toPortalType } from "../../lib/enhance";
 import { printPdf } from "../../lib/pdf";
-import { useAuto, useGiven } from "../../lib/toolFeed";
+import { useAuto, useGiven, useInChat } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 import { useMaker } from "./shared";
 
 /** Pictures from a phone, turned and sized to use an A4 page well. */
 export function PrintTool() {
+  const inChat = useInChat();
   const { L } = useWorkspace();
   const { busy, make, reset, view } = useMaker();
   const [files, setFiles] = useState<File[]>([]);
@@ -36,6 +37,7 @@ export function PrintTool() {
     });
   useGiven(add);
   useAuto(files.length > 0, () => void run());
+  if (inChat) return view;
   return (
     <>
       <FilePick

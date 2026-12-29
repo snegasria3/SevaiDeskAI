@@ -1,12 +1,13 @@
 import { FilePick } from "../../components/FilePick";
 import { encode, FileProblem } from "../../lib/image";
 import { renderPages } from "../../lib/pdf";
-import { useGiven } from "../../lib/toolFeed";
+import { useGiven, useInChat } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { asPdf, type Made, useMaker } from "./shared";
 
 export function ImagesTool() {
+  const inChat = useInChat();
   const { L } = useWorkspace();
   const { busy, make, view } = useMaker();
   const run = (f: File) =>
@@ -24,6 +25,7 @@ export function ImagesTool() {
       return out;
     });
   useGiven(([f]) => void run(f));
+  if (inChat) return view;
   return (
     <>
       <FilePick

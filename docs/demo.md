@@ -21,6 +21,8 @@ Use the built-in invented papers throughout. The practice portal is where you sh
 
 Record the AI and autofill sections as separate takes. If Sarvam is unavailable, use typed Tamil for the checklist and record the complete practice fill. The practice run needs no credits, and you can omit any AI claim you did not capture. For a one-minute cut, keep the opening, the first question and the practice autofill.
 
+For a short clip that shows the agent doing file work, attach an invented portrait in chat and say **“Resize this photo to 200 × 230 px and under 50 KB.”** Show the measured result and download. You can also say **“Split this PDF”**, attach an invented PDF, then reply **“2–3”** when the agent asks which pages to keep.
+
 ## Submit
 
 Include your GitHub repository, the live URL and the video link. Check the video link in a private window. The final submission instructions are on [Sarvam’s Discord](https://discord.com/invite/5rAsykttcs). The leaderboard update is a separate form. The [official FAQ](https://www.sarvam.ai/year-end-hackathon/faq) gives the deadline as **midnight IST between December 29 and 30, 2026**.

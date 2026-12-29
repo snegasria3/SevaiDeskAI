@@ -32,6 +32,8 @@ export function useMaker() {
   const inChat = useInChat();
   const [made, setMade] = useState<(Made & { url: string })[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const revision = useRef(0);
+  const run = useRef(0);
   const place = useRef<HTMLDivElement>(null);
   useEffect(
     () => () => made.forEach((m) => URL.revokeObjectURL(m.url)),
@@ -46,23 +48,28 @@ export function useMaker() {
     if (made.length) reveal();
   }, [made]); // eslint-disable-line react-hooks/exhaustive-deps
   const reset = () => {
+    revision.current++;
     setMade([]);
     setError(null);
   };
   async function make(work: () => Promise<Made[]>) {
+    const active = ++run.current;
     setBusy(true);
     reset();
+    const input = revision.current;
     try {
+      const result = await work();
+      if (input !== revision.current) return;
       setMade(
-        (await work()).map((m) => ({
+        result.map((m) => ({
           ...m,
           url: URL.createObjectURL(m.look ?? m.blob),
         })),
       );
     } catch (e) {
-      setError(errorCode(e));
+      if (input === revision.current) setError(errorCode(e));
     } finally {
-      setBusy(false);
+      if (active === run.current) setBusy(false);
     }
   }
   const view = (
@@ -125,11 +132,14 @@ interface Picture {
 
 export function usePicture(onError: (code: string | null) => void) {
   const [picture, setPicture] = useState<Picture | null>(null);
+  const latest = useRef(0);
   useEffect(
     () => () => void (picture && URL.revokeObjectURL(picture.url)),
     [picture],
   );
   async function open(original: File): Promise<Picture | null> {
+    const current = ++latest.current;
+    setPicture(null);
     onError(null);
     try {
       const pdf = sniff(await bytesOf(original)) === "application/pdf";
@@ -137,6 +147,10 @@ export function usePicture(onError: (code: string | null) => void) {
         ? await firstPage(original)
         : await toPortalType(original);
       const bitmap = await decode(file);
+      if (current !== latest.current) {
+        bitmap.close();
+        return null;
+      }
       const p = {
         file,
         url: URL.createObjectURL(file),
@@ -147,7 +161,7 @@ export function usePicture(onError: (code: string | null) => void) {
       setPicture(p);
       return p;
     } catch (e) {
-      onError(errorCode(e));
+      if (current === latest.current) onError(errorCode(e));
       return null;
     }
   }

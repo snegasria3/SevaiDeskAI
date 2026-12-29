@@ -5,7 +5,12 @@ import { bioData, fontsReady } from "../../lib/cards";
 import { valueOf, type Customer } from "../../lib/details";
 import { decode, encode } from "../../lib/image";
 import { canvasPdf } from "../../lib/pdf";
-import { useGiven, useGivenValues } from "../../lib/toolFeed";
+import {
+  useAuto,
+  useGiven,
+  useGivenValues,
+  useInChat,
+} from "../../lib/toolFeed";
 import type { Lang } from "../../lib/types";
 import { useWorkspace } from "../../lib/workspace";
 import { CustomerPick, photoOf, useMaker, usePicture } from "./shared";
@@ -31,11 +36,13 @@ const LINES: [string, string, string, number?][] = [
 ];
 
 export function BiodataTool() {
-  const { L } = useWorkspace();
+  const { L, lang } = useWorkspace();
+  const inChat = useInChat();
   const { busy, make, reset, view, setError } = useMaker();
   const { picture, open } = usePicture(setError);
   const [v, setV] = useState<Record<string, string>>({});
-  const [tongue, setTongue] = useState<Lang>("en");
+  const [paperLang, setTongue] = useState<Lang>("en");
+  const tongue = inChat ? lang : paperLang;
   const set = (part: Record<string, string>) => {
     reset();
     setV((old) => ({ ...old, ...part }));
@@ -53,7 +60,7 @@ export function BiodataTool() {
   useGivenValues(({ phone, ...values }) =>
     set({ ...values, ...(phone ? { mobile: phone } : {}) }),
   );
-  useList(tongue);
+  const loaded = useList(tongue);
   const run = () =>
     make(async () => {
       await fontsReady();
@@ -85,6 +92,8 @@ export function BiodataTool() {
         },
       ];
     });
+  useAuto(Boolean(v.name && loaded && !busy), () => void run());
+  if (inChat) return view;
   return (
     <>
       <CustomerPick onPick={fill} />

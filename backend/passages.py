@@ -63,16 +63,21 @@ def source_of(service: Service, ids: list[str]) -> dict[str, str]:
 def passages() -> list[Passage]:
     out = []
     for s in services().values():
-        questions = {q.id: q.label_en for q in s.questions}
+        questions = {q.id: q for q in s.questions}
         for r in s.requirements:
             parts = [r.label_en, r.notes_en]
             if r.alternatives:
                 parts.append("Any one of: " + "; ".join(a.en for a in r.alternatives))
+            tamil = [r.label_ta, r.notes_ta, *(a.ta for a in r.alternatives)]
             if r.condition and "eq" in r.condition:
-                parts.append(f"Only if: {questions[r.condition['q']]} {r.condition['eq']}")
+                q = questions[r.condition["q"]]
+                value = r.condition["eq"]
+                choice = next((option for option in q.options if option.value == value), None)
+                parts.append(f"Only if: {q.label_en} {choice.en if choice else value}")
+                if choice:
+                    tamil.append(choice.ta)
             if r.file_spec and r.file_spec.max_bytes:
                 parts.append(f"Up to {round(r.file_spec.max_bytes / 1000)} KB")
-            tamil = [r.label_ta, r.notes_ta, *(a.ta for a in r.alternatives)]
             text = ". ".join(p.rstrip(".") for p in parts if p)
             index = Counter(words(" ".join([text, r.subject_role.replace("_", " "), *tamil])))
             out.append(Passage(s, r.label_en, text, source_of(s, r.source_ids), index))
@@ -117,7 +122,14 @@ def named_services(question: str) -> set[str]:
         said[s.id] = {n for n in names if n and contains(text, n)}
     every = set().union(*said.values())
     whole = {n for n in every if not any(n != m and n in m for m in every)}
-    return {i for i, names in said.items() if names & whole}
+    found = {i for i, names in said.items() if names & whole}
+    if (
+        found == {"pan-new"}
+        and not contains(text, "new pan")
+        and re.search(r"\b(?:spelling mistake|wrong spelling|misspelled|typo)\b", text)
+    ):
+        return {"pan-correction"}
+    return found
 
 
 def find_passages(question: str, service_id: str | None = None, limit: int = 4) -> list[Passage]:

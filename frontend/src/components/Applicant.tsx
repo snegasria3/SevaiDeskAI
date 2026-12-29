@@ -9,7 +9,13 @@ import { Details } from "./Details";
 const FIRST = ["name", "date_of_birth", "father_name"];
 
 /** Everything known about the customer, in one glance, and the way to correct it. */
-export function Applicant({ service }: { service: Service | null }) {
+export function Applicant({
+  service,
+  readOnly = false,
+}: {
+  service: Service | null;
+  readOnly?: boolean;
+}) {
   const { L, lang, person } = useWorkspace();
   const [editing, setEditing] = useState(false);
   const more = service
@@ -27,7 +33,7 @@ export function Applicant({ service }: { service: Service | null }) {
   };
   const shown = [...FIRST, ...more, "address"].filter(show);
   const empty = service ? missingDetails(service, person.fields) : [];
-  if (service && editing)
+  if (service && editing && !readOnly)
     return <Details service={service} all onDone={() => setEditing(false)} />;
   if (!service && !shown.length) return null;
   return (
@@ -42,7 +48,7 @@ export function Applicant({ service }: { service: Service | null }) {
           ))}
         </dl>
       )}
-      {service && (
+      {service && !readOnly && (
         <div className="row">
           <button className="btn" onClick={() => setEditing(true)}>
             <SquarePen aria-hidden size={16} />

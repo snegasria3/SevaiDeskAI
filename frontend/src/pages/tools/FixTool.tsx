@@ -22,7 +22,7 @@ import { bytesOf, FileProblem, MAX_FILE, sniff } from "../../lib/image";
 import { compressPdf, pdfInfo, scansToPdf } from "../../lib/pdf";
 import { pagesText } from "../../lib/limits";
 import { ERROR, NOTE, QUALITY } from "../../lib/words";
-import { useFeed, useGiven } from "../../lib/toolFeed";
+import { useFeed, useGiven, useInChat } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 import { inLang } from "../../lib/lang";
 
@@ -45,7 +45,10 @@ const LIMITS = [50, 100, 200, 500];
 /** Drop anything: every file is opened, cleaned and brought under one size limit. */
 export function FixTool() {
   const { L, lang } = useWorkspace();
-  const { target } = useFeed();
+  const inChat = useInChat();
+  const { target, values } = useFeed();
+  const chatLimit =
+    values.max === "none" ? null : Number(values.max) || target || 200;
   const [items, setItems] = useState<Item[]>([]);
   const [max, setMax] = useState<number | null>(target ?? 200);
   const group = useId();
@@ -168,7 +171,11 @@ export function FixTool() {
     [change, work],
   );
 
-  useGiven((files) => void add(files, max));
+  useEffect(() => {
+    if (!inChat) return;
+    for (const item of [...all.current]) void work(item.id, chatLimit);
+  }, [chatLimit, inChat, work]);
+  useGiven((files) => void add(files, inChat ? chatLimit : max));
 
   async function limitTo(value: number | null) {
     setMax(value);
@@ -216,6 +223,44 @@ export function FixTool() {
     }
   }
 
+  if (inChat)
+    return (
+      <div className="tool-result" aria-live="polite">
+        {busy && <p>{L("Cleaning and sizing…", "சீராக்கி அளவு மாற்றுகிறது…")}</p>}
+        {failed.map((f) => (
+          <p key={f.name} className="error" role="alert">
+            {f.name}: {inLang(lang, ERROR[f.code])}
+          </p>
+        ))}
+        {items
+          .filter((i) => i.state === "failed")
+          .map((i) => (
+            <p key={i.id} className="error" role="alert">
+              {i.name}: {inLang(lang, ERROR[i.error!])}
+            </p>
+          ))}
+        {ready.map((i) => (
+          <div key={i.id} className="made">
+            {!i.pdf && <img src={i.made!.url} alt={L("Result", "முடிவு")} />}
+            <p className="result">
+              {i.name} · {kb(i.made!.blob.size)}
+            </p>
+            <button
+              className="btn main"
+              onClick={() => download(i.made!.blob, outName(i))}
+            >
+              <Download aria-hidden size={17} />
+              {L("Download", "பதிவிறக்கு")}
+            </button>
+          </div>
+        ))}
+        {ready.length > 1 && (
+          <button className="btn" disabled={busy} onClick={() => void zip()}>
+            {L("Download all (ZIP)", "அனைத்தையும் பதிவிறக்கு (ZIP)")}
+          </button>
+        )}
+      </div>
+    );
   return (
     <>
       <fieldset>

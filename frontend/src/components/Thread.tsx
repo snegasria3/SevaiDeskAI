@@ -246,7 +246,7 @@ export function Thread({ children }: { children?: ReactNode }) {
       case "customer":
         return <CustomerLine key={i} message={m} />;
       case "job":
-        return <JobCard key={m.id} message={m} />;
+        return null;
       case "news":
         return (
           <NewsCard
@@ -280,6 +280,7 @@ export function Thread({ children }: { children?: ReactNode }) {
   // Everything the agent does between two messages of the operator is one turn.
   const turns: { who: "you" | "ai"; from: number; to: number }[] = [];
   messages.forEach((m, i) => {
+    if (m.who === "job") return;
     const who = m.who === "you" ? "you" : "ai";
     const now = turns.at(-1);
     if (now?.who === who) now.to = i + 1;
@@ -287,11 +288,17 @@ export function Thread({ children }: { children?: ReactNode }) {
   });
   if (turns.at(-1)?.who !== "ai")
     turns.push({ who: "ai", from: messages.length, to: messages.length });
+  const jobs = messages.filter((m) => m.who === "job");
+  const orderedJobs = [
+    ...jobs.filter((m) => m.id !== openJob?.id),
+    ...jobs.filter((m) => m.id === openJob?.id),
+  ];
   return (
     <div className="log" role="log" aria-live="polite" tabIndex={0}>
       {turns.map(({ who, from, to }, n) => {
         const items = messages.slice(from, to).map((m, k) => show(m, from + k));
         if (who === "you") return items;
+        if (from === to && openJob && !thinking) return null;
         return (
           <section key={"t" + from} className="agent-turn">
             <span
@@ -316,6 +323,13 @@ export function Thread({ children }: { children?: ReactNode }) {
           </section>
         );
       })}
+      {orderedJobs.length > 0 && (
+        <div className="job-feed">
+          {orderedJobs.map((m) => (
+            <JobCard key={m.id} message={m} />
+          ))}
+        </div>
+      )}
       {voiceError && (
         <p className="error" role="alert">
           {voiceError === "server"

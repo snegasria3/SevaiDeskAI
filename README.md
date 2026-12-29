@@ -15,7 +15,7 @@ Built for the **Sarvam AI Year-End Hackathon**. The idea came from watching a re
 3. Choose **New PAN**, then **Fill the practice portal**. Watch the extension fill fields and attach files. Enter the practice CAPTCHA and declaration yourself. The extension reads back the form before submission and then shows the practice receipt.
 4. For live AI, add your own Sarvam key under **Settings**. Under **Fill forms → More to try**, open the invented income-certificate sample. It includes two papers with conflicting birth dates. The ten regular practice applications require no AI key.
 
-Try **Photo & PDF** without the extension for resizing, print sheets, compression or merging.
+Try a file job in **Agent** without the extension. For example, attach an invented portrait and say “Resize this photo to 200 × 230 px and under 50 KB,” or attach a PDF and say “Split this PDF. Keep pages 2–3.” The agent asks for any missing input, makes the file in your browser and shows the download. **Photo & PDF** has separate controls for edits that need a visual check, such as redaction.
 
 ## What the operator sees
 
@@ -40,7 +40,7 @@ The catalogue has **50 entries**. **21** have reviewed checklists: six national 
 | Bulbul | Spoken responses and instructions. |
 | Translate, Transliterate and Prism | Customer notes, reviewable Tamil spellings and verification of ambiguous form-field matches. |
 
-Reviewed rules, file specifications and readiness checks run in code. The planner receives document types and missing-field names. Raw pages go to Sarvam when AI reading is enabled. SevaiDesk does not store customer records on its server. Supabase handles operator accounts, and optional customer saving is encrypted on the operator’s device. Sarvam’s [Document AI retention policy](https://docs.sarvam.ai/doc-ai/resources/data-retention) applies to files it processes.
+Reviewed rules, file specifications and readiness checks run in code. If the planner answers a document-proof question without consulting a source, the app retrieves the reviewed rules and asks it to answer from those. The planner receives document types and missing-field names. Raw pages go to Sarvam when AI reading is enabled. SevaiDesk does not store customer records on its server. Supabase handles operator accounts, and optional customer saving is encrypted on the operator’s device. Sarvam’s [Document AI retention policy](https://docs.sarvam.ai/doc-ai/resources/data-retention) applies to files it processes.
 
 ## Run locally
 

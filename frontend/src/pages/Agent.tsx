@@ -15,7 +15,7 @@ import { inLang } from "../lib/lang";
 
 /** The agent: a conversation and nothing else. The form is a separate page at the end. */
 export function Agent() {
-  const { L, lang, ai, job, thinking, messages, evaluation, setTalk } =
+  const { L, lang, ai, job, thinking, messages, evaluation, setTalk, openJob } =
     useWorkspace();
   // Leaving the page ends the talk, so nothing is recorded on the way back.
   useEffect(() => () => setTalk(false), [setTalk]);
@@ -31,7 +31,7 @@ export function Agent() {
         onSend={(t, f) => void send(t, f)}
         placeholder={L("Type, speak or add papers", "எழுதவும், பேசவும்…")}
       />
-      {ai !== "live" && (
+      {ai !== "live" && !openJob && (
         <p className="hint ai-state">
           {ai === "budget"
             ? inLang(lang, ERROR.ai_budget)
@@ -47,42 +47,44 @@ export function Agent() {
 
   return (
     <DropArea className={"chat" + (beside ? " beside" : "")}>
-      {service && (
-        <header className="top">
-          <h1>{L(service.label_en, service.label_ta)}</h1>
-          {job.trial && <span className="tag">{L("Practice", "பயிற்சி")}</span>}
-          {service.window_status === "closed" && (
-            <span className="tag">
-              {L("Applications closed", "விண்ணப்பம் முடிந்தது")}
-            </span>
-          )}
-          {evaluation && evaluation.total > 0 && (
-            <div className="top-actions">
-              <Link
-                to="/prepare"
-                className="btn progress"
-                label={
-                  isListed(job)
-                    ? L(
-                        `Open the form, ${evaluation.done} of ${evaluation.total} ready`,
-                        `படிவத்தைத் திற, ${evaluation.total}-இல் ${evaluation.done} தயார்`,
-                      )
-                    : undefined
-                }
-              >
-                <ClipboardList aria-hidden size={16} />
-                {/* The papers depend on the answers, so nothing is counted before them. */}
-                {isListed(job)
+      <header className="top">
+        <h1>
+          {service
+            ? L(service.label_en, service.label_ta)
+            : L("Agent", "முகவர்")}
+        </h1>
+        {job.trial && <span className="tag">{L("Practice", "பயிற்சி")}</span>}
+        {service?.window_status === "closed" && (
+          <span className="tag">
+            {L("Applications closed", "விண்ணப்பம் முடிந்தது")}
+          </span>
+        )}
+        {evaluation && evaluation.total > 0 && (
+          <div className="top-actions">
+            <Link
+              to="/prepare"
+              className="btn progress"
+              label={
+                isListed(job)
                   ? L(
-                      `${evaluation.done} of ${evaluation.total} ready`,
-                      `${evaluation.total}-இல் ${evaluation.done} தயார்`,
+                      `Open the form, ${evaluation.done} of ${evaluation.total} ready`,
+                      `படிவத்தைத் திற, ${evaluation.total}-இல் ${evaluation.done} தயார்`,
                     )
-                  : L("Open the form", "படிவத்தைத் திற")}
-              </Link>
-            </div>
-          )}
-        </header>
-      )}
+                  : undefined
+              }
+            >
+              <ClipboardList aria-hidden size={16} />
+              {/* The papers depend on the answers, so nothing is counted before them. */}
+              {isListed(job)
+                ? L(
+                    `${evaluation.done} of ${evaluation.total} ready`,
+                    `${evaluation.total}-இல் ${evaluation.done} தயார்`,
+                  )
+                : L("Open the form", "படிவத்தைத் திற")}
+            </Link>
+          </div>
+        )}
+      </header>
       <Thread>
         {people && (
           <div className="next">

@@ -11,7 +11,13 @@ import {
 } from "../../lib/image";
 import { HEAD } from "../../lib/portrait";
 import type { Crop } from "../../lib/types";
-import { useAuto, useFeed, useGiven } from "../../lib/toolFeed";
+import {
+  useAuto,
+  useFeed,
+  useGiven,
+  useGivenValues,
+  useInChat,
+} from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 
 import { Num, number, useMaker, usePicture, usePortrait } from "./shared";
@@ -28,6 +34,7 @@ const WHOLE: Crop = { x: 0, y: 0, w: 1, h: 1 };
 
 export function PhotoTool() {
   const { L, lang } = useWorkspace();
+  const inChat = useInChat();
   const { target } = useFeed();
   const { busy, make, reset, view, setError } = useMaker();
   const { picture, open } = usePicture(setError);
@@ -110,7 +117,21 @@ export function PhotoTool() {
       }
     });
   useGiven(([f]) => void open(f));
-  useAuto(Boolean(picture && target), () => void run());
+  useGivenValues((v) => {
+    if (v.width) setW(v.width);
+    if (v.height) setH(v.height);
+    if (v.unit) setUnit(v.unit);
+    if (v.dpi) setDpi(v.dpi);
+    if (v.max) setMax(v.max);
+    if (v.format === "image/png" || v.format === "image/jpeg")
+      setFormat(v.format);
+  });
+  const { values } = useFeed();
+  useAuto(
+    Boolean(portrait.ready && (number(max) || width || values.format) && !busy),
+    () => void run(),
+  );
+  if (inChat) return view;
   return (
     <>
       <FilePick

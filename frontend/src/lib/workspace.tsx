@@ -48,6 +48,7 @@ import { useVoice } from "./useVoice";
 import * as vault from "./vault";
 import { type Lang } from "./lang";
 import { useWords } from "./useWords";
+import { toolValues } from "./toolInput";
 
 /** Joins the parts of the app: account, open case, files, agent, voice, customers and register. */
 function useWorkspaceValue() {
@@ -185,7 +186,7 @@ function useWorkspaceValue() {
   );
   /** Starts a job that AI asked for, with the files the operator just sent. */
   const openTool = useCallback(
-    (tool: ToolName, target: number | null): Message => {
+    (tool: ToolName, target: number | null, text: string): Message => {
       const { service, docs } = latest.current;
       const files = docs
         .filter((d) => !service || d.kind === "photo")
@@ -193,7 +194,15 @@ function useWorkspaceValue() {
       // Without a service these files belong to the job, not to an application.
       if (!service && docs.length)
         setJob((j) => ({ ...j, docs: [], outputs: {}, options: {} }));
-      return startJob(tool, { files, target });
+      return startJob(tool, {
+        files,
+        target,
+        about: text,
+        values: {
+          ...(target ? { max: String(target) } : {}),
+          ...toolValues(tool, text),
+        },
+      });
     },
     [latest, setJob, startJob],
   );

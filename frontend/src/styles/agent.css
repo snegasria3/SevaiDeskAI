@@ -7,6 +7,12 @@
   display: flex;
   flex-direction: column;
 }
+.chat > .top {
+  padding-inline: max(
+    var(--chat-gutter),
+    calc((100% - var(--chat-content)) / 2)
+  );
+}
 /* The first page: what to do, and beside it what the day holds */
 .start {
   flex: 1;
@@ -243,6 +249,8 @@
 .chat {
   flex: none;
   height: 100dvh;
+  --chat-gutter: 24px;
+  --chat-content: 780px;
 }
 @media (min-width: 1180px) {
   .chat.beside {
@@ -251,9 +259,6 @@
   }
   .beside > :is(.top, .log, .chat-foot) {
     grid-column: 1;
-  }
-  .beside > .top {
-    padding-inline: max(24px, calc(50% - 390px));
   }
   .case-panel {
     grid-area: 1 / 2 / -1 / 3;
@@ -265,9 +270,10 @@
   }
 }
 .chat-foot {
-  width: min(828px, 100%);
+  width: 100%;
   margin-inline: auto;
-  padding: 8px 24px 16px;
+  padding: 8px max(var(--chat-gutter), calc((100% - var(--chat-content)) / 2))
+    16px;
 }
 .ai-state {
   padding: 6px 8px 0;
@@ -280,7 +286,8 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
-  padding: 24px max(24px, calc(50% - 390px));
+  padding: 24px max(var(--chat-gutter), calc((100% - var(--chat-content)) / 2));
+  scroll-padding-bottom: 16px;
   scrollbar-width: thin;
 }
 /* The scroll box must not squeeze its own sections. */
@@ -387,6 +394,19 @@
   gap: 14px;
   padding: 16px;
   border-top: 1px solid var(--line);
+}
+.job-feed {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.job .tool-result:empty {
+  display: none;
+}
+.job .made img {
+  max-width: 100%;
+  max-height: 380px;
+  object-fit: contain;
 }
 .job-body[hidden] {
   display: none;
@@ -1073,6 +1093,7 @@
   }
   .chat {
     height: calc(100dvh - 52px - 60px - env(safe-area-inset-bottom));
+    --chat-gutter: 16px;
   }
   .log {
     padding: 16px;
@@ -1090,7 +1111,7 @@
     margin-left: 8%;
   }
   .chat-foot {
-    padding: 6px 12px 10px;
+    padding: 6px var(--chat-gutter) 10px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

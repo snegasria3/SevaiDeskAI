@@ -1,9 +1,14 @@
 import { Plus, X } from "lucide-react";
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { ANY_FILE, FilePick } from "../../components/FilePick";
 import { decode, encodeWithin, render } from "../../lib/image";
 import type { Crop } from "../../lib/types";
-import { useGiven } from "../../lib/toolFeed";
 import { useWorkspace } from "../../lib/workspace";
 import { useMaker, usePicture } from "./shared";
 
@@ -11,7 +16,7 @@ const clamp = (v: number, max = 1) => Math.max(0, Math.min(max, v));
 
 /** Black boxes over a number. They are burnt into the new picture, so nothing is below them. */
 export function CoverTool() {
-  const { L } = useWorkspace();
+  const { L, openJob, feeds } = useWorkspace();
   const { busy, make, reset, view, setError } = useMaker();
   const { picture, open } = usePicture(setError);
   const [boxes, setBoxes] = useState<Crop[]>([]);
@@ -24,7 +29,11 @@ export function CoverTool() {
     change([]);
     void open(f);
   };
-  useGiven(([f]) => pick(f));
+  const shared =
+    openJob?.tool === "cover" ? feeds[openJob.id]?.files.at(-1) : undefined;
+  useEffect(() => {
+    if (shared) pick(shared);
+  }, [shared]); // eslint-disable-line react-hooks/exhaustive-deps
   const at = (e: PointerEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     return {
