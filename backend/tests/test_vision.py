@@ -41,7 +41,8 @@ def test_the_check_digit_finds_every_single_wrong_digit():
 
 
 def test_the_age_questions_say_what_answers_them():
-    minor, born = services()["pan-new"].questions
+    asked = {q.id: q for q in services()["pan-new"].questions}
+    minor, born = asked["minor"], asked["born-after"]
     assert minor.known_by and minor.known_by.under == 18
     assert born.known_by and born.known_by.since == "2023-10-01"
 

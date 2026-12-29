@@ -16,6 +16,25 @@
  "coverage": "checklist_verified",
  "questions": [
   {
+   "id": "has-pan",
+   "label_en": "Does the applicant already have a PAN?",
+   "label_ta": "விண்ணப்பதாரருக்கு ஏற்கெனவே பான் எண் உள்ளதா?",
+   "answer_type": "boolean",
+   "options": [],
+   "notes": [
+    {
+     "value": true,
+     "en": "A second PAN is illegal. The old one can be corrected or printed again.",
+     "ta": "இரண்டாவது பான் எண் சட்டவிரோதம். பழையதையே திருத்தலாம் அல்லது மீண்டும் அச்சிடலாம்.",
+     "stop": true,
+     "service": "pan-correction",
+     "source_ids": [
+      "pan-guide"
+     ]
+    }
+   ]
+  },
+  {
    "id": "minor",
    "label_en": "Is the applicant under 18?",
    "label_ta": "விண்ணப்பதாரர் 18 வயதுக்குக் கீழ் உள்ளவரா?",
@@ -40,6 +59,29 @@
     "detail": "date_of_birth",
     "since": "2023-10-01"
    }
+  },
+  {
+   "id": "free-epan",
+   "label_en": "Is a free e-PAN by PDF enough? The mobile number must be linked to Aadhaar.",
+   "label_ta": "PDF ஆக வரும் இலவச e-PAN போதுமா? கைபேசி எண் ஆதாருடன் இணைந்திருக்க வேண்டும்.",
+   "answer_type": "boolean",
+   "options": [],
+   "ask_if": {
+    "q": "minor",
+    "eq": false
+   },
+   "notes": [
+    {
+     "value": true,
+     "en": "The Income Tax site makes it from Aadhaar with an OTP, free of cost. No papers or forms are needed. No plastic card is sent.",
+     "ta": "வருமான வரித் தளம் ஆதார் OTP மூலம் இலவசமாக உருவாக்கும். ஆவணமோ படிவமோ தேவையில்லை. பிளாஸ்டிக் அட்டை வராது.",
+     "stop": true,
+     "url": "https://www.incometax.gov.in/iec/foportal/",
+     "source_ids": [
+      "epan-faq"
+     ]
+    }
+   ]
   }
  ],
  "requirements": [

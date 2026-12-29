@@ -1,43 +1,281 @@
-import { ArrowRight, Check, FileText, Image, MessageCircle, ShieldCheck, Sparkles, Workflow } from "lucide-react";
+import {
+  ArrowRight,
+  Crop,
+  FileSearch,
+  ListChecks,
+  LockKeyhole,
+  MonitorSmartphone,
+  ShieldCheck,
+  UserRoundCheck,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { Demo } from "../components/Demo";
 import { Kolam } from "../components/Kolam";
 import { LanguageMenu } from "../components/LanguageMenu";
+import { Link } from "../components/Link";
+import { ThemeButton } from "../components/ThemeButton";
+import { LANGS } from "../lib/lang";
 import { useWorkspace } from "../lib/workspace";
 
-const features = [
-  [FileText, "Applications", "Guide a customer from papers to a checked application."],
-  [Image, "Photo & PDF", "Prepare photos, signatures and PDFs to portal limits."],
-  [Workflow, "Portal filling", "Fill practice portals and stop for operator-only work."],
-  [MessageCircle, "One agent", "Type or speak in Tamil or English for one next step."],
-] as const;
-
-export function Landing() {
+/** The mark and the two names of the app. */
+export function Brand() {
   const { L } = useWorkspace();
+  return (
+    <Link to="/" className="brand">
+      <Kolam n={2} />
+      <span>
+        <strong>SevaiDesk AI</strong>
+        <small>{L("CSC Command Centre", "CSC கட்டுப்பாட்டு மையம்")}</small>
+      </span>
+    </Link>
+  );
+}
+
+/** What the app is, for somebody who has not signed in yet. */
+export function Landing() {
+  const { L, lang, change, catalogue } = useWorkspace();
+  const checked = catalogue
+    .filter((s) => s.coverage !== "directory_only")
+    // What works in every state comes first.
+    .sort((a, b) => Number(Boolean(a.state)) - Number(Boolean(b.state)));
+  const jobs: [ReactNode, string, string][] = [
+    [
+      <ListChecks />,
+      L("Applications", "விண்ணப்பங்கள்"),
+      L(
+        "Asks the right questions first, then lists the papers, the cost and the steps.",
+        "முதலில் தேவையான கேள்விகள். பிறகு ஆவணங்கள், கட்டணம், படிகள்.",
+      ),
+    ],
+    [
+      <FileSearch />,
+      L("Documents", "ஆவணங்கள்"),
+      L(
+        "Reads every paper and shows a name or date that does not match.",
+        "ஒவ்வோர் ஆவணத்தையும் படித்து, பொருந்தாத பெயரையும் தேதியையும் காட்டும்.",
+      ),
+    ],
+    [
+      <Crop />,
+      L("Photo & PDF", "போட்டோ & PDF"),
+      L(
+        "Cuts photos and signatures and fits them to the size of the portal.",
+        "புகைப்படம், கையொப்பத்தை வெட்டி, போர்ட்டல் கேட்கும் அளவுக்கு மாற்றும்.",
+      ),
+    ],
+    [
+      <MonitorSmartphone />,
+      L("Portal filling", "போர்ட்டல் நிரப்புதல்"),
+      L(
+        "Fills the form beside you in the browser and waits for the OTP.",
+        "உலாவியில் உங்கள் அருகிலேயே படிவத்தை நிரப்பி, OTP-க்குக் காத்திருக்கும்.",
+      ),
+    ],
+  ];
+  const steps = [
+    [
+      L("Say what the customer needs", "வாடிக்கையாளருக்குத் தேவையானதைச் சொல்லுங்கள்"),
+      L(
+        "Type or speak, in Tamil, English or both.",
+        "தமிழ், ஆங்கிலம் அல்லது இரண்டும் கலந்து எழுதலாம், பேசலாம்.",
+      ),
+    ],
+    [
+      L("Answer two or three questions", "இரண்டு மூன்று கேள்விகளுக்குப் பதில்"),
+      L(
+        "Age, an earlier card, a registration. The checklist depends on them.",
+        "வயது, முந்தைய அட்டை, பதிவு. பட்டியல் இவற்றைப் பொறுத்தது.",
+      ),
+    ],
+    [
+      L("Add the papers in any order", "ஆவணங்களை எந்த வரிசையிலும் சேர்க்கவும்"),
+      L(
+        "They are read, straightened and fitted. You decide about every difference.",
+        "அவை படிக்கப்பட்டு, நேராக்கப்பட்டு, அளவாக்கப்படும். வேறுபாடுகளை நீங்களே முடிவு செய்வீர்கள்.",
+      ),
+    ],
+    [
+      L("Check, pay and submit", "சரிபார்த்து, கட்டணம் செலுத்தி, சமர்ப்பிக்கவும்"),
+      L(
+        "The form is filled. Password, OTP, CAPTCHA and payment stay with you.",
+        "படிவம் நிரம்பியிருக்கும். கடவுச்சொல், OTP, CAPTCHA, கட்டணம் உங்களிடமே.",
+      ),
+    ],
+  ];
+  const promises: [ReactNode, string, string][] = [
+    [
+      <LockKeyhole />,
+      L("Customers stay on your computer", "வாடிக்கையாளர் விவரம் உங்கள் கணினியில்"),
+      L(
+        "They are encrypted there. Our server keeps nothing about them.",
+        "அங்கேயே மறையாக்கம் செய்யப்படும். எங்கள் சர்வர் எதையும் சேமிக்காது.",
+      ),
+    ],
+    [
+      <ShieldCheck />,
+      L("Every rule has its source", "ஒவ்வொரு விதிக்கும் ஆதாரம்"),
+      L(
+        "Rules come from official pages, with a link and the date we checked.",
+        "விதிகள் அதிகாரப்பூர்வ பக்கங்களிலிருந்து. இணைப்பும், சரிபார்த்த தேதியும் இருக்கும்.",
+      ),
+    ],
+    [
+      <UserRoundCheck />,
+      L("You decide", "முடிவு உங்களுடையது"),
+      L(
+        "AI points out a difference. Only you can settle it.",
+        "AI வேறுபாட்டைக் காட்டும். அதை முடிவு செய்வது நீங்கள் மட்டுமே.",
+      ),
+    ],
+  ];
   return (
     <div className="landing">
       <header className="landing-nav">
-        <a className="brand" href="/"><Kolam n={2} /><span>SevaiDesk AI</span></a>
-        <nav aria-label={L("Public navigation", "பொது வழிசெலுத்தல்")}><a href="#features">{L("Features", "வசதிகள்")}</a><a href="#trust">{L("Trust", "நம்பிக்கை")}</a></nav>
-        <div className="landing-actions"><LanguageMenu /><a className="btn" href="/signin">{L("Sign in", "உள்நுழை")}</a><a className="btn main" href="/signin">{L("Get started", "தொடங்கு")} <ArrowRight aria-hidden size={16} /></a></div>
+        <Brand />
+        <nav aria-label={L("On this page", "இந்தப் பக்கத்தில்")}>
+          <a href="#features">{L("Features", "வசதிகள்")}</a>
+          <a href="#how">{L("How it works", "செயல்படும் விதம்")}</a>
+          <a href="#services">{L("Services", "சேவைகள்")}</a>
+          <a href="#trust">{L("Trust & privacy", "நம்பிக்கை & தனியுரிமை")}</a>
+        </nav>
+        <div className="landing-actions">
+          <ThemeButton />
+          <LanguageMenu />
+          <Link className="btn" to="/signin">
+            {L("Sign in", "உள்நுழை")}
+          </Link>
+        </div>
       </header>
       <main>
-        <section className="landing-hero">
-          <div className="landing-copy">
-            <span className="eyebrow"><Sparkles aria-hidden size={15} /> {L("Operator workspace · Tamil Nadu", "ஆபரேட்டர் பணியிடம் · தமிழ்நாடு")}</span>
-            <h1>{L("One calm workspace for every customer at the counter.", "கவுண்டரில் வரும் ஒவ்வொரு வாடிக்கையாளருக்கும் ஒரே தெளிவான பணியிடம்.")}</h1>
-            <p>{L("Speak, verify, prepare and apply without jumping between portals, photo tools and paper lists.", "பேசுங்கள், சரிபாருங்கள், தயாரியுங்கள், விண்ணப்பியுங்கள் — பல தளங்களிலும் கருவிகளிலும் மாறாமல்.")}</p>
-            <div className="landing-cta"><a className="btn main" href="/signin">{L("Start at the counter", "கவுண்டரில் தொடங்கு")} <ArrowRight aria-hidden size={17} /></a><a className="text-link" href="#how">{L("See how it works", "எப்படி செயல்படுகிறது")}</a></div>
-            <div className="landing-proof"><ShieldCheck aria-hidden size={17} /><span>{L("Encrypted on the operator's device · Official sources shown", "ஆபரேட்டரின் சாதனத்தில் மறையாக்கம் · அதிகாரப்பூர்வ ஆதாரங்கள் காட்டப்படும்")}</span></div>
+        <section className="hero">
+          <div>
+            <h1>
+              {L(
+                "One workspace for every CSC centre.",
+                "ஒவ்வொரு CSC மையத்திற்கும் ஒரே பணியிடம்.",
+              )}
+            </h1>
+            <p>
+              {L(
+                "An AI agent for e-Sevai and CSC operators. It asks, reads the papers, prepares the files and fills the portal. You check and submit.",
+                "இ-சேவை, CSC ஆபரேட்டர்களுக்கான AI முகவர். கேட்கும், ஆவணங்களைப் படிக்கும், கோப்புகளைத் தயாரிக்கும், போர்ட்டலை நிரப்பும். நீங்கள் சரிபார்த்துச் சமர்ப்பிக்கலாம்.",
+              )}
+            </p>
+            <div className="hero-actions">
+              <Link className="btn main big" to="/signin">
+                {L("Get started", "தொடங்கு")}
+                <ArrowRight aria-hidden size={18} />
+              </Link>
+              <a className="btn big" href="#how">
+                {L("See how it works", "எப்படிச் செயல்படுகிறது")}
+              </a>
+            </div>
+            <div
+              className="langs"
+              role="group"
+              aria-label={L("Language of this page", "இந்தப் பக்கத்தின் மொழி")}
+            >
+              {LANGS.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  lang={l.id}
+                  aria-pressed={lang === l.id}
+                  onClick={() => change({ lang: l.id })}
+                >
+                  {l.name}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="landing-preview" aria-label={L("Agent workspace preview", "முகவர் பணியிடம் முன்னோட்டம்")}>
-            <div className="preview-top"><span className="preview-brand"><Kolam n={2} /> SevaiDesk AI</span><span className="status-dot">Online</span></div>
-            <div className="preview-body"><div className="preview-title"><span className="spark">✦</span><strong>{L("What does the customer need?", "வாடிக்கையாளருக்கு என்ன தேவை?")}</strong><small>Agent workspace</small></div><div className="preview-actions"><span>Guide an application</span><span>Work on documents</span><span>Photo / PDF tools</span></div><div className="preview-chat"><div className="preview-avatar">S</div><div><strong>SevaiDesk AI</strong><p>{L("I will ask the required questions one at a time.", "தேவையான கேள்விகளை ஒவ்வொன்றாகக் கேட்கிறேன்.")}</p></div></div><div className="preview-composer">{L("Type, speak or add papers", "தட்டச்சு, பேசு அல்லது ஆவணங்கள் சேர்")}<span>↑</span></div></div>
-          </div>
+          <Demo />
         </section>
-        <section id="features" className="landing-section"><div className="section-heading"><span className="eyebrow">01 · {L("Everything in one place", "எல்லாம் ஒரே இடத்தில்")}</span><h2>{L("Less retyping. Fewer mistakes. A clearer hand-off.", "குறைந்த தட்டச்சு. குறைந்த தவறுகள். தெளிவான அடுத்த படி.")}</h2></div><div className="feature-grid">{features.map(([Icon, title, body]) => <article className="feature-card" key={title}><span className="feature-icon"><Icon aria-hidden size={20} /></span><h3>{L(title, title)}</h3><p>{L(body, body)}</p></article>)}</div></section>
-        <section id="how" className="landing-section how"><div className="section-heading"><span className="eyebrow">02 · {L("How it works", "எப்படி செயல்படுகிறது")}</span><h2>{L("From a request to a checked submission.", "கோரிக்கையிலிருந்து சரிபார்க்கப்பட்ட விண்ணப்பம் வரை.")}</h2></div><div className="steps-public"><div><b>01</b><strong>{L("Speak", "பேசு")}</strong><span>{L("Tell the agent what the customer needs.", "வாடிக்கையாளருக்கு என்ன தேவை என்று சொல்லுங்கள்.")}</span></div><div><b>02</b><strong>{L("Verify", "சரிபார்")}</strong><span>{L("Read papers, compare differences and review the checklist.", "ஆவணங்களைப் படித்து, வேறுபாடுகளை ஒப்பிட்டு, பட்டியலைப் பாருங்கள்.")}</span></div><div><b>03</b><strong>{L("Apply", "விண்ணப்பி")}</strong><span>{L("Fill the portal and take over for OTP, CAPTCHA and payment.", "போர்ட்டலை நிரப்பி, OTP, CAPTCHA, கட்டணம் ஆகியவற்றை நீங்களே செய்யுங்கள்.")}</span></div></div></section>
-        <section id="trust" className="trust-strip"><ShieldCheck aria-hidden size={22} /><div><strong>{L("Built for operator control", "ஆபரேட்டர் கட்டுப்பாட்டிற்காக உருவாக்கப்பட்டது")}</strong><span>{L("AI never clears a mismatch or handles passwords, OTPs, CAPTCHAs, declarations or payments. Practice portals are clearly invented.", "AI வேறுபாட்டைத் தானாக நீக்காது; கடவுச்சொல், OTP, CAPTCHA, அறிவிப்பு, கட்டணம் ஆகியவற்றை கையாளாது. பயிற்சி போர்ட்டல்கள் கற்பனையானவை என்று தெளிவாகக் காட்டப்படும்.")}</span></div><Check aria-hidden size={19} /></section>
+        <section id="features" className="jobs-strip">
+          <h2 className="unseen">{L("Features", "வசதிகள்")}</h2>
+          <ul>
+            {jobs.map(([icon, title, text]) => (
+              <li key={title}>
+                {icon}
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section id="how" className="part">
+          <h2>
+            {L(
+              "One application, from the first question to the submit button",
+              "ஒரு விண்ணப்பம்: முதல் கேள்வியிலிருந்து சமர்ப்பிப்பு வரை",
+            )}
+          </h2>
+          <ol className="path">
+            {steps.map(([title, text]) => (
+              <li key={title}>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section id="services" className="part services-part">
+          <div>
+            <h2>{L("Checked services", "சரிபார்த்த சேவைகள்")}</h2>
+            <p>
+              {L(
+                "Each has a checklist from its official page. For the others, the app opens the official site of your state.",
+                "ஒவ்வொன்றுக்கும் அதிகாரப்பூர்வ பக்கத்திலிருந்து பட்டியல் உண்டு. மற்றவற்றுக்கு உங்கள் மாநிலத்தின் அதிகாரப்பூர்வ தளம் திறக்கும்.",
+              )}
+            </p>
+          </div>
+          <ul>
+            {checked.map((s) => (
+              <li key={s.id}>
+                {L(s.label_en, s.label_ta)}
+                <span>
+                  {s.state === "TN"
+                    ? L("Tamil Nadu", "தமிழ்நாடு")
+                    : L("All India", "இந்தியா முழுவதும்")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section id="trust" className="trust">
+          <h2>{L("Trust & privacy", "நம்பிக்கை & தனியுரிமை")}</h2>
+          <ul>
+            {promises.map(([icon, title, text]) => (
+              <li key={title}>
+                {icon}
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="last-call">
+          <h2>
+            {L(
+              "Try it with ten invented customers",
+              "பத்து கற்பனை வாடிக்கையாளர்களுடன் பயிற்சி செய்யுங்கள்",
+            )}
+          </h2>
+          <Link className="btn main big" to="/signin">
+            {L("Get started", "தொடங்கு")}
+            <ArrowRight aria-hidden size={18} />
+          </Link>
+        </section>
       </main>
-      <footer className="landing-footer">{L("SevaiDesk AI · Not a government website.", "SevaiDesk AI · இது அரசு இணையதளம் அல்ல.")}</footer>
+      <footer className="landing-foot">
+        <span>SevaiDesk AI</span>
+        <span>
+          {L(
+            "Not a government website. Made for operators.",
+            "இது அரசு இணையதளம் அல்ல. ஆபரேட்டர்களுக்காக உருவாக்கப்பட்டது.",
+          )}
+        </span>
+        <span>{L("Runs on Sarvam AI", "Sarvam AI-இல் இயங்குகிறது")}</span>
+      </footer>
     </div>
   );
 }

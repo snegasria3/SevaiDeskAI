@@ -17,6 +17,7 @@ import { dayOf, waitsForYou } from "../lib/applications";
 import { useWorkspace } from "../lib/workspace";
 import { Kolam } from "./Kolam";
 import { LanguageMenu } from "./LanguageMenu";
+import { ThemeButton } from "./ThemeButton";
 import { Link } from "./Link";
 
 /** Main navigation: a side bar, or a bar at the bottom of a phone. */
@@ -60,14 +61,16 @@ export function Rail({ path }: { path: string }) {
     <header className="rail">
       <Link to="/" className="brand">
         <Kolam n={2} />
-        <span><strong>SevaiDesk AI</strong><small>CSC Command Centre</small></span>
+        <span>
+          <strong>SevaiDesk AI</strong>
+          <small>{L("CSC Command Centre", "CSC கட்டுப்பாட்டு மையம்")}</small>
+        </span>
       </Link>
       <button className="btn new-case" onClick={() => void newCase()}>
         <Plus aria-hidden size={17} />
         {L("New application", "புதிய விண்ணப்பம்")}
       </button>
       <nav aria-label={L("Main", "முதன்மை")}>
-        <p className="rail-heading">{L("Workspace", "பணியிடம்")}</p>
         {pages.map(([to, Icon, text, extra]) => (
           <Link key={to} to={to} current={at(to)} className={extra}>
             <Icon aria-hidden size={18} />
@@ -141,7 +144,10 @@ export function Rail({ path }: { path: string }) {
               <span className="who">{session.account.name}</span>
             </button>
           )}
-          <LanguageMenu />
+          <span className="look">
+            <LanguageMenu />
+            <ThemeButton />
+          </span>
         </div>
       </div>
     </header>

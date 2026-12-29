@@ -1,11 +1,13 @@
 import { ClipboardList } from "lucide-react";
 import { useEffect } from "react";
+import { CasePanel } from "../components/CasePanel";
 import { Composer } from "../components/Composer";
 import { DropArea } from "../components/DropArea";
 import { Link } from "../components/Link";
 import { ServiceChips } from "../components/ServiceChips";
 import { Start } from "../components/Start";
 import { Thread } from "../components/Thread";
+import { isListed } from "../lib/nextStep";
 import { useRequests } from "../lib/useRequests";
 import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
@@ -20,6 +22,7 @@ export function Agent() {
   const { send, begin, busy, found, people, startFor, which, settle } =
     useRequests();
   const { service, docs } = job;
+  const beside = service && service.requirements.length > 0;
 
   const composer = (
     <>
@@ -43,7 +46,7 @@ export function Agent() {
     return <Start composer={composer} onJob={(tool) => begin({ tool })} />;
 
   return (
-    <DropArea className="chat">
+    <DropArea className={"chat" + (beside ? " beside" : "")}>
       {service && (
         <header className="top">
           <h1>{L(service.label_en, service.label_ta)}</h1>
@@ -58,16 +61,23 @@ export function Agent() {
               <Link
                 to="/prepare"
                 className="btn progress"
-                label={L(
-                  `Open the form, ${evaluation.done} of ${evaluation.total} ready`,
-                  `படிவத்தைத் திற, ${evaluation.total}-இல் ${evaluation.done} தயார்`,
-                )}
+                label={
+                  isListed(job)
+                    ? L(
+                        `Open the form, ${evaluation.done} of ${evaluation.total} ready`,
+                        `படிவத்தைத் திற, ${evaluation.total}-இல் ${evaluation.done} தயார்`,
+                      )
+                    : undefined
+                }
               >
                 <ClipboardList aria-hidden size={16} />
-                {L(
-                  `${evaluation.done} of ${evaluation.total} ready`,
-                  `${evaluation.total}-இல் ${evaluation.done} தயார்`,
-                )}
+                {/* The papers depend on the answers, so nothing is counted before them. */}
+                {isListed(job)
+                  ? L(
+                      `${evaluation.done} of ${evaluation.total} ready`,
+                      `${evaluation.total}-இல் ${evaluation.done} தயார்`,
+                    )
+                  : L("Open the form", "படிவத்தைத் திற")}
               </Link>
             </div>
           )}
@@ -124,6 +134,7 @@ export function Agent() {
             </p>
           ))}
       </Thread>
+      {beside && <CasePanel service={service} />}
       <div className="chat-foot">{composer}</div>
     </DropArea>
   );

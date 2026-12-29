@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { errorCode } from "./case";
+import { textIn } from "./lang";
 import type { Lang } from "./types";
+
+/** Long numbers are read on the screen, not aloud: they may be somebody's, and nobody can follow. */
+export const forEars = (text: string, lang: Lang) =>
+  text.replace(
+    /\+?\d(?:[\s-]?\d){7,}/g,
+    textIn(lang, "the number on the screen", "திரையில் உள்ள எண்"),
+  );
 
 /** Speaks replies in the language of the screen. */
 export function useVoice(lang: Lang) {
@@ -29,7 +37,9 @@ export function useVoice(lang: Lang) {
       setVoice("loading");
       setVoiceError(null);
       try {
-        const url = URL.createObjectURL(await api.say(text, lang));
+        const url = URL.createObjectURL(
+          await api.say(forEars(text, lang), lang),
+        );
         if (mine !== turn.current) return URL.revokeObjectURL(url);
         const audio = new Audio(url);
         sound.current = { audio, url };

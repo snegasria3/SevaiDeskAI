@@ -183,13 +183,12 @@ export function SettingsPage() {
         <CentreForm />
       </Group>
       <Group title={L("Appearance", "தோற்றம்")}>
-        <Field
-          title={L("Colour mode", "வண்ண முறை")}
-          note={L("Choose the workspace appearance for this operator.", "இந்த ஆபரேட்டருக்கான பணியிடத் தோற்றத்தைத் தேர்வு செய்யுங்கள்.")}
-        >
+        <Field title={L("Colour mode", "வண்ண முறை")}>
           <select
             value={s.theme}
-            onChange={(e) => change({ theme: e.target.value as "light" | "dark" })}
+            onChange={(e) =>
+              change({ theme: e.target.value as "light" | "dark" })
+            }
           >
             <option value="light">{L("Light", "வெளிச்சம்")}</option>
             <option value="dark">{L("Dark", "இருள்")}</option>
@@ -303,33 +302,6 @@ export function SettingsPage() {
                 {m.name} ({m.price})
               </option>
             ))}
-          </select>
-        </Field>
-        <Field
-          title={L("Reading papers", "ஆவணங்களைப் படித்தல்")}
-          note={L(
-            "Two models catch each other's mistakes. One is faster and cheaper.",
-            "இரண்டு மாதிரிகள் ஒன்றின் தவறை மற்றொன்று கண்டுபிடிக்கும். ஒன்று வேகமானது, மலிவானது.",
-          )}
-        >
-          <select
-            value={s.reading}
-            onChange={(e) =>
-              change({ reading: e.target.value as "careful" | "quick" })
-            }
-          >
-            <option value="careful">
-              {L(
-                "Two models, about ₹1.10 a page",
-                "இரண்டு மாதிரிகள், பக்கத்திற்கு சுமார் ₹1.10",
-              )}
-            </option>
-            <option value="quick">
-              {L(
-                "One model, about ₹0.10 a page",
-                "ஒரு மாதிரி, பக்கத்திற்கு சுமார் ₹0.10",
-              )}
-            </option>
           </select>
         </Field>
         <Field

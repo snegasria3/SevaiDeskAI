@@ -13,7 +13,27 @@
  "official_code": "EMP-503",
  "priority": "P1",
  "coverage": "checklist_verified",
- "questions": [],
+ "questions": [
+  {
+   "id": "registered",
+   "label_en": "Is the applicant already registered at an employment exchange?",
+   "label_ta": "விண்ணப்பதாரர் ஏற்கெனவே வேலைவாய்ப்பு அலுவலகத்தில் பதிவு செய்தவரா?",
+   "answer_type": "boolean",
+   "options": [],
+   "notes": [
+    {
+     "value": true,
+     "en": "This is for a first registration. A renewal or a change of details is done separately on the same site.",
+     "ta": "இது முதல் பதிவுக்கு மட்டுமே. புதுப்பித்தல், விவர மாற்றம் ஆகியவை அதே தளத்தில் தனியாகச் செய்யப்படும்.",
+     "stop": true,
+     "url": "https://employmentexchange.tn.gov.in/",
+     "source_ids": [
+      "emp-home"
+     ]
+    }
+   ]
+  }
+ ],
  "requirements": [
   {
    "id": "aadhaar-number",

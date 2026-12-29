@@ -1,20 +1,33 @@
 /* Colours, type and shared controls. */
 :root {
+  /* The page, and the cards that lie on it */
+  --page: #fff;
   --card: #fff;
-  --paper: #f8f9f9;
-  --fill: #ebf0ee;
-  --ink: #14211e;
-  --soft: #52615d;
-  --line: #dfe6e4;
-  --line-strong: #8a9994;
-  --teal: #00655f;
-  --teal-dark: #00423e;
-  --teal-pale: #e3f2ef;
+  --paper: #f8fafc;
+  --fill: #edf2f6;
+  --ink: #0b1f2a;
+  --soft: #4a5a67;
+  --line: #dfe6ec;
+  --line-strong: #7b8a97;
+  --teal: #0f766e;
+  --teal-dark: #0b5a54;
+  --teal-pale: #e6f4ea;
+  --teal-line: #b3d8c6;
+  --blue: #1d4f86;
+  --blue-pale: #e8f3ff;
   --amber: #7a4b00;
-  --amber-pale: #fbf0d9;
+  --amber-pale: #fff3da;
+  --amber-line: #ecca85;
   --red: #ab2430;
   --red-pale: #fdebec;
-  --gold: #f0b429;
+  --red-line: #e8b4b8;
+  --gold: #f59e0b;
+  /* The one main button of a screen */
+  --action: #0f766e;
+  --action-over: #0b5a54;
+  --on-action: #fff;
+  --good: #1f9d45;
+  --shade: 11 31 42;
   --radius: 10px;
   /* 15px, and it still follows the size set in the browser. */
   font:
@@ -24,25 +37,35 @@
     system-ui,
     sans-serif;
   color: var(--ink);
-  background: var(--card);
+  background: var(--page);
 }
 html[data-theme="dark"] {
   color-scheme: dark;
-  --card: #101b1d;
-  --paper: #152326;
-  --fill: #203235;
-  --ink: #f2f7f5;
-  --soft: #a9bbb7;
-  --line: #2d4547;
-  --line-strong: #638083;
-  --teal: #48b8ab;
-  --teal-dark: #8de1d5;
-  --teal-pale: #173c3b;
-  --amber: #f3c45e;
-  --amber-pale: #49391d;
-  --red: #ff7e87;
-  --red-pale: #4b252b;
-  --gold: #f3c45e;
+  --page: #0b1f2a;
+  --card: #122b38;
+  --paper: #0f2632;
+  --fill: #1d3a49;
+  --ink: #eef5f8;
+  --soft: #a9bcc8;
+  --line: #24414f;
+  --line-strong: #6f8a99;
+  --teal: #4cc3b4;
+  --teal-dark: #93e3d8;
+  --teal-pale: #123f42;
+  --teal-line: #246862;
+  --blue: #9ccbf7;
+  --blue-pale: #17364f;
+  --amber: #f6c667;
+  --amber-pale: #3d3118;
+  --amber-line: #7c6127;
+  --red: #ff8e96;
+  --red-pale: #47242b;
+  --red-line: #7b3b44;
+  --action: #f59e0b;
+  --action-over: #ffb534;
+  --on-action: #0b1f2a;
+  --good: #43c66d;
+  --shade: 0 0 0;
 }
 * {
   box-sizing: border-box;
@@ -110,22 +133,23 @@ img {
   cursor: not-allowed;
 }
 .btn.main {
-  background: var(--teal);
-  border-color: var(--teal);
-  color: #fff;
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
   font-weight: 600;
 }
 .btn.main:hover:not(:disabled) {
-  background: var(--teal-dark);
-  color: #fff;
+  background: var(--action-over);
+  border-color: var(--action-over);
+  color: var(--on-action);
 }
 .btn.danger {
   background: var(--red);
   border-color: var(--red);
-  color: #fff;
+  color: var(--page);
 }
 .btn.danger:hover:not(:disabled) {
-  color: #fff;
+  color: var(--page);
   filter: brightness(0.9);
 }
 .btn.quiet {
@@ -139,7 +163,7 @@ img {
 .btn.recording {
   background: var(--red);
   border-color: var(--red);
-  color: #fff;
+  color: var(--page);
 }
 .btn svg {
   flex: none;
@@ -167,7 +191,7 @@ input[type="radio"] {
   margin: 0;
 }
 ::placeholder {
-  color: #6b7573;
+  color: var(--soft);
   opacity: 1;
 }
 .row {
@@ -216,7 +240,7 @@ input[type="radio"] {
   padding: 1px 8px;
   border-radius: 6px;
   background: var(--fill);
-  color: #434d4b;
+  color: var(--soft);
   white-space: nowrap;
   font-weight: 500;
 }
@@ -225,8 +249,8 @@ input[type="radio"] {
   color: var(--teal-dark);
 }
 .tag.info {
-  background: #e6eef9;
-  color: #1d4a80;
+  background: var(--blue-pale);
+  color: var(--blue);
 }
 .tag.warn {
   background: var(--amber-pale);
@@ -258,17 +282,17 @@ textarea {
 }
 .notice.warn {
   background: var(--amber-pale);
-  border-color: #e2c78f;
-  color: #55370a;
+  border-color: var(--amber-line);
+  color: var(--amber);
   justify-content: flex-start;
 }
 .notice.good {
   background: var(--teal-pale);
-  border-color: #a9cbc5;
+  border-color: var(--teal-line);
 }
 .notice.bad {
   background: var(--red-pale);
-  border-color: #e3b1a9;
+  border-color: var(--red-line);
 }
 .notice > svg {
   flex: none;
@@ -279,8 +303,9 @@ textarea {
   padding-left: 22px;
 }
 .count {
-  background: var(--amber);
-  color: #fff;
+  background: var(--gold);
+  color: #0b1f2a;
+  font-weight: 600;
   font-size: 0.75rem;
   min-width: 20px;
   text-align: center;
@@ -400,13 +425,14 @@ audio {
 }
 dialog {
   border: 0;
+  background: var(--card);
   border-radius: var(--radius);
   padding: 24px;
   width: min(480px, calc(100vw - 32px));
   color: inherit;
 }
 dialog::backdrop {
-  background: rgb(15 25 24 / 0.55);
+  background: rgb(6 18 25 / 0.6);
 }
 dialog.wide {
   width: min(620px, calc(100vw - 32px));
@@ -459,14 +485,19 @@ h2 {
   stroke-dasharray: 1;
 }
 .kolam circle {
-  fill: #c98a00;
+  fill: var(--gold);
 }
 .skeleton {
   display: block;
   width: 100%;
   height: 22px;
   border-radius: 8px;
-  background: linear-gradient(90deg, #e6eeec 25%, #f5faf9 45%, #e6eeec 65%);
+  background: linear-gradient(
+    90deg,
+    var(--fill) 25%,
+    var(--paper) 45%,
+    var(--fill) 65%
+  );
   background-size: 300% 100%;
 }
 .drop {
@@ -530,7 +561,7 @@ h2 {
 }
 @keyframes pulse {
   50% {
-    box-shadow: 0 0 0 5px rgb(31 157 69 / 0.18);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--good) 20%, transparent);
   }
 }
 @keyframes shimmer {
@@ -571,6 +602,15 @@ h2 {
   }
 }
 
+/* Heard, but not seen */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* The (i) button and its text */
 .info button {
   display: inline-grid;
@@ -597,7 +637,7 @@ h2 {
   border: 0;
   border-radius: 10px;
   background: var(--ink);
-  color: #fff;
+  color: var(--page);
   font:
     400 0.9rem/1.5 "Inter Variable",
     "Noto Sans Tamil Variable",

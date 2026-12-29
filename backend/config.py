@@ -34,8 +34,8 @@ class Settings(BaseSettings):
     # thinking, most of all in Tamil, and then returns no words.
     writer_model: str = "sarvam-105b-conversations"
     vision_model: str = "deepseekv4.1-flash-1214"
-    # Settles it when the first two readers of a page disagree, so it is another family of model.
-    third_eye_model: str = "gemma4"
+    # Reads every page too, so it is another family of model. Document AI decides between them.
+    second_model: str = "glm5.3-flash"
     judge_model: str = "sarvam-prism"
     stt_model: str = "saaras:v4"
     dictate_model: str = "dictate-v1-2026-11-05"

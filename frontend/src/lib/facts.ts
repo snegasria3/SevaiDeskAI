@@ -1,9 +1,10 @@
 import { ageOn } from "./age";
 import type { Job } from "./case";
 import { isoDate } from "./customers";
-import type { Answer, Service } from "./types";
+import { answerFor } from "./typedAnswer";
+import type { Answer } from "./types";
 
-const today = () => {
+export const today = () => {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
     .toISOString()
@@ -21,12 +22,6 @@ export function birthDates(job: Pick<Job, "docs" | "details">): string[] {
   return [...new Set(all.filter((d) => ageOn(d, today())))];
 }
 
-const answerFor = (
-  rule: NonNullable<Service["questions"][number]["known_by"]>,
-  born: string,
-): boolean =>
-  rule.since ? born >= rule.since : ageOn(born, today())!.years < rule.under!;
-
 /**
  * Answers that the papers already give, so nobody asks for them. Papers that would give
  * different answers give none, and an answer from the operator always stays.
@@ -41,7 +36,7 @@ export function withFacts(job: Job): Job {
     if (!q.known_by || (q.id in answers && !before.includes(q.id))) continue;
     delete answers[q.id];
     if (q.ask_if && answers[q.ask_if.q] !== q.ask_if.eq) continue;
-    const said = new Set(dates.map((d) => answerFor(q.known_by!, d)));
+    const said = new Set(dates.map((d) => answerFor(q.known_by!, d, today())));
     if (said.size !== 1) continue;
     answers[q.id] = [...said][0];
     now.push(q.id);

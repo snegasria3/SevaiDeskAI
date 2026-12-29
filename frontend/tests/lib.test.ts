@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { forEars } from "../src/lib/useVoice";
 import { describe, expect, it, vi } from "vitest";
 import { api, ApiError } from "../src/lib/api";
 import {
@@ -125,20 +126,18 @@ it("writes a 16 kHz mono WAV", async () => {
 });
 
 describe("two readings of one page", () => {
-  const paper = (reader: Doc["fields"], fields = reader) => ({
+  const eye = { name: "Kavitha M", date_of_birth: "12/04/1998" };
+  const paper = (reader: Doc["fields"], fields: Doc["fields"] = eye) => ({
     ...doc("f1", "applicant", fields),
     fieldSource: "sarvam" as const,
-    readings: {
-      eye: { name: "Kavitha M", date_of_birth: "12/04/1998" },
-      reader,
-    },
+    readings: { eye, reader },
   });
   it("reports only what differs, and stops once the operator corrects it", () => {
     const reader = { name: "Kavitha M", date_of_birth: "13/04/1998" };
     expect(findConflicts([paper(reader)]).map((c) => c.reason)).toEqual([
       "two_readings",
     ]);
-    const corrected = { ...reader, date_of_birth: "12/04/1998" };
+    const corrected = { ...eye, date_of_birth: "13/04/1998" };
     expect(findConflicts([paper(reader, corrected)])).toEqual([]);
   });
 });
@@ -274,8 +273,8 @@ describe("a third reading", () => {
       fieldSource: "sarvam",
       fields: { name: "Lakshni Maragan" },
       readings: {
-        eye: { name: "Lakshmi Murugan" },
-        reader: { name: "Lakshni Maragan" },
+        eye: { name: "Lakshni Maragan" },
+        reader: { name: "Lakshmi Murugan" },
         ...(third ? { third: { name: third } } : {}),
       },
     }) as unknown as Doc;
@@ -289,5 +288,16 @@ describe("a third reading", () => {
     const other = settle(page(), { name: "Someone Else" });
     expect(other.fields?.name).toBe("Lakshni Maragan");
     expect(findConflicts([{ ...page(), ...other }]).length).toBe(1);
+  });
+});
+
+describe("a reply read aloud", () => {
+  it("leaves long numbers on the screen and says short ones", () => {
+    expect(forEars("Call 080-6970 8080 or +918096078080.", "en")).toBe(
+      "Call the number on the screen or the number on the screen.",
+    );
+    expect(forEars("₹107, 10 to 15 days, in 2026", "en")).toBe(
+      "₹107, 10 to 15 days, in 2026",
+    );
   });
 });

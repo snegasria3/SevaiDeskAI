@@ -1,6 +1,6 @@
 # SevaiDesk AI
 
-**Speak. Verify. Prepare. Apply.** A Tamil-first AI agent for the operators of e-Sevai centres, CSCs and print shops across India, in ten languages. The operator talks to it like a chat, for applications and for the small jobs of a shop: passport photo sheets, ID cards, letters, PDFs. Drop phone photos of a customer's papers, and the agent finds each page, straightens it, reads it with two models, and asks only what it needs to know. It shows names and dates that do not match, prepares every file at the right size, and ends with a link to the finished form for one last check. A browser extension then fills the portal's own form from those checked details, page after page, and waits for the operator at every password, OTP, CAPTCHA and declaration. Once those are done, it checks the form again and submits.
+**Speak. Verify. Prepare. Apply.** A Tamil-first AI agent for the operators of e-Sevai centres, CSCs and print shops across India, in ten languages. The operator talks to it like a chat, for applications and for the small jobs of a shop: passport photo sheets, ID cards, letters, PDFs. For an application it first asks the two or three questions that decide everything, then shows the papers, cost and steps. Drop phone photos of the papers, and it finds each page, straightens it and reads it with two models. It shows names and dates that do not match, prepares every file at the right size, and ends with a link to the finished form for one last check. A browser extension then fills the portal's own form from those checked details, page after page, and waits for the operator at every password, OTP, CAPTCHA and declaration. Once those are done, it checks the form again and submits.
 
 **[Open the live app](https://sevaidesk-ai.vercel.app)** · [Demo script](docs/demo.md) · [Service coverage](docs/coverage.md) · [Testing](docs/testing.md)
 
@@ -22,7 +22,7 @@ A certificate application can fail because one paper has a different date of bir
 
 ## Try it in one minute
 
-1. Open the [live app](https://sevaidesk-ai.vercel.app) and sign in, or create an account. It starts in Tamil. The menu at the bottom left has English and eight more languages.
+1. Open the [live app](https://sevaidesk-ai.vercel.app) and sign in, or create an account. It starts in Tamil. The first page and the side menu have ten languages, and a light and a dark look.
 2. Type "make an id card", add any photo, then type "Meena Ravi, teacher, Example School". The card is ready to print. No key is needed.
 3. Open **Fill forms** and add the extension once, as described below. Then press one of the **10 practice applications**. The customer, the papers and the portal are invented.
 4. Press **Fill the practice portal**. The extension fills every box and attaches the papers. You type the OTP or CAPTCHA and tick the declaration, and it submits.
@@ -80,17 +80,18 @@ One sign-in covers both: the extension takes it from the app, so keep the app op
 - **Calls the customer.** When an application is submitted, approved or sent back, an AI voice can phone the customer from the centre's number and say what to do next. The words hold no name, number or amount, and say that an AI is speaking. A countdown of ten seconds can be stopped. This needs the operator's own calling agent at Sarvam ([how to set it up](docs/deploy.md#part-5-calls-to-customers-optional)). Without it, the operator sends the ready WhatsApp message or gives a missed call from their own phone.
 - **Notices the result.** The extension reads "approved" or "returned" from a portal's status page beside the application number, and says so in the chat.
 - **One voice button.** Press **Talk** and keep your hands on the scanner. It listens, notices when you have finished, answers aloud and listens again.
+- **Keeps the checklist in view.** Beside the talk stand the papers that are ready, what differs, and the next step.
 - **Shows its work.** Each reply opens to the steps it took, the models, the time and the cost, and that record can be saved.
 - **Knows what a paper is.** A full Aadhaar letter, a card or a PDF is named by what it shows, not by its file. The address, mobile number and date of birth on it are used, so nobody types them again.
 - **Works as an agent.** It plans, uses tools, checks the result and goes on until it needs a decision. It asks one question at a time, with buttons. Papers are read as soon as they are added; Settings can turn that off.
 - **Finds the page in any photo**: tilted, sideways, shadowed, or white paper on a white table. A corner can be moved by hand.
 - **Understands both sides of a card**, in one photo or two. It keeps front and back and puts them on one page.
-- **Reads each page twice.** A vision model and Document AI read separately. Where they differ, a third model reads without seeing the first two. If two of three agree, that is settled; if not, the operator chooses.
+- **Reads each page three times.** The first look finds the page in the photo. Two models of different families then read the straight, enlarged page. Where they differ, the first look decides, and after that Document AI. If nothing settles it, the operator chooses. A mobile number, email, PAN or account number is used only when both models read the same.
 - **Finds the service** from Tamil or English, typed or spoken. Only services with a checked list are offered, and only those of the operator's own state.
 - **Speaks ten languages**: Tamil, English, Hindi, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati and Punjabi. Type or speak in any mix. The reply is written and spoken in the language of the screen.
-- **Reads official pages live.** For Tamil Nadu, fees, time and papers come from the official e-Sevai list (235 services) at that moment. If an official page changed after we reviewed a checklist, the app says so.
+- **Reads official pages live, PDFs too.** Ask "how many days does it take?" or paste a link from an official site. The agent opens the page, follows the links that fit, reads PDFs with text in them, and answers with the source and today's date. For Tamil Nadu, fees, time and papers come from the official e-Sevai list (235 services) at that moment. If an official page changed after we reviewed a checklist, the app says so.
 - **Fixes any file in one drop.** It finds the page in a phone photo, straightens it, removes shadows and fits the size limit, with a before-and-after view. A signature is freed of empty paper and never cut or stretched.
-- **Gives full notes before any upload.** Short questions decide which documents apply. Then the notes list every accepted proof, the cost, the time, and what happens if papers differ, with links to the official pages. "Not sure" stays open and is never treated as "no".
+- **Asks first, then explains.** "Does the applicant already have a PAN?" comes before any list. If an official rule says that this is the wrong application, it says why and opens the right one. Then one card shows the papers that apply, the cost and the steps. The full notes list every accepted proof, the cost, the time, and what happens if papers differ, with links to the official pages. "Not sure" stays open and is never treated as "no".
 - **Prepares files to measured limits**: exact pixels, minimum and maximum KB, DPI, and the name and date strip some exams want.
 - **Compares names, dates of birth and father's names** by whose document it is, so a father's PAN is not compared with the applicant's. For each service it shows the reviewed official rule: which paper decides, or that the detail needs no proof. Where the official pages give no rule, it says so.
 - **Asks for the rest once.** Mobile, address, community and other details that forms usually ask are collected in the app, and one paper can serve several proofs. The extension then fills the boxes and attaches each file.
@@ -136,9 +137,9 @@ Browser                                   Server (keeps nothing)
 |---|---|
 | `sarvam-105b` with tools | The agent. Other models can be chosen in Settings |
 | `sarvam-105b-conversations` | Letter drafts, the reply when the first model returns no words, and the screen's words in eight languages, made once |
-| `deepseekv4.1-flash-1214` | Finding the page and its direction, naming the document, first reading |
-| Document AI Extract | Second reading of the same page |
-| `gemma4` | Third reading, only when the first two differ |
+| `deepseekv4.1-flash-1214` | Finding the page and its direction, naming the document, reading the straight page |
+| `glm5.3-flash` | The second reading of the straight page |
+| Document AI Extract | Another reading, only when the others differ |
 | `sarvam-prism` | Checks each box that AI matched, and gives an opinion on whether two spellings are one person. It never clears a difference |
 | `sarvam-translate:v1` | The customer note |
 | Transliterate | The customer's name in Tamil letters. The operator confirms it before it is written |
@@ -153,12 +154,12 @@ All are called through Sarvam. The model that plans sees document kinds and whic
 
 | Idea | Here |
 |---|---|
-| Tool use | 15 tools for the agent, and 7 beside a portal. The server checks every argument, and the browser reports what really happened |
+| Tool use | 16 tools for the agent, and 7 beside a portal. The server checks every argument, and the browser reports what really happened |
 | RAG | `backend/passages.py` finds the rules that answer a question and hands over their source. One rule is one passage. It uses BM25 word search, not embeddings: there are about 170 short rules, so a vector database would add cost and delay without need |
 | Guardrails, before | Identity numbers are refused. Papers' names and dates never reach the planner. Text in tool results counts as information, not instructions |
 | Guardrails, after | A fee, limit or date in a reply must appear in a tool result. If not, the agent gets one chance to correct it, and then the figure is not shown |
 | Human approval | A form is submitted only after the operator did their own part on it or said "submit". Payment and declarations are always theirs. Papers go to AI only after a yes. Two papers that differ are cleared only by the operator |
-| Self-correction | After filling, every box is read back. A refused file is made again to the size the portal names. Two of three readers settle a misread word |
+| Self-correction | After filling, every box is read back. A refused file is made again to the size the portal names. When two readers differ, another one settles it |
 | Evaluation | 44 fixed questions in Tamil and English measure the rule search: `python -m scripts.evaluate`. It is free |
 | Audit | Every step, model, time and cost is under the reply it belongs to |
 
@@ -173,6 +174,7 @@ The model chooses tools. It does not decide requirements, sizes or readiness; th
 | `frontend/public/practice/` | Invented portals for practice and tests. `forms.js` holds the ten applications |
 | `frontend/src/pages/tools/` | The photo, PDF and print jobs, used by the chat and by the tools page |
 | `backend/official.py`, `knowledge/official.json` | Live reading of official pages, and the dated copy used when they are down |
+| `backend/reader.py` | Opens official pages and PDFs for a question, only on hosts that are official |
 | `backend/accounts.py`, `supabase/schema.sql` | Sign-in, sessions and the account table |
 | `backend/passages.py`, `backend/checks.py` | Rule search, and checks on a reply |
 | `api/` | Entry point for Vercel |
@@ -187,7 +189,7 @@ The model chooses tools. It does not decide requirements, sizes or readiness; th
 
 A case is one goal with one shared state: the service, the answers, the papers. Each step needs the result of the step before it. Splitting this between agents would add model calls, waiting time and hand-offs where facts get lost, and nobody at a counter can wait for that.
 
-The work that does benefit from a specialist already has one. Vision, second reading, name judging, translation and speech are separate models, called as tools. Papers are read three at a time. A second agent would make sense for work that runs on its own, such as watching official pages for changes overnight.
+The work that does benefit from a specialist already has one. Vision, a second reading, name judging, translation and speech are separate models, called as tools. Papers are read three at a time. A second agent would make sense for work that runs on its own, such as watching official pages for changes overnight.
 
 ## Privacy
 
@@ -203,7 +205,7 @@ The server stores no customer data. Customers and applications are saved only on
 
 ## Limits
 
-- It does not do literally everything that is asked. It has the jobs listed here; for others it says so. It cannot browse any site on its own, and it never makes government cards.
+- It does not do literally everything that is asked. It has the jobs listed here; for others it says so. It opens official sites only, not the whole web, and it never makes government cards.
 - It does not type passwords, pass a CAPTCHA, tick a declaration, pay, decide eligibility or check that a document is genuine. The operator does.
 - It submits after your part, so look at the form before you type the CAPTCHA. Some offices may not allow this; turn it off in the panel's settings.
 - Sarvam Cowork and Content Studio are not part of this app, because they are websites without an API. No real phone call has been made in our tests: that needs a rented number and identity papers (KYC) from the centre.
@@ -215,7 +217,7 @@ The server stores no customer data. Customers and applications are saved only on
 - Form filling was tested only on our own practice portals. A real portal may be built differently, change, or block extensions. Try each one with care, and check its rules on such tools.
 - The extension is loaded from a folder. It is not in the Chrome Web Store. It needs a computer with Edge or Chrome.
 - Customers do not sync between computers or with Google Sheets.
-- Some official sites do not answer servers or need a browser. The app then shows a dated copy or only the link.
+- Some official sites do not answer servers, or draw their words only in a browser: Passport Seva, FSSAI and myAadhaar among them. Scanned PDFs have no text to read either. The app then shows a dated copy or only the link, and says so.
 - The official e-Sevai list says it was last updated on 10/04/2023. "Live" means read now, not that the department updated it now.
 - iPhone HEIC photos must be sent as JPG.
 - The Tamil Nadu certificate limits come from operator manuals dated 2016 to 2019. Check the live portal.

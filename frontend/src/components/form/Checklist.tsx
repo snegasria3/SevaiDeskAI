@@ -1,4 +1,4 @@
-import { questionsFor } from "../../lib/nextStep";
+import { notesFor, questionsFor } from "../../lib/nextStep";
 import { Copy, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
@@ -7,7 +7,7 @@ import { customerList } from "../../lib/export";
 import type { Requirement, Service, Status } from "../../lib/types";
 import { ERROR, ROLE } from "../../lib/words";
 import { useWorkspace } from "../../lib/workspace";
-import { answersTo } from "../NextCard";
+import { answersTo } from "../../lib/answers";
 
 import { limitText } from "../../lib/limits";
 import { StatusIcon } from "./StatusIcon";
@@ -61,6 +61,13 @@ export function Checklist({ service }: { service: Service }) {
                     </label>
                   ))}
                 </div>
+                {notesFor(job)
+                  .filter((n) => n.question.id === q.id)
+                  .map(({ note }) => (
+                    <p key={note.en} className={note.stop ? "warn" : "hint"}>
+                      {inLang(lang, note)}
+                    </p>
+                  ))}
               </fieldset>
             );
           })}

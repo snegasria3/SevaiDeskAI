@@ -10,6 +10,7 @@ import "./styles/agent.css";
 import "./styles/form.css";
 import "./styles/pages.css";
 import "./styles/tools.css";
+import "./styles/landing.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

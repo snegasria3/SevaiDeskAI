@@ -45,7 +45,7 @@ const bank = (n: number) => ({
 
 export const TRIALS: Record<string, Trial> = {
   income: {
-    answers: { salaried: true, land: false, business: false },
+    answers: { can: true, salaried: true, land: false, business: false },
     details: {
       ...person(
         0,
@@ -63,7 +63,7 @@ export const TRIALS: Record<string, Trial> = {
     look: { hair: "long", shirt: "#0f5a57" },
   },
   community: {
-    answers: { dnc: false },
+    answers: { can: true, dnc: false },
     details: {
       ...person(
         1,
@@ -82,7 +82,7 @@ export const TRIALS: Record<string, Trial> = {
     look: { hair: "short", shirt: "#7a3b5d" },
   },
   nativity: {
-    answers: {},
+    answers: { can: true },
     details: {
       ...person(
         2,
@@ -101,7 +101,7 @@ export const TRIALS: Record<string, Trial> = {
     look: { hair: "long", shirt: "#2f6b4f" },
   },
   "first-graduate": {
-    answers: {},
+    answers: { can: true },
     details: {
       ...person(
         3,
@@ -121,7 +121,7 @@ export const TRIALS: Record<string, Trial> = {
     look: { hair: "short", shirt: "#8a5a1f" },
   },
   "old-age": {
-    answers: {},
+    answers: { can: true },
     details: {
       ...person(
         4,
@@ -141,7 +141,7 @@ export const TRIALS: Record<string, Trial> = {
     look: { hair: "long", grey: true, shirt: "#34507a" },
   },
   "pan-new": {
-    answers: { minor: false },
+    answers: { "has-pan": false, minor: false, "free-epan": false },
     details: person(
       5,
       "Kavitha Selvam",
@@ -171,7 +171,7 @@ export const TRIALS: Record<string, Trial> = {
     look: { hair: "short", shirt: "#444b57" },
   },
   "voter-registration": {
-    answers: { disability: false },
+    answers: { enrolled: false, disability: false },
     details: person(
       7,
       "Fathima Basheer",
@@ -203,7 +203,7 @@ export const TRIALS: Record<string, Trial> = {
     look: { hair: "short", grey: true, shirt: "#4b6b1f" },
   },
   udyam: {
-    answers: { gst: false },
+    answers: { registered: false, gst: false },
     details: {
       ...person(
         9,

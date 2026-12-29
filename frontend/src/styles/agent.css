@@ -7,26 +7,204 @@
   display: flex;
   flex-direction: column;
 }
+/* The first page: what to do, and beside it what the day holds */
 .start {
   flex: 1;
-  max-width: 800px;
-  padding: 24px 24px 0;
-  gap: 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 0;
+}
+.start-main {
+  display: grid;
+  align-content: safe center;
+  gap: 24px;
+  width: min(780px, 100%);
+  margin-inline: auto;
+  padding: 32px 24px 0;
 }
 .hello {
-  display: grid;
-  justify-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 14px;
-  margin-top: auto;
 }
 .hello .kolam {
-  width: 84px;
-  height: 84px;
+  width: 44px;
+  height: 44px;
 }
 .start h1 {
-  text-align: center;
   font-size: 1.75rem;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
+}
+.quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.quick a,
+.quick label {
+  display: grid;
+  align-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 92px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.quick .pick-small {
+  display: grid;
+}
+.quick :is(a, label):hover,
+.quick input:focus-visible + label {
+  border-color: var(--teal);
+  background: var(--teal-pale);
+}
+.quick svg {
+  color: var(--teal);
+}
+/* The column beside the talk: the day, or the open application */
+.day,
+.case-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 20px;
+  border-left: 1px solid var(--line);
+  background: var(--paper);
+}
+:is(.day, .case-panel) h2 {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.day section {
+  display: grid;
+  gap: 10px;
+}
+.day dl {
+  display: grid;
+}
+.day dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.day dt {
+  color: var(--soft);
+}
+.day dd {
+  font-size: 1.15rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.day li button {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.day li button:hover strong {
+  color: var(--teal);
+}
+.next-now {
+  font: inherit;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--amber-line);
+  border-radius: 12px;
+  background: var(--amber-pale);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.next-now > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  grid-column: 1 / -1;
+  color: var(--amber);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.next-now strong {
+  font-weight: 600;
+  line-height: 1.4;
+}
+.next-now > svg {
+  color: var(--amber);
+  transition: translate 0.15s;
+}
+.next-now:hover > svg {
+  translate: 3px 0;
+}
+.case-panel {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.case-panel header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.case-panel header .num {
+  color: var(--soft);
+}
+.case-panel header .kolam {
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+}
+.case-panel li {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+.case-panel li svg {
+  margin-top: 2px;
+}
+.case-panel .done {
+  color: var(--ink);
+}
+.case-panel .done svg {
+  color: var(--teal);
+}
+.case-panel .fix {
+  color: var(--amber);
+}
+.case-panel .wait {
+  display: block;
+  border: 0;
 }
 .usual {
   display: grid;
@@ -47,35 +225,6 @@
 .usual h2 a:hover {
   text-decoration: underline;
 }
-/* What the day still holds, as one line that opens the register */
-.today {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 24px;
-  margin-bottom: auto;
-  padding: 12px 16px;
-  border-radius: var(--radius);
-  background: var(--teal-pale);
-  color: var(--teal-dark);
-  text-decoration: none;
-}
-.today strong {
-  font-size: 1.1rem;
-  font-variant-numeric: tabular-nums;
-}
-.today .first {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-}
-.today > svg {
-  margin-left: auto;
-}
-.today:hover {
-  background: #d3ebe6;
-}
 .start .foot {
   margin: 0;
   padding: 12px;
@@ -94,6 +243,26 @@
 .chat {
   flex: none;
   height: 100dvh;
+}
+@media (min-width: 1180px) {
+  .chat.beside {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 300px;
+  }
+  .beside > :is(.top, .log, .chat-foot) {
+    grid-column: 1;
+  }
+  .beside > .top {
+    padding-inline: max(24px, calc(50% - 390px));
+  }
+  .case-panel {
+    grid-area: 1 / 2 / -1 / 3;
+  }
+}
+@media (max-width: 1179px) {
+  .case-panel {
+    display: none;
+  }
 }
 .chat-foot {
   width: min(828px, 100%);
@@ -392,6 +561,61 @@
 .fact.plain {
   background: none;
 }
+.fact.first {
+  background: var(--amber-pale);
+  color: var(--amber);
+}
+/* How it goes on, once the papers are known */
+.how {
+  counter-reset: how;
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+.how li {
+  counter-increment: how;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+}
+.how li::before {
+  content: counter(how);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--fill);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.said {
+  padding: 0 16px 8px;
+}
+.said li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 0.93rem;
+}
+/* Question 2 of 3 */
+.say .count {
+  display: inline-block;
+  margin-left: 8px;
+  background: var(--fill);
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.source-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  font-size: 0.93rem;
+}
 .link {
   font: inherit;
   padding: 0;
@@ -552,7 +776,7 @@
   background: linear-gradient(
       90deg,
       var(--soft) 35%,
-      #a9b8b3 50%,
+      var(--line) 50%,
       var(--soft) 65%
     )
     0 / 250% 100%;
@@ -635,9 +859,9 @@
   max-width: min(420px, calc(100vw - 32px));
   padding: 10px 12px 10px 16px;
   border-radius: 12px;
-  background: var(--teal-dark);
+  background: #0b5a54;
   color: #fff;
-  box-shadow: 0 8px 28px rgb(20 33 30 / 0.28);
+  box-shadow: 0 8px 28px rgb(var(--shade) / 0.28);
 }
 .call-bar.bad {
   background: var(--red);
@@ -823,7 +1047,7 @@
   gap: 8px;
   border: 2px dashed var(--teal);
   border-radius: 18px;
-  background: rgb(223 241 237 / 0.95);
+  background: color-mix(in srgb, var(--teal-pale) 95%, transparent);
   color: var(--teal-dark);
   pointer-events: none;
 }
@@ -833,7 +1057,19 @@
     bottom: calc(72px + env(safe-area-inset-bottom));
   }
   .start {
-    padding: 20px 16px 72px;
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 72px;
+  }
+  .start-main {
+    padding: 20px 16px 0;
+  }
+  .quick {
+    grid-template-columns: 1fr 1fr;
+  }
+  .day {
+    padding: 20px 16px;
+    border: 0;
+    border-top: 1px solid var(--line);
   }
   .chat {
     height: calc(100dvh - 52px - 60px - env(safe-area-inset-bottom));

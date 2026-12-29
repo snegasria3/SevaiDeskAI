@@ -198,6 +198,8 @@ export interface Look {
   legible: boolean;
   cut_off: boolean;
   fields: Fields;
+  /** What another model read on the same page. */
+  second?: Fields | null;
 }
 
 /** Left, top, right and bottom in 0..1 of the picture. */
@@ -376,6 +378,16 @@ export const api = {
         signal,
       })
     ).json(),
+  /** Two models read the straightened page. */
+  read: async (page: Blob, signal?: AbortSignal): Promise<Look> =>
+    (
+      await request("/read?consent=true", {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg" },
+        body: page,
+        signal,
+      })
+    ).json(),
   portrait: async (
     picture: Blob,
     signal?: AbortSignal,
@@ -385,15 +397,6 @@ export const api = {
         method: "POST",
         headers: { "Content-Type": "image/jpeg" },
         body: picture,
-        signal,
-      })
-    ).json(),
-  lookAgain: async (page: Blob, signal?: AbortSignal): Promise<Fields> =>
-    (
-      await request("/look/again?consent=true", {
-        method: "POST",
-        headers: { "Content-Type": "image/jpeg" },
-        body: page,
         signal,
       })
     ).json(),

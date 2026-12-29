@@ -28,18 +28,23 @@ from .ledger import (
     voice_cost,
 )
 from .vision import (
-    AGAIN,
     FIND,
     PORTRAIT,
     READ,
     Look,
     Portrait,
-    read_again,
+    has_answer,
     read_look,
     read_portrait,
+    two_readers,
 )
 
 ONCE: Any = {"max_retries": 0}
+# Reading a page needs no thinking. With it, a full page such as an Aadhaar letter used up the
+# whole length in 2 of 4 tries, and nothing came back (measured, see docs/testing.md).
+READING_EFFORT = {"gemma4": None, "glm5.3-flash": "low"}
+# With no thinking at all, the planning model answered rules from memory, so it thinks a little.
+CHAT_EFFORT = {"gemma4": None, "deepseekv4.1-flash-1214": "none"}
 
 
 class ProviderError(Exception):
@@ -142,6 +147,7 @@ class Sarvam:
         choice: Any = "auto",
         max_tokens: int = 2000,
         model: str | None = None,
+        effort: str = "low",
     ) -> Any:
         model = model or self.settings.chat_model
         started = time.monotonic()
@@ -156,7 +162,7 @@ class Sarvam:
             # A question without tools leaves both out.
             **({"tools": tools, "tool_choice": choice} if tools else {}),
             stream=False,
-            reasoning_effort=None if model == "gemma4" else "low",
+            reasoning_effort=CHAT_EFFORT.get(model, effort),
             temperature=0.2,
             max_tokens=max_tokens,
         )
@@ -179,7 +185,7 @@ class Sarvam:
             model=model,
             messages=[{"role": "user", "content": content}],
             stream=False,
-            reasoning_effort=None if model == "gemma4" else "low",
+            reasoning_effort=READING_EFFORT.get(model, "none"),
             temperature=0,
             max_tokens=2000,
             response_format={"type": "json_object"},
@@ -195,17 +201,37 @@ class Sarvam:
         with ThreadPoolExecutor(2) as both:
             found = both.submit(self._see, FIND, data)
             read = both.submit(self._see, READ, data)
-            return read_look(found.result(), read.result())
+            text = read.result()
+            if not has_answer(text):
+                text = self._see(READ, data, self.settings.second_model)
+            if not has_answer(text):
+                # A page that nobody could read must not pass as a paper of no known kind.
+                raise ProviderError("unread")
+            return read_look(found.result(), text)
+
+    def read_page(self, page: bytes) -> Look:
+        """Reads the straightened page with two models of different families, because each of them
+        sometimes misreads a digit or a letter. Numbers they do not agree on are left out."""
+        data = "data:image/jpeg;base64," + base64.b64encode(page).decode()
+
+        def read(model: str) -> Look | ProviderError:
+            try:
+                text = self._see(READ, data, model)
+            except ProviderError as error:
+                return error
+            return read_look("", text) if has_answer(text) else ProviderError("unread")
+
+        with ThreadPoolExecutor(2) as both:
+            tries = list(both.map(read, (self.settings.vision_model, self.settings.second_model)))
+        looks = [t for t in tries if isinstance(t, Look)]
+        if not looks:
+            raise next(t for t in tries if isinstance(t, ProviderError))
+        return two_readers(*looks) if len(looks) == 2 else looks[0]
 
     def portrait(self, picture: bytes) -> Portrait:
         """Where the photo and the head are, so a passport photo is cut the right way."""
         data = "data:image/jpeg;base64," + base64.b64encode(picture).decode()
         return read_portrait(self._see(PORTRAIT, data))
-
-    def third_look(self, picture: bytes) -> dict[str, str]:
-        """An independent reading. It is not told what the first two readers saw."""
-        data = "data:image/jpeg;base64," + base64.b64encode(picture).decode()
-        return read_again(self._see(AGAIN, data, self.settings.third_eye_model))
 
     def _decide(self, questions: dict[str, Any], state: dict[str, Any], tokens: int) -> list[float]:
         """The probability of "yes" for each question, from the decisions model."""

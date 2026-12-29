@@ -20,13 +20,16 @@ HEADERS = {"Origin": BASE, "X-SevaiDesk": "1"}
 class FakeSarvam:
     """Answers HTTP calls from a queue, so no test can reach the network."""
 
-    def __init__(self, *replies):
+    def __init__(self, *replies, by_model=None):
         self.replies = list(replies)
+        # Calls at the same time arrive in any order, so these answers belong to a model.
+        self.by_model = by_model or {}
         self.sent = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.sent.append(request)
-        reply = self.replies.pop(0)
+        own = self.by_model.get(json.loads(request.content)["model"]) if self.by_model else None
+        reply = (own or self.replies).pop(0)
         if isinstance(reply, Exception):
             raise reply
         return reply if isinstance(reply, httpx.Response) else httpx.Response(200, json=reply)
@@ -54,14 +57,14 @@ def chat(content="", *calls):
 def make(tmp_path, monkeypatch):
     monkeypatch.delenv("VERCEL", raising=False)
 
-    def build(*replies, address="127.0.0.1", key="test", **settings):
+    def build(*replies, address="127.0.0.1", key="test", by_model=None, **settings):
         config = Settings(
             _env_file=None,  # type: ignore[call-arg]
             sarvam_api_key=key,
             usage_file=tmp_path / "usage.jsonl",
             **settings,
         )
-        fake = FakeSarvam(*replies)
+        fake = FakeSarvam(*replies, by_model=by_model)
         sarvam = Sarvam(config, Ledger(config), httpx.MockTransport(fake)) if key else None
         app = create_app(config, sarvam, Official(False))
         return TestClient(app, base_url=BASE, headers=HEADERS, client=(address, 5000)), fake
@@ -192,10 +195,12 @@ def test_empty_model_answer_falls_back_to_the_rules(make):
     assert "Documents still needed" in reply
     assert "do not agree on: date of birth" in reply
     # The second try goes to the model that does not think first.
-    assert json.loads(fake.sent[1].content)["model"] == "sarvam-105b-conversations"
+    # The second try must not spend everything on thinking again.
+    assert json.loads(fake.sent[0].content)["reasoning_effort"] == "low"
+    assert json.loads(fake.sent[1].content)["reasoning_effort"] == "none"
 
 
-def test_empty_model_answer_gets_words_from_the_writing_model(make):
+def test_empty_model_answer_gets_words_from_a_second_try(make):
     client, _ = make(chat(""), chat("Send the salary certificate next."))
     body = {"text": "what is left", "service_id": "income", "lang": "en"}
     reply = final(client.post("/api/agent", json=body))["reply"]
@@ -280,12 +285,48 @@ def test_tamil_heard_as_telugu_is_heard_again_as_tamil(make):
     assert [b"ta-IN" in r.content for r in fake.sent] == [False, True, False, True]
 
 
-def test_a_third_reader_is_independent(make):
-    client, fake = make(chat('{"name": "Surendra", "date_of_birth": null, "address": "x"}'))
-    photo = {"content": b"\xff\xd8\xffphoto", "headers": {"Content-Type": "image/jpeg"}}
-    assert code(client.post("/api/look/again", **photo)) == "consent"
-    assert client.post("/api/look/again?consent=true", **photo).json() == {"name": "Surendra"}
-    assert json.loads(fake.sent[0].content)["model"] == "gemma4"
+PHOTO = {"content": b"\xff\xd8\xffphoto", "headers": {"Content-Type": "image/jpeg"}}
+
+
+def reads(fields, kind="aadhaar"):
+    return chat(json.dumps({**SEEN, "kind": kind, "fields": fields}))
+
+
+def test_two_models_read_a_page_and_only_agreed_numbers_are_kept(make):
+    client, fake = make(
+        by_model={
+            "deepseekv4.1-flash-1214": [reads({"mobile": "9000000001"})],
+            "glm5.3-flash": [reads({"mobile": "9000000007", "district": "Salem"})],
+        }
+    )
+    seen = client.post("/api/read?consent=true", **PHOTO).json()
+    # One wrong digit would call somebody else, so the number is asked for instead.
+    assert seen["fields"]["mobile"] == ""
+    assert seen["fields"]["district"] == "Salem"
+    assert seen["second"]["mobile"] == "9000000007"
+    sent = [json.loads(r.content) for r in fake.sent]
+    assert sorted(b["model"] for b in sent) == ["deepseekv4.1-flash-1214", "glm5.3-flash"]
+
+
+@pytest.mark.parametrize("empty", ["deepseekv4.1-flash-1214", "glm5.3-flash"])
+def test_a_model_that_says_nothing_does_not_hide_the_other(make, empty):
+    models = ("deepseekv4.1-flash-1214", "glm5.3-flash")
+    client, _ = make(
+        by_model={m: [chat("") if m == empty else reads({"name": "Kavitha"})] for m in models}
+    )
+    seen = client.post("/api/read?consent=true", **PHOTO).json()
+    assert (seen["kind"], seen["fields"]["name"]) == ("aadhaar", "Kavitha")
+
+
+def test_an_empty_first_look_is_tried_with_the_other_model(make):
+    client, _ = make(
+        by_model={
+            "deepseekv4.1-flash-1214": [chat(""), chat("")],
+            "glm5.3-flash": [reads({"name": "Kavitha"})],
+        }
+    )
+    seen = client.post("/api/look?consent=true", **PHOTO).json()
+    assert (seen["kind"], seen["fields"]["name"]) == ("aadhaar", "Kavitha")
 
 
 def test_a_name_in_tamil_letters(make):
@@ -512,11 +553,12 @@ def test_both_sides_of_a_card_are_kept_and_one_bad_detail_drops_alone(make):
     assert (seen["fields"]["district"], seen["fields"]["pincode"]) == ("Salem", "")
 
 
-def test_nonsense_from_the_vision_model_is_harmless(make):
-    client, _ = make(*[chat("I cannot help with that")] * 2)
-    photo = {"content": b"\xff\xd8\xffphoto", "headers": {"Content-Type": "image/jpeg"}}
-    seen = client.post("/api/look?consent=true", **photo).json()
-    assert (seen["found"], seen["kind"], seen["papers"]) == (False, "other", [])
+def test_a_page_that_nobody_could_read_is_reported(make):
+    """It used to appear as "Paper", and then every proof was still missing."""
+    client, _ = make(*[chat("I cannot help with that")] * 3)
+    assert code(client.post("/api/look?consent=true", **PHOTO)) == "provider_unread"
+    client, _ = make(*[chat("")] * 2)
+    assert code(client.post("/api/read?consent=true", **PHOTO)) == "provider_unread"
 
 
 def test_name_judgement_is_a_hint_with_consent(make):
@@ -653,3 +695,26 @@ def test_the_model_gets_the_accepted_papers_with_a_service(make):
     )
     final(client.post("/api/agent", json={"text": "new pan", "lang": "en"}))
     assert "any_one_of" in fake.sent[1].content.decode()
+
+
+def test_a_pasted_link_is_opened_before_the_answer(make):
+    client, fake = make(
+        chat("The official page says two photos."),
+        chat("", ("read_official", {"question": "photo", "words": ["photo"]})),
+        chat("I could not open that page. Please check it."),
+    )
+    link = "https://www.tnesevai.tn.gov.in/help"
+    said = {"lang": "en", "text": f"what does {link} say about photos?"}
+    out = final(client.post("/api/agent", json=said))
+    assert [x["tool"] for x in out["log"]] == ["read_official"]
+    assert "could not open" in out["reply"]
+    assert "did not look this up" in json.loads(fake.sent[1].content)["messages"][-1]["content"]
+
+
+def test_after_reading_papers_the_model_does_not_think_long(make):
+    client, fake = make(chat("The Aadhaar is read."))
+    paper = {**UPLOAD, "kind": "aadhaar", "read": True}
+    seen = [{"did": "read_documents", "file_id": "f1"}]
+    body = {"lang": "en", "service_id": "pan-new", "uploads": [paper], "observations": seen}
+    assert final(client.post("/api/agent", json=body))["reply"] == "The Aadhaar is read."
+    assert json.loads(fake.sent[0].content)["reasoning_effort"] == "none"

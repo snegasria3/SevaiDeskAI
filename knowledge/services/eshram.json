@@ -16,6 +16,49 @@
  "coverage": "checklist_verified",
  "questions": [
   {
+   "id": "age",
+   "label_en": "Is the worker between 16 and 59 years old?",
+   "label_ta": "தொழிலாளி 16 முதல் 59 வயதுக்குள் உள்ளவரா?",
+   "answer_type": "boolean",
+   "options": [],
+   "known_by": {
+    "detail": "date_of_birth",
+    "between": [
+     16,
+     59
+    ]
+   },
+   "notes": [
+    {
+     "value": false,
+     "en": "e-Shram is only for workers aged 16 to 59.",
+     "ta": "இ-ஷ்ரம் 16 முதல் 59 வயதுள்ள தொழிலாளர்களுக்கு மட்டுமே.",
+     "stop": true,
+     "source_ids": [
+      "eshram-faq"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "organised",
+   "label_en": "Is the worker in EPFO or ESIC, or an income tax payer?",
+   "label_ta": "தொழிலாளி EPFO அல்லது ESIC உறுப்பினரா, அல்லது வருமான வரி செலுத்துபவரா?",
+   "answer_type": "boolean",
+   "options": [],
+   "notes": [
+    {
+     "value": true,
+     "en": "e-Shram is only for unorganised workers who are not in EPFO or ESIC and do not pay income tax.",
+     "ta": "EPFO, ESIC-இல் இல்லாத, வருமான வரி செலுத்தாத அமைப்புசாரா தொழிலாளர்களுக்கு மட்டுமே இ-ஷ்ரம்.",
+     "stop": true,
+     "source_ids": [
+      "eshram-faq"
+     ]
+    }
+   ]
+  },
+  {
    "id": "linked",
    "label_en": "Is the mobile number linked to Aadhaar?",
    "label_ta": "மொபைல் எண் ஆதாருடன் இணைக்கப்பட்டுள்ளதா?",
@@ -82,25 +125,6 @@
     "q": "linked",
     "eq": false
    },
-   "file_spec": null,
-   "alternatives": [],
-   "notes_en": "",
-   "notes_ta": ""
-  },
-  {
-   "id": "age",
-   "label_en": "Confirm age is between 16 and 59",
-   "label_ta": "வயது 16 முதல் 59 வரை என உறுதி செய்யவும்",
-   "kind": "manual_action",
-   "stage": "upload",
-   "subject_role": "applicant",
-   "media": "document",
-   "verification": "verified",
-   "source_ids": [
-    "eshram-faq"
-   ],
-   "accepted_types": [],
-   "condition": null,
    "file_spec": null,
    "alternatives": [],
    "notes_en": "",

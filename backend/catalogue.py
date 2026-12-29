@@ -38,7 +38,21 @@ class KnownBy(Strict):
 
     detail: Literal["date_of_birth"]
     under: int | None = Field(None, ge=1, le=120)
+    between: tuple[int, int] | None = None
     since: str | None = Field(None, pattern=r"^\d{4}-\d\d-\d\d$")
+
+
+class AnswerNote(Strict):
+    """What an official page says about one answer. The operator reads it before any paper is asked."""
+
+    value: bool | str
+    en: str
+    ta: str
+    # This application is then the wrong one. Another service or page may be the right one.
+    stop: bool = False
+    service: str | None = None
+    url: str | None = Field(None, pattern=r"^https://")
+    source_ids: list[str] = Field(min_length=1)
 
 
 class Question(Strict):
@@ -50,6 +64,7 @@ class Question(Strict):
     # Asked only when an earlier answer makes it matter. Otherwise the answer is "no".
     ask_if: dict[str, Any] | None = None
     known_by: KnownBy | None = None
+    notes: list[AnswerNote] = []
 
 
 class FileSpec(Strict):
@@ -191,6 +206,11 @@ class Service(Strict):
             if not condition_questions(q.ask_if) <= earlier:
                 raise ValueError(f"{self.id}/{q.id} depends on a later question")
             earlier.add(q.id)
+            for note in q.notes:
+                if not set(note.source_ids) <= sources:
+                    raise ValueError(f"{self.id}/{q.id} has a note with an unknown source")
+                if type(note.value) is not (bool if q.answer_type == "boolean" else str):
+                    raise ValueError(f"{self.id}/{q.id} has a note for an impossible answer")
         if len({r.id for r in self.requirements}) != len(self.requirements):
             raise ValueError("Duplicate requirement id")
         for r in self.requirements:

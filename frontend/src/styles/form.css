@@ -114,12 +114,12 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #e6eeec;
+  background: var(--fill);
   color: var(--soft);
 }
 .dot.done {
-  background: var(--teal);
-  color: #fff;
+  background: var(--action);
+  color: var(--on-action);
 }
 .dot.fix {
   background: var(--amber-pale);
@@ -218,7 +218,7 @@
 }
 .warnline {
   background: var(--amber-pale);
-  color: #55370a;
+  color: var(--amber);
   border-radius: 10px;
   padding: 8px 11px;
   margin-top: 8px;
@@ -229,7 +229,7 @@
   gap: 14px;
 }
 .conflicts li {
-  border: 1px solid #e2c78f;
+  border: 1px solid var(--amber-line);
   background: var(--amber-pale);
   border-radius: var(--radius);
   padding: 14px 16px;
@@ -237,7 +237,7 @@
   gap: 8px;
 }
 .conflicts li.different {
-  border-color: #e3b1a9;
+  border-color: var(--red-line);
   background: var(--red-pale);
 }
 .conflicts li.ok {
@@ -331,19 +331,19 @@
   gap: 8px;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #146c2e;
+  color: var(--teal-dark);
 }
 .live i {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #1f9d45;
+  background: var(--good);
 }
 .live.saved {
   color: var(--amber);
 }
 .live.saved i {
-  background: #c98a00;
+  background: var(--gold);
 }
 .amounts {
   display: grid;

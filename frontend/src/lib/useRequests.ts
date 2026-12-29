@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { answersTo } from "../components/NextCard";
+import { answersTo } from "./answers";
 import { TOOL_LIST } from "../pages/tools/toolList";
 import { api } from "./api";
 import { APP_STATUS, type Application, type AppStatus } from "./applications";
@@ -12,6 +12,8 @@ import { detailFor, detailName, PRIVATE_BOX, type Customer } from "./details";
 import { missingDetails } from "./formDetails";
 import { cardWords } from "./jobWords";
 import { nextStep, nextText } from "./nextStep";
+import { today } from "./facts";
+import { typedAnswer } from "./typedAnswer";
 import type { ServiceSummary } from "./types";
 import { ERROR } from "./words";
 import { useWorkspace } from "./workspace";
@@ -89,11 +91,14 @@ export function useRequests() {
     const plain = (s: string) => s.toLowerCase().replace(/[.!\s]+$/, "");
     const next = nextStep(job, person);
     if (next?.type === "question") {
-      const answer = answersTo(next.question, lang).find(
+      const { question: q } = next;
+      const button = answersTo(q, lang).find(
         (o) => plain(o.text) === plain(text),
       );
-      if (!answer) return false;
-      w.setAnswer(next.question.id, answer.value);
+      const answer = button ? button.value : typedAnswer(q, text, today());
+      if (answer === null) return false;
+      if (answer === "unsure") w.postpone(q.id);
+      else w.setAnswer(q.id, answer);
     } else if (next?.type === "difference") {
       const { conflict: c } = next;
       const n = c.items.findIndex((i) => plain(i.value) === plain(text));

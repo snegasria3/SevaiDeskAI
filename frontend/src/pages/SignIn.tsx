@@ -1,9 +1,10 @@
-import { UserRound } from "lucide-react";
+import { Check, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { CentreFields, goodPhone } from "../components/CentreFields";
 import { Info } from "../components/Info";
-import { Kolam } from "../components/Kolam";
 import { LanguageMenu } from "../components/LanguageMenu";
+import { ThemeButton } from "../components/ThemeButton";
+import { Demo } from "../components/Demo";
 import { api } from "../lib/api";
 import { mobileOf } from "../lib/calls";
 import { errorCode } from "../lib/case";
@@ -11,6 +12,7 @@ import { go, useRoute } from "../lib/router";
 import { accounts, createAccount, signIn, type Account } from "../lib/vault";
 import { ERROR } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
+import { Brand } from "./Landing";
 import { inLang } from "../lib/lang";
 
 /** The only way in. The rest of the app is not drawn until somebody is signed in. */
@@ -19,10 +21,8 @@ export function SignIn() {
   return (
     <div className="gate">
       <header className="gate-top">
-        <span className="brand">
-          <Kolam n={2} />
-          <span>SevaiDesk AI</span>
-        </span>
+        <Brand />
+        <ThemeButton />
         <LanguageMenu />
       </header>
       <main className="signin">
@@ -41,10 +41,50 @@ export function SignIn() {
           <DeviceForm />
         )}
       </main>
+      <Promise />
       <p className="foot">
         {L("Not a government website.", "இது அரசு இணையதளம் அல்ல.")}
       </p>
     </div>
+  );
+}
+
+/** What waits behind the door, beside the form on a wide screen. */
+function Promise() {
+  const { L } = useWorkspace();
+  const lines = [
+    L(
+      "Questions first, then the papers and the cost",
+      "முதலில் கேள்விகள், பிறகு ஆவணங்களும் கட்டணமும்",
+    ),
+    L(
+      "Papers read, photos and signatures cut to size",
+      "ஆவணங்களைப் படிக்கும், புகைப்படம், கையொப்பத்தை அளவாக வெட்டும்",
+    ),
+    L(
+      "The portal filled in, with OTP and payment left to you",
+      "போர்ட்டல் நிரப்பப்படும், OTP-யும் கட்டணமும் உங்களிடம்",
+    ),
+    L(
+      "Customers encrypted on this computer only",
+      "வாடிக்கையாளர் விவரம் இந்தக் கணினியில் மட்டும், மறையாக்கத்துடன்",
+    ),
+  ];
+  return (
+    <aside className="gate-side">
+      <h2>
+        {L("Your counter in one workspace", "உங்கள் கவுண்டர் ஒரே பணியிடத்தில்")}
+      </h2>
+      <Demo still />
+      <ul>
+        {lines.map((text) => (
+          <li key={text}>
+            <Check aria-hidden size={17} />
+            {text}
+          </li>
+        ))}
+      </ul>
+    </aside>
   );
 }
 

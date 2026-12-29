@@ -130,6 +130,26 @@ function agreed(
   return same.length === 1 ? same[0] : null;
 }
 
+/** One wrong digit here calls or pays somebody else, so two readers must agree on it. */
+const EXACT = ["mobile", "email", "pan", "bank_account", "ifsc"] as const;
+
+/** Only what was found. */
+export const filled = (all: Fields): Fields =>
+  Object.fromEntries(Object.entries(all).filter(([, v]) => v));
+
+/** What one reader may say alone. The number on an Aadhaar has a check digit, so it may stay. */
+export function readAlone(all: Fields): Fields {
+  const out = filled(all);
+  for (const key of EXACT) delete out[key];
+  return out;
+}
+
+/** The close reading counts. The first look only fills what it left empty. */
+export const readTogether = (first: Fields, near: Fields): Fields => ({
+  ...readAlone(first),
+  ...filled(near),
+});
+
 /** What two of the three readers of one page agree on. Papers that differ are never settled here. */
 export function settle(doc: Doc, third: Fields): Partial<Doc> {
   const fields = { ...doc.fields };
@@ -149,8 +169,9 @@ export function findConflicts(docs: Doc[]): Conflict[] {
     const { eye, reader, third } = d.readings;
     if (!eye || !reader || d.fieldSource !== "sarvam") continue;
     for (const field of ["name", "date_of_birth", "father_name"] as const) {
-      const [a, b] = [eye[field]?.trim(), reader[field]?.trim()];
-      if (!a || !b || d.fields[field] !== reader[field]) continue;
+      const [a, b] = [reader[field]?.trim(), eye[field]?.trim()];
+      // Something else was chosen or typed since, so nothing is open.
+      if (!a || !b || d.fields[field] !== eye[field]) continue;
       const compare = field === "date_of_birth" ? compareDates : compareNames;
       if (!compare(a, b)) continue;
       if (agreed(a, b, third?.[field], compare)) continue;

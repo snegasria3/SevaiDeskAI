@@ -342,17 +342,17 @@ def create_app(
         provider = live(request)
         return await call(provider.look, await picture(request, consent))
 
+    @app.post("/api/read")
+    async def read(request: Request, consent: bool = False):
+        """Reads the page that the browser cut out and straightened, with two models."""
+        provider = live(request)
+        return await call(provider.read_page, await picture(request, consent, 2_000_000))
+
     @app.post("/api/portrait")
     async def portrait(request: Request, consent: bool = False):
         """Finds the photo and the head in a picture of a person. The browser cuts it."""
         provider = live(request)
         return await call(provider.portrait, await picture(request, consent))
-
-    @app.post("/api/look/again")
-    async def look_again(request: Request, consent: bool = False):
-        """A third, independent reading for a page that two models read differently."""
-        provider = live(request)
-        return await call(provider.third_look, await picture(request, consent, 2_000_000))
 
     @app.post("/api/tamil-name")
     async def tamil_name(body: NameBody, request: Request):

@@ -297,6 +297,31 @@ export function evenLight(source: Drawable): HTMLCanvasElement {
   return canvas;
 }
 
+function turned(source: Drawable, turns: number): Drawable {
+  if (!turns) return source;
+  const side = turns % 2 === 1;
+  return render(source, {
+    width: side ? source.height : source.width,
+    height: side ? source.width : source.height,
+    rotate: turns as 1 | 2 | 3,
+  });
+}
+
+/**
+ * The straight page for a model to read. The light is left as it is, because evening it out
+ * swallowed thin letters, and small print is enlarged: at twice the size a phone number was read
+ * right every time (docs/testing.md).
+ */
+export function pageToRead(source: Drawable, page: PageShape | null) {
+  const papers = page?.corners ? [page.corners, ...(page.more ?? [])] : [];
+  const flat = turned(
+    papers.length ? stack(papers.map((p) => straighten(source, p))) : source,
+    page?.turns ?? 0,
+  );
+  const k = Math.min(2.5, 1800 / Math.max(flat.width, flat.height));
+  return render(flat, { width: flat.width * k, height: flat.height * k });
+}
+
 /** Straightens and brightens one document picture. `steps` names only what was really done. */
 export function cleanScan(
   source: Drawable,
@@ -323,12 +348,7 @@ export function cleanScan(
     });
   }
   if (page?.turns) {
-    const side = page.turns % 2 === 1;
-    canvas = render(canvas, {
-      width: side ? canvas.height : canvas.width,
-      height: side ? canvas.width : canvas.height,
-      rotate: page.turns as 1 | 2 | 3,
-    });
+    canvas = turned(canvas, page.turns);
     steps.push("turned");
   }
   // Skip pages that are already evenly white, such as clean flatbed scans.

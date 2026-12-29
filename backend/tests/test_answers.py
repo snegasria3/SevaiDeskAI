@@ -2,8 +2,12 @@
 
 import json
 
+import pytest
+from pydantic import ValidationError
+
+from backend.agent import Runner, Turn
 from backend.catalogue import services
-from backend.checks import unsupported_figures
+from backend.checks import unsupported_figures, without_list
 from backend.passages import find_passages
 from backend.rules import evaluate, valid_answers
 from backend.tests.test_api import chat, make  # noqa: F401
@@ -17,10 +21,11 @@ def needed(answers):
 
 def test_an_adult_is_never_asked_about_2023():
     pan = services()["pan-new"]
-    assert valid_answers(pan, {"minor": False}) == {"minor": False, "born-after": False}
+    grown = {"has-pan": False, "minor": False, "free-epan": False}
+    assert valid_answers(pan, grown) == {**grown, "born-after": False}
     # Even a contradictory answer left over from before cannot count.
     assert valid_answers(pan, {"minor": False, "born-after": True})["born-after"] is False
-    assert evaluate(pan, {"minor": False}, [], [])["unanswered"] == []
+    assert evaluate(pan, grown, [], [])["unanswered"] == []
     papers = needed({"minor": False})
     assert {k for k, v in papers.items() if v == "missing"} == {
         "identity",
@@ -101,3 +106,58 @@ def test_a_fee_is_found_only_when_asked_for():
     fees = [p.text for p in find_passages("What is the fee for a new PAN?") if p.title == "Fee"]
     assert any("Rs 107" in t for t in fees)
     assert all(p.title != "Fee" for p in find_passages("Which address proof for a new PAN?"))
+
+
+def opened(answers=None, **more):
+    turn = {"text": "x", "service_id": "pan-new", "answers": answers or {}, **more}
+    return Runner(Turn.model_validate(turn), None).describe()  # type: ignore[arg-type]
+
+
+def test_questions_come_before_papers():
+    state = opened()
+    assert state["open_questions"][0] == "has-pan"
+    assert isinstance(state["requirements"], str)
+    done = opened({"has-pan": False, "minor": False, "free-epan": False})
+    assert done["open_questions"] == []
+    assert any(r["id"] == "photo" for r in done["requirements"])
+    # Papers that are here already need a place, so the list is given with them.
+    paper = {"id": "f1", "mime": "image/jpeg", "bytes": 9}
+    assert isinstance(opened(uploads=[paper])["requirements"], list)
+
+
+def test_a_second_pan_is_stopped_with_the_official_reason():
+    state = opened({"has-pan": True})
+    assert "illegal" in state["stopped"]["why"]
+    assert state["stopped"]["instead"] == services()["pan-correction"].label_en
+    assert "stopped" not in opened({"has-pan": True}, later=["stop-has-pan"])
+
+
+def test_a_question_that_was_set_aside_is_not_open():
+    assert opened(later=["has-pan"])["open_questions"][0] == "minor"
+
+
+def test_what_was_set_aside_can_only_name_questions():
+    with pytest.raises(ValidationError):
+        Turn.model_validate({"text": "x", "later": ["value|name|Kavitha Murugan"]})
+
+
+def test_every_service_on_offer_asks_something_first():
+    for s in services().values():
+        if s.requirements and s.window_status != "closed":
+            assert s.questions, s.id
+
+
+def test_every_reason_to_stop_names_an_official_page():
+    for s in services().values():
+        ids = {x.id for x in s.sources}
+        for q in s.questions:
+            for n in q.notes:
+                assert set(n.source_ids) <= ids
+                assert not n.service or services()[n.service].requirements
+
+
+def test_the_points_of_a_reply_do_not_repeat_the_card():
+    said = "Aadhaar covers identity. For the rest you need:\n- Birth certificate\n- Photo\n1. Sign"
+    assert without_list(said) == "Aadhaar covers identity."
+    assert without_list("Aadhaar covers identity: yes.") == "Aadhaar covers identity: yes."
+    assert without_list("- Photo\n- Signature") == ""

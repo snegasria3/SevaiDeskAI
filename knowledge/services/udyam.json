@@ -14,6 +14,25 @@
  "coverage": "checklist_verified",
  "questions": [
   {
+   "id": "registered",
+   "label_en": "Does the business already have an Udyam number?",
+   "label_ta": "வணிகத்திற்கு ஏற்கெனவே உத்யம் எண் உள்ளதா?",
+   "answer_type": "boolean",
+   "options": [],
+   "notes": [
+    {
+     "value": true,
+     "en": "One business may have only one Udyam registration. It can be updated on the same site.",
+     "ta": "ஒரு வணிகத்திற்கு ஒரு உத்யம் பதிவு மட்டுமே. அதே தளத்தில் அதைப் புதுப்பிக்கலாம்.",
+     "stop": true,
+     "url": "https://udyamregistration.gov.in/",
+     "source_ids": [
+      "udyam-home"
+     ]
+    }
+   ]
+  },
+  {
    "id": "gst",
    "label_en": "Does the business need GST registration?",
    "label_ta": "இந்தத் தொழிலுக்கு GST பதிவு தேவையா?",

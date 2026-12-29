@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .catalogue import FileSpec, Requirement, Service
+from .catalogue import AnswerNote, FileSpec, Requirement, Service
 
 Answer = bool | str
 Tri = bool | None
@@ -37,6 +37,11 @@ def holds(node: dict[str, Any] | None, answers: dict[str, Answer]) -> Tri:
         return False if False in parts else None if None in parts else True
     parts = [holds(n, answers) for n in node["any"]]
     return True if True in parts else None if None in parts else False
+
+
+def answer_notes(service: Service, answers: dict[str, Answer]) -> list[AnswerNote]:
+    """What the official pages say about the answers given so far."""
+    return [n for q in service.questions for n in q.notes if answers.get(q.id) == n.value]
 
 
 def valid_answers(service: Service, answers: dict[str, Any]) -> dict[str, Answer]:

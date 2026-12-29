@@ -151,7 +151,7 @@
 .card-maker > img {
   width: 100%;
   border-radius: 10px;
-  box-shadow: 0 1px 6px rgb(20 33 30 / 0.28);
+  box-shadow: 0 1px 6px rgb(var(--shade) / 0.28);
 }
 .card-maker > img:not(.upright) {
   grid-column: 1 / -1;

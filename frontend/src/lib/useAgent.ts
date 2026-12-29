@@ -17,7 +17,14 @@ import {
   type Step,
 } from "./case";
 import { forAi } from "./chatDetails";
-import { compareNames, findConflicts, settle } from "./compare";
+import {
+  filled,
+  readAlone,
+  readTogether,
+  compareNames,
+  findConflicts,
+  settle,
+} from "./compare";
 import type { Customer } from "./details";
 import { kb } from "./export";
 import { missingDetails } from "./formDetails";
@@ -35,8 +42,9 @@ import {
   portraitOf,
   shapeOf,
   showClean,
+  signatureShape,
 } from "./prepare";
-import type { AiMode, Answer, Fields } from "./types";
+import type { AiMode, Answer } from "./types";
 import type { useAccount } from "./useAccount";
 import type { CaseStore } from "./useCaseStore";
 import type { useFiles } from "./useFiles";
@@ -129,7 +137,7 @@ export function useAgent({
       }),
     [editRun],
   );
-  /** One paper: find it in the photo, straighten it, say what it is, read it twice. */
+  /** One paper: find it in the photo, straighten it, say what it is. Two models read it. */
   const readOne = useCallback(
     async (id: string, signal: AbortSignal): Promise<Observation> => {
       const current = run.current;
@@ -146,9 +154,7 @@ export function useAgent({
         if (gone()) return { ...seen, ok: false, problem: "stopped" };
         const byHand = doc()!.page?.by === "you";
         const page = byHand ? doc()!.page : await shapeOf(doc()!, eye);
-        const fromEye: Fields = Object.fromEntries(
-          Object.entries(eye.fields).filter(([, v]) => v),
-        );
+        const fromEye = readAlone(eye.fields);
         const { fieldSource, fields: before, kind: byText } = doc()!;
         // Text inside a PDF is exact. What it does not name still comes from the reading.
         const exact = fieldSource === "pdf_text";
@@ -165,37 +171,40 @@ export function useAgent({
         });
         if (eye.kind === "photo" && !byHand)
           patchDoc(id, await portraitOf(doc()!, signal));
+        if (eye.kind === "signature" && !byHand && !eye.turns) {
+          const found = await signatureShape(doc()!);
+          if (found) patchDoc(id, { page: found });
+        }
         if (gone()) return { ...seen, ok: false, problem: "stopped" };
         patchDoc(id, await showClean(doc()!));
-        const picture = ["photo", "signature"].includes(eye.kind);
-        if (
-          !picture &&
-          !exact &&
-          account.latest.current.reading === "careful"
-        ) {
+        if (!["photo", "signature"].includes(eye.kind)) {
+          // The straight page is larger and clearer than the photo, so two models read that one.
           patchDoc(id, { stage: "reading" });
-          try {
-            const reader = await api.extract(
-              await pageForReading(doc()!),
-              signal,
-            );
-            if (gone()) return { ...seen, ok: false, problem: "stopped" };
-            patchDoc(id, {
-              readings: { eye: fromEye, reader },
-              ...(typed ? {} : { fields: { ...fromEye, ...reader } }),
-            });
-            // Two readers differ on the same page, so a third one, from another family, decides.
-            if (findConflicts([doc()!]).length) {
-              const third = await api
-                .lookAgain(await pageForReading(doc()!), signal)
-                .catch(() => null);
-              if (gone()) return { ...seen, ok: false, problem: "stopped" };
-              if (third) patchDoc(id, settle(doc()!, third));
-            }
-          } catch (error) {
+          const straight = await pageForReading(doc()!);
+          const near = await api.read(straight, signal).catch((error) => {
             if (signal.aborted) throw error;
-            // The first reading still stands. The screen says that only one model read it.
-            patchDoc(id, { problem: errorCode(error) });
+            return null; // The first reading still stands.
+          });
+          if (gone()) return { ...seen, ok: false, problem: "stopped" };
+          if (near) {
+            const fields = readTogether(fromEye, near.fields);
+            patchDoc(id, {
+              ...(doc()!.kind === "other" ? { kind: near.kind } : {}),
+              readings: {
+                eye: fields,
+                ...(near.second ? { reader: filled(near.second) } : {}),
+              },
+              ...(exact ? { fields: { ...fields, ...before } } : {}),
+              ...(typed ? {} : { fields }),
+            });
+          }
+          // Where the two differ, the first look decides, and then Document AI.
+          const open = () => findConflicts([doc()!]).length > 0;
+          if (open()) patchDoc(id, settle(doc()!, fromEye));
+          if (open()) {
+            const third = await api.extract(straight, signal).catch(() => null);
+            if (gone()) return { ...seen, ok: false, problem: "stopped" };
+            if (third) patchDoc(id, settle(doc()!, third));
           }
         }
         patchDoc(id, { stage: "read" });
@@ -526,6 +535,10 @@ export function useAgent({
               model: account.latest.current.agentModel,
               service_id: j.service?.id ?? null,
               answers: j.answers,
+              // Only questions of the checklist. Differences hold names and dates.
+              later: (j.service?.questions ?? [])
+                .flatMap((q) => [q.id, "stop-" + q.id])
+                .filter((x) => j.later.includes(x)),
               done: j.done,
               uploads: j.docs.map((d) => ({
                 id: d.id,

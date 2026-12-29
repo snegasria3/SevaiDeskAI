@@ -1,0 +1,551 @@
+/* The public page and the door. */
+.landing {
+  --side: max(24px, calc((100% - 1160px) / 2));
+  scroll-behavior: smooth;
+}
+.landing-nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 64px;
+  padding: 0 var(--side);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--page) 92%, transparent);
+  backdrop-filter: blur(10px);
+}
+.landing .brand,
+.gate .brand {
+  padding: 0;
+}
+.landing .brand .kolam,
+.gate .brand .kolam {
+  width: 32px;
+  height: 32px;
+}
+.landing-nav nav {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.landing-nav nav a {
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--soft);
+  text-decoration: none;
+}
+.landing-nav nav a:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+.landing-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.landing main {
+  display: block;
+}
+.landing section[id] {
+  scroll-margin-top: 72px;
+}
+.landing h1 {
+  max-width: 13ch;
+  font-size: clamp(2.3rem, 4.6vw, 3.7rem);
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+}
+.landing h1:lang(ta),
+html:not([lang="en"]) .landing h1 {
+  max-width: 16ch;
+  font-size: clamp(1.9rem, 3.5vw, 2.8rem);
+  letter-spacing: -0.01em;
+  line-height: 1.28;
+}
+.landing h2 {
+  max-width: 26ch;
+  font-size: clamp(1.45rem, 2.4vw, 2rem);
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.landing h3 {
+  font-size: 1.05rem;
+}
+.landing section p {
+  color: var(--soft);
+}
+.landing .demo p {
+  color: var(--ink);
+}
+.btn.big {
+  min-height: 46px;
+  padding-inline: 20px;
+  font-size: 1rem;
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  gap: 56px;
+  align-items: center;
+  padding: 64px var(--side) 72px;
+}
+.hero > div {
+  display: grid;
+  gap: 24px;
+}
+.hero > div > p {
+  max-width: 46ch;
+  font-size: 1.12rem;
+  line-height: 1.6;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.langs button {
+  font: inherit;
+  font-size: 0.92rem;
+  min-height: 32px;
+  padding: 2px 12px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--soft);
+  cursor: pointer;
+}
+.langs button:hover {
+  border-color: var(--teal);
+  color: var(--ink);
+}
+.langs [aria-pressed="true"] {
+  border-color: var(--teal-line);
+  background: var(--teal-pale);
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+
+/* The example talk */
+.demo {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 24px 60px -24px rgb(var(--shade) / 0.28);
+}
+.demo figcaption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 8px 6px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.demo figcaption .btn {
+  margin-left: auto;
+}
+.demo-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+.demo-talk {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  height: 428px;
+  padding: 18px;
+  font-size: 0.95rem;
+}
+.demo-talk .say.you {
+  align-self: flex-end;
+}
+.demo-paper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.demo-paper svg {
+  flex: none;
+  color: var(--teal);
+}
+.demo-paper .two-line {
+  flex: 1;
+}
+.demo-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 600;
+}
+.demo-list {
+  padding: 18px;
+  border-left: 1px solid var(--line);
+  background: var(--paper);
+}
+.demo-list .kolam {
+  width: min(132px, 80%);
+  margin: 0 auto 12px;
+}
+.demo-list .num {
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+}
+.demo-list ul {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  font-size: 0.9rem;
+}
+.demo-list li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  color: var(--soft);
+  line-height: 1.4;
+}
+.demo-list li svg {
+  margin-top: 2px;
+}
+.demo-list .done {
+  color: var(--ink);
+}
+.demo-list .done svg {
+  color: var(--teal);
+}
+
+/* Four jobs, side by side on one line */
+.jobs-strip {
+  padding: 0 var(--side);
+  border-block: 1px solid var(--line);
+  background: var(--paper);
+}
+.jobs-strip ul {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.jobs-strip li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 28px 24px;
+}
+.jobs-strip li + li {
+  border-left: 1px solid var(--line);
+}
+.jobs-strip li:first-child {
+  padding-left: 0;
+}
+.jobs-strip svg,
+.trust svg {
+  color: var(--teal);
+  margin-bottom: 6px;
+}
+.part {
+  display: grid;
+  gap: 32px;
+  padding: 80px var(--side);
+}
+.path {
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 28px;
+}
+.path li {
+  counter-increment: step;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.path li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--page);
+  font-weight: 650;
+}
+.services-part {
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: 56px;
+  padding-top: 0;
+}
+.services-part > div {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.services-part ul {
+  columns: 2;
+  column-gap: 32px;
+}
+.services-part li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+.services-part li span {
+  flex: none;
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+.trust {
+  display: grid;
+  gap: 32px;
+  padding: 64px var(--side);
+  background: #0b1f2a;
+  color: #eef5f8;
+}
+.landing .trust p {
+  color: #a9bcc8;
+}
+.trust svg {
+  color: #f59e0b;
+}
+html[data-theme="dark"] .trust {
+  border-block: 1px solid var(--line);
+  background: var(--card);
+}
+.trust ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+}
+.trust li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.last-call {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 64px var(--side);
+}
+.landing-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  padding: 20px var(--side) 28px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.88rem;
+}
+.landing-foot span:last-child {
+  margin-left: auto;
+}
+
+/* The door: the form, and beside it what waits behind it */
+.gate {
+  --side: max(24px, calc((100% - 1160px) / 2));
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 1fr) minmax(0, 1.05fr);
+  min-height: 100dvh;
+}
+.gate-top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 0 var(--side);
+}
+.gate-top .brand {
+  margin-right: auto;
+}
+.signin {
+  align-self: center;
+  justify-self: center;
+  width: min(400px, calc(100% - 48px));
+  margin: 0;
+  padding: 24px 0;
+  display: grid;
+  gap: 24px;
+}
+.signin h1 {
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+}
+.signin input:not([type="checkbox"]),
+.signin select {
+  min-height: 44px;
+}
+.signin .main {
+  min-height: 46px;
+}
+.gate-side {
+  align-self: center;
+  display: grid;
+  gap: 20px;
+  margin: 12px max(24px, calc((100vw - 1160px) / 2)) 12px 24px;
+  padding: 32px;
+  border-radius: 18px;
+  background: var(--teal-pale);
+}
+.gate-side h2 {
+  font-size: 1.45rem;
+  letter-spacing: -0.015em;
+}
+.gate-side .demo {
+  box-shadow: none;
+}
+.gate-side .demo-talk {
+  height: auto;
+  max-height: 300px;
+  overflow: hidden;
+  font-size: 0.86rem;
+}
+.gate-side .demo-list .kolam {
+  width: 96px;
+}
+.gate-side .demo-list ul {
+  font-size: 0.82rem;
+}
+.gate-side > ul {
+  display: grid;
+  gap: 10px;
+}
+.gate-side > ul li {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr);
+  gap: 10px;
+}
+.gate-side > ul svg {
+  margin-top: 3px;
+  color: var(--teal);
+}
+.gate .foot {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+}
+/* Sun in the light, moon in the dark: the one that a press brings stands ready. */
+.theme {
+  position: relative;
+  overflow: hidden;
+}
+.theme svg {
+  transition:
+    translate 0.3s,
+    rotate 0.3s;
+}
+.theme .lucide-sun,
+html[data-theme="dark"] .theme .lucide-moon {
+  position: absolute;
+  translate: 0 30px;
+  rotate: -60deg;
+}
+html[data-theme="dark"] .theme .lucide-sun {
+  position: static;
+  translate: none;
+  rotate: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+  .demo-talk > * {
+    animation: rise 0.35s ease-out;
+  }
+  .demo-list .done svg {
+    animation: clean 0.35s ease-out;
+  }
+}
+@media (max-width: 1000px) {
+  .landing-nav nav,
+  .gate-side {
+    display: none;
+  }
+  .landing-actions {
+    margin-left: auto;
+  }
+  .gate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero,
+  .services-part {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  .hero {
+    padding-block: 40px 48px;
+  }
+  .jobs-strip ul,
+  .path {
+    grid-template-columns: 1fr 1fr;
+  }
+  .jobs-strip li,
+  .jobs-strip li:first-child {
+    padding: 22px 16px 22px 0;
+  }
+  .jobs-strip li + li {
+    border: 0;
+  }
+  .part {
+    padding-block: 56px;
+  }
+}
+@media (max-width: 600px) {
+  .landing,
+  .gate {
+    --side: 16px;
+  }
+  .landing-nav {
+    gap: 8px;
+  }
+  .landing-nav small,
+  .landing-nav .language > svg {
+    display: none;
+  }
+  .landing-nav .language {
+    display: none;
+  }
+  .demo-body,
+  .path,
+  .trust ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .demo-talk {
+    height: 496px;
+  }
+  .demo .tag {
+    white-space: normal;
+  }
+  .demo-list {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .services-part ul {
+    columns: 1;
+  }
+}

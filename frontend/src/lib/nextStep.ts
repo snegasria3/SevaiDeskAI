@@ -4,7 +4,7 @@ import { fromCase, sameCustomer } from "./customers";
 import type { Customer } from "./details";
 import { missingDetails } from "./formDetails";
 import { asksPapers, isFree } from "./rules";
-import type { Lang, Service } from "./types";
+import type { AnswerNote, Lang, Service } from "./types";
 import { FIELD, ROLE } from "./words";
 import { inLang, textIn } from "./lang";
 
@@ -15,6 +15,12 @@ import { inLang, textIn } from "./lang";
 export type Next =
   | { type: "service" }
   | { type: "question"; question: Service["questions"][number] }
+  /** An official rule says that this is the wrong application. */
+  | {
+      type: "stop";
+      question: Service["questions"][number];
+      note: AnswerNote;
+    }
   | { type: "difference"; conflict: Conflict }
   /** The papers do not say everything that a form asks. */
   | { type: "details" }
@@ -26,6 +32,35 @@ export const questionsFor = (job: Pick<Job, "service" | "answers">) =>
   (job.service?.questions ?? []).filter(
     (q) => !q.ask_if || job.answers[q.ask_if.q] === q.ask_if.eq,
   );
+
+/** What the official pages say about the answers so far. */
+export const notesFor = (job: Pick<Job, "service" | "answers">) =>
+  questionsFor(job).flatMap((question) =>
+    (question.notes ?? [])
+      .filter((note) => note.value === job.answers[question.id])
+      .map((note) => ({ question, note })),
+  );
+
+/** The first question that is open, or the answer that ends this application. */
+function openQuestion(job: Pick<Job, "service" | "answers" | "later">): Next {
+  for (const question of questionsFor(job)) {
+    if (!(question.id in job.answers)) {
+      if (!job.later.includes(question.id))
+        return { type: "question", question };
+      continue;
+    }
+    const stop = notesFor(job).find(
+      (n) => n.question.id === question.id && n.note.stop,
+    );
+    if (stop && !job.later.includes("stop-" + question.id))
+      return { type: "stop", ...stop };
+  }
+  return null;
+}
+
+/** The checklist is shown once every question is answered, because the papers depend on them. */
+export const isListed = (job: Pick<Job, "service" | "answers" | "later">) =>
+  Boolean(job.service?.requirements.length) && !openQuestion(job);
 
 /** Differences that somebody has to look at. Where no proof is asked, a difference stops nothing. */
 export const openDifferences = (job: Job): Conflict[] =>
@@ -49,10 +84,8 @@ export function customerOf(job: Job, all: Customer[]): Customer | null {
 export function nextStep(job: Job, known: Customer | null = null): Next {
   if (!job.service)
     return job.docs.length || job.customer ? { type: "service" } : null;
-  const question = questionsFor(job).find(
-    (q) => !(q.id in job.answers) && !job.later.includes(q.id),
-  );
-  if (question) return { type: "question", question };
+  const open = openQuestion(job);
+  if (open) return open;
   const conflict = openDifferences(job).find((c) => !job.later.includes(c.id));
   if (conflict) return { type: "difference", conflict };
   if (
@@ -78,6 +111,8 @@ export function nextText(next: Next, lang: Lang): string {
       return L("Which application are these for?", "இவை எந்த விண்ணப்பத்திற்கு?");
     case "question":
       return L(next.question.label_en, next.question.label_ta);
+    case "stop":
+      return inLang(lang, next.note);
     case "difference": {
       const { conflict: c } = next;
       const field = inLang(lang, FIELD[c.field]);

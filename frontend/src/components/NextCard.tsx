@@ -1,7 +1,8 @@
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { answersTo } from "../lib/answers";
 import { detailName } from "../lib/details";
-import { nextStep, nextText, type Next } from "../lib/nextStep";
+import { nextStep, nextText, questionsFor, type Next } from "../lib/nextStep";
 import { missingDetails } from "../lib/formDetails";
 import { asksPapers, decidingItem } from "../lib/rules";
 import type { Evaluation, Service } from "../lib/types";
@@ -16,7 +17,7 @@ import { Link } from "./Link";
 import { RuleNote } from "./RuleNote";
 import { ServiceChips } from "./ServiceChips";
 import { ToPortal } from "./ToPortal";
-import { inLang, textIn, type Lang } from "../lib/lang";
+import { inLang } from "../lib/lang";
 
 type Of<T> = Extract<Next, { type: T }>;
 
@@ -29,9 +30,11 @@ export function NextCard() {
   const key =
     next?.type === "question"
       ? next.question.id
-      : next?.type === "difference"
-        ? next.conflict.id
-        : next?.type;
+      : next?.type === "stop"
+        ? "stop-" + next.question.id
+        : next?.type === "difference"
+          ? next.conflict.id
+          : next?.type;
   // The pressed button is gone, so the keyboard goes on to the next answer.
   useEffect(() => {
     if (replied.current)
@@ -48,6 +51,9 @@ export function NextCard() {
       break;
     case "question":
       body = <Question next={next} />;
+      break;
+    case "stop":
+      body = <Stop next={next} />;
       break;
     case "difference":
       body = <Difference next={next} />;
@@ -86,15 +92,97 @@ function WhichService({ next }: { next: Of<"service"> }) {
   );
 }
 
+/** An answer that ends this application: the official reason, and the way that fits. */
+function Stop({ next }: { next: Of<"stop"> }) {
+  const { L, lang, job, catalogue, setAnswer, postpone, post, openService } =
+    useWorkspace();
+  const { question: q, note } = next;
+  const text = nextText(next, lang);
+  const reply = (words: string) =>
+    post({ who: "ai", text }, { who: "you", text: words });
+  const source = job.service?.sources.find((s) =>
+    note.source_ids.includes(s.id),
+  );
+  const other = catalogue.find((s) => s.id === note.service);
+  return (
+    <>
+      <p className="say ai">{text}</p>
+      {source && (
+        <a
+          className="source-line"
+          href={source.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {source.issuer.split(" (")[0]}
+          <ExternalLink aria-hidden size={13} />
+        </a>
+      )}
+      <div className="replies">
+        {other && (
+          <button
+            className="btn main"
+            onClick={() => {
+              const label = L(other.label_en, other.label_ta);
+              reply(label);
+              void openService(other.id, true);
+            }}
+          >
+            {L("Open ", "திற: ")}
+            {L(other.label_en, other.label_ta)}
+          </button>
+        )}
+        {note.url && (
+          <a
+            className="btn main"
+            href={note.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {L("Open the official site", "அதிகாரப்பூர்வ தளத்தைத் திற")}
+            <ExternalLink aria-hidden size={16} />
+          </a>
+        )}
+        <button className="btn" onClick={() => setAnswer(q.id, undefined)}>
+          {L("Change the answer", "பதிலை மாற்று")}
+        </button>
+        <button
+          className="btn quiet"
+          onClick={() => {
+            postpone("stop-" + q.id);
+            reply(L("Show the list anyway", "இருந்தாலும் பட்டியலைக் காட்டு"));
+          }}
+        >
+          {L("Show the list anyway", "இருந்தாலும் பட்டியலைக் காட்டு")}
+        </button>
+      </div>
+    </>
+  );
+}
+
 function Question({ next }: { next: Of<"question"> }) {
-  const { L, lang, setAnswer, postpone, post } = useWorkspace();
+  const { L, lang, job, setAnswer, postpone, post } = useWorkspace();
   const { question: q } = next;
+  const all = questionsFor(job);
   const text = nextText(next, lang);
   const reply = (words: string) =>
     post({ who: "ai", text }, { who: "you", text: words });
   return (
     <>
-      <p className="say ai">{text}</p>
+      <p className="say ai">
+        {text}
+        {all.length > 1 && (
+          <span
+            className="count"
+            aria-label={L(
+              `Question ${all.indexOf(q) + 1} of ${all.length}`,
+              `கேள்வி ${all.indexOf(q) + 1}, மொத்தம் ${all.length}`,
+            )}
+          >
+            {all.indexOf(q) + 1}/{all.length}
+          </span>
+        )}
+      </p>
       <div className="replies">
         {answersTo(q, lang).map((o) => (
           <button
@@ -120,16 +208,6 @@ function Question({ next }: { next: Of<"question"> }) {
       </div>
     </>
   );
-}
-
-/** The answers a checklist question can have, in the language of the screen. */
-export function answersTo(q: Service["questions"][number], lang: Lang) {
-  if (q.answer_type !== "boolean")
-    return q.options.map((o) => ({ value: o.value, text: inLang(lang, o) }));
-  return [
-    { value: true, text: textIn(lang, "Yes", "ஆம்") },
-    { value: false, text: textIn(lang, "No", "இல்லை") },
-  ];
 }
 
 function Difference({ next }: { next: Of<"difference"> }) {

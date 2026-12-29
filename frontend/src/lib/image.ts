@@ -158,9 +158,10 @@ export function render(source: Drawable, o: RenderOptions): HTMLCanvasElement {
   return canvas;
 }
 
-/** Where the ink of a signature is, with a little room around it. The empty paper is left out. */
-export function inkBox(source: Drawable): Crop {
-  const whole = { x: 0, y: 0, w: 1, h: 1 };
+const WHOLE: Crop = { x: 0, y: 0, w: 1, h: 1 };
+
+/** The brightness of every point of a small copy, and that of the paper. */
+function lightOf(source: Drawable) {
   const k = Math.min(1, 700 / Math.max(source.width, source.height));
   const { canvas, ctx } = makeCanvas(source.width * k, source.height * k);
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
@@ -177,6 +178,12 @@ export function inkBox(source: Drawable): Crop {
   let paper = 0;
   for (let seen = 0; paper < 255; paper++)
     if ((seen += counts[paper]) > light.length / 2) break;
+  return { light, paper, w, h };
+}
+
+/** Everything dark in the picture, with a little room around it. The empty paper is left out. */
+export function inkBox(source: Drawable): Crop {
+  const { light, paper, w, h } = lightOf(source);
   const rows = new Uint32Array(h);
   const columns = new Uint32Array(w);
   for (let y = 0; y < h; y++)
@@ -185,13 +192,22 @@ export function inkBox(source: Drawable): Crop {
         rows[y]++;
         columns[x]++;
       }
-  // Browser chrome, table edges and scanner bands can be dark across most of a row or column.
-  // Ignore those bands so a screenshot around a signature is cropped to the ink itself.
-  const top = rows.findIndex((n) => n > 1 && n < w * 0.2);
-  const left = columns.findIndex((n) => n > 1 && n < h * 0.2);
-  if (top < 0 || left < 0) return whole;
-  const bottom = rows.findLastIndex((n) => n > 1 && n < w * 0.2) + 1;
-  const right = columns.findLastIndex((n) => n > 1 && n < h * 0.2) + 1;
+  // A single dark dot is dust.
+  const top = rows.findIndex((n) => n > 1);
+  const left = columns.findIndex((n) => n > 1);
+  if (top < 0 || left < 0) return WHOLE;
+  const bottom = rows.findLastIndex((n) => n > 1) + 1;
+  const right = columns.findLastIndex((n) => n > 1) + 1;
+  return roomy({ left, top, right, bottom }, w, h);
+}
+
+interface Edges {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+function roomy({ left, top, right, bottom }: Edges, w: number, h: number) {
   const room = Math.max(right - left, bottom - top) * 0.05;
   const x = Math.max(0, left - room) / w;
   const y = Math.max(0, top - room) / h;
@@ -201,6 +217,125 @@ export function inkBox(source: Drawable): Crop {
     w: Math.min(w, right + room) / w - x,
     h: Math.min(h, bottom + room) / h - y,
   };
+}
+
+/**
+ * The signature alone. People send screenshots, so there may be icons, buttons, words and lines
+ * around it. Dark points that lie close together are one mark, and the widest mark that looks
+ * like a pen line is the signature. Marks right beside it, such as a dot or a surname, stay.
+ */
+export function signatureIn(
+  light: Uint8Array,
+  paper: number,
+  w: number,
+  h: number,
+): Crop {
+  // Small squares are enough to see what belongs together, and keep this fast.
+  const size = 4;
+  const [cols, rows] = [Math.ceil(w / size), Math.ceil(h / size)];
+  const ink = new Uint16Array(cols * rows);
+  for (let i = 0; i < light.length; i++)
+    if (light[i] < paper * 0.7)
+      ink[Math.floor(i / w / size) * cols + Math.floor((i % w) / size)]++;
+  const seen = new Uint8Array(ink.length);
+  const marks: (Edges & { ink: number; cells: number[] })[] = [];
+  const reach = 2;
+  ink.forEach((n, start) => {
+    if (!n || seen[start]) return;
+    const cells = [start];
+    seen[start] = 1;
+    const m = { left: cols, top: rows, right: 0, bottom: 0, ink: 0, cells };
+    for (let i = 0; i < cells.length; i++) {
+      const x = cells[i] % cols;
+      const y = Math.floor(cells[i] / cols);
+      m.ink += ink[cells[i]];
+      m.left = Math.min(m.left, x);
+      m.right = Math.max(m.right, x + 1);
+      m.top = Math.min(m.top, y);
+      m.bottom = Math.max(m.bottom, y + 1);
+      for (let dy = -reach; dy <= reach; dy++)
+        for (let dx = -reach; dx <= reach; dx++) {
+          const [nx, ny] = [x + dx, y + dy];
+          const at = ny * cols + nx;
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          if (!ink[at] || seen[at]) continue;
+          seen[at] = 1;
+          cells.push(at);
+        }
+    }
+    marks.push(m);
+  });
+  const wide = (m: Edges) => m.right - m.left;
+  const high = (m: Edges) => m.bottom - m.top;
+  const drawn = marks.filter((m) => {
+    if (m.ink < 6) return false;
+    // A printed box or a line across the page has nearly all of its ink on its own edges.
+    const edge = m.cells.filter((c) => {
+      const x = c % cols;
+      const y = Math.floor(c / cols);
+      return (
+        x <= m.left + 1 ||
+        x >= m.right - 2 ||
+        y <= m.top + 1 ||
+        y >= m.bottom - 2
+      );
+    }).length;
+    const frame = edge > m.cells.length * 0.85 && wide(m) > cols * 0.3;
+    // An icon or a dark bar is filled. A pen leaves mostly paper.
+    const filled = m.ink > wide(m) * high(m) * size * size * 0.55;
+    return !frame && !filled;
+  });
+  if (!drawn.length) return WHOLE;
+  const span = (m: Edges) => Math.hypot(wide(m), high(m));
+  const main = drawn.reduce((a, b) => (span(b) > span(a) ? b : a));
+  const box: Edges = { ...main };
+  const near = Math.max(wide(main) * 0.12, high(main) * 0.3);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const m of drawn) {
+      const inside =
+        m.left >= box.left &&
+        m.right <= box.right &&
+        m.top >= box.top &&
+        m.bottom <= box.bottom;
+      const across = Math.max(m.left - box.right, box.left - m.right, 0);
+      const down = Math.max(m.top - box.bottom, box.top - m.bottom, 0);
+      if (inside || Math.hypot(across, down) > near) continue;
+      box.left = Math.min(box.left, m.left);
+      box.right = Math.max(box.right, m.right);
+      box.top = Math.min(box.top, m.top);
+      box.bottom = Math.max(box.bottom, m.bottom);
+      grew = true;
+    }
+  }
+  return roomy(
+    {
+      left: box.left * size,
+      top: box.top * size,
+      right: Math.min(w, box.right * size),
+      bottom: Math.min(h, box.bottom * size),
+    },
+    w,
+    h,
+  );
+}
+
+export function signatureBox(source: Drawable): Crop {
+  const { light, paper, w, h } = lightOf(source);
+  return signatureIn(light, paper, w, h);
+}
+
+/** Makes the paper behind a signature white, whatever light it was photographed in. */
+export function whitePaper(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  const { paper } = lightOf(canvas);
+  const ctx = canvas.getContext("2d")!;
+  const all = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const { data } = all;
+  const k = 255 / Math.max(1, paper * 0.92);
+  for (let i = 0; i < data.length; i++)
+    if (i % 4 < 3) data[i] = Math.min(255, data[i] * k);
+  ctx.putImageData(all, 0, 0);
+  return canvas;
 }
 
 /** The whole picture inside a white box of this size. Nothing is cut or stretched. */

@@ -38,6 +38,23 @@
      "value": "address",
      "en": "Address only",
      "ta": "முகவரி மட்டும்"
+    },
+    {
+     "value": "reprint",
+     "en": "Nothing, the card is lost or damaged",
+     "ta": "எதுவும் இல்லை, அட்டை தொலைந்தது அல்லது சேதமானது"
+    }
+   ],
+   "notes": [
+    {
+     "value": "reprint",
+     "en": "The same card can be printed again online for ₹50, without a form or papers. This works only if the last PAN application went through Protean or the Income Tax site.",
+     "ta": "அதே அட்டையை ₹50-க்கு இணையத்தில் மீண்டும் அச்சிடலாம்; படிவமோ ஆவணமோ தேவையில்லை. கடைசி பான் விண்ணப்பம் Protean அல்லது வருமான வரித் தளம் வழியாகச் சென்றிருந்தால் மட்டுமே இது முடியும்.",
+     "stop": true,
+     "url": "https://tinpan.proteantech.in/services/pan/pan-index.html",
+     "source_ids": [
+      "pan-reprint"
+     ]
     }
    ]
   }
@@ -269,6 +286,15 @@
    "publication_date": null,
    "retrieved_date": "2026-12-26",
    "note": "Which documents count as proof of identity, address and date of birth."
+  },
+  {
+   "id": "pan-reprint",
+   "url": "https://tinpan.proteantech.in/faqs/pan/faq-pan-reqfornewpan.html",
+   "issuer": "Protean (PAN service provider for the Income Tax Department)",
+   "anchor": "How do I obtain a new PAN card without any changes in details?",
+   "publication_date": null,
+   "retrieved_date": "2026-12-29",
+   "note": "A reprint without changes: 50 rupees in India, no form and no supporting documents."
   }
  ]
 }

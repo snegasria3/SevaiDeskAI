@@ -38,7 +38,7 @@ async function open(page: Page, name: string) {
   await toForm(page);
 }
 async function toForm(page: Page) {
-  await page.getByRole("link", { name: /^Open the form,/ }).click();
+  await page.locator(".top .progress").click();
   await expect(page.locator(".steps")).toBeVisible();
 }
 async function samples(page: Page) {
@@ -753,7 +753,6 @@ test("agent crops, reads and compares without asking for permission @phone", asy
     );
   });
   await english(page, "/settings");
-  await page.getByLabel(/Reading papers/).selectOption("quick");
   await page.getByRole("link", { name: "Agent" }).click();
   await sendPapers(page, [await shot(page, "wood"), await shot(page, "cloth")]);
   await expect(page.locator(".turn .words")).toHaveText("Check the dates.", {
@@ -766,7 +765,7 @@ test("agent crops, reads and compares without asking for permission @phone", asy
   await expect(page.locator(".run .paper.read")).toHaveCount(2);
   // The app itself asks, first the open questions, then the difference with both values.
   const next = page.locator(".next");
-  for (const question of [/salary/i, /land/i, /business/i]) {
+  for (const question of [/CAN number/, /salary/i, /land/i, /business/i]) {
     await expect(next).toContainText(question);
     await next.getByRole("button", { name: "Not sure" }).click();
   }
@@ -856,26 +855,40 @@ test("with AI reading off, every paper stays on the computer", async ({
   expect(paths).not.toContain("/api/extract");
 });
 
-/** Two models read one page differently. A third one says what it saw. */
-async function misread(page: Page, third: string | null) {
+/** Each reader of one page says another date of birth: the first look, two models, Document AI. */
+async function misread(
+  page: Page,
+  dates: { look: string; near: string; second: string; third?: string },
+) {
+  const asked: string[] = [];
+  const name = "Kavitha Murugan";
   await aiOn(page);
-  await page.route("**/api/look/again*", (r) =>
-    third
-      ? r.fulfill({ json: { date_of_birth: third } })
-      : r.fulfill({ status: 503, json: { code: "unavailable" } }),
-  );
   await silent(page);
-  await page.route("**/api/look*", (r) => r.fulfill({ json: eye("wood") }));
-  await page.route(/api\/extract/, (r) =>
+  await page.route("**/api/look*", (r) =>
     r.fulfill({
+      json: eye("wood", { fields: { name, date_of_birth: dates.look } }),
+    }),
+  );
+  await page.route("**/api/read*", (r) =>
+    r.fulfill({
+      json: eye("wood", {
+        fields: { name, date_of_birth: dates.near },
+        second: { name, date_of_birth: dates.second },
+      }),
+    }),
+  );
+  await page.route(/api\/extract/, (r) => {
+    asked.push("Document AI");
+    if (!dates.third) return r.fulfill({ status: 503, json: {} });
+    return r.fulfill({
       json: r.request().url().endsWith("/result")
         ? {
             status: "completed",
-            fields: { name: "Kavitha Murugan", date_of_birth: "13/04/1998" },
+            fields: { name, date_of_birth: dates.third },
           }
         : { token: "t" },
-    }),
-  );
+    });
+  });
   await page.route("**/api/agent", (r) =>
     r.fulfill(stream("Please check f1.")),
   );
@@ -889,19 +902,40 @@ async function misread(page: Page, third: string | null) {
   );
   await toForm(page);
   await step(page, 3);
-  return page.locator(".conflicts li");
+  return { item: page.locator(".conflicts li"), asked };
 }
 test("an unclear reading is shown once and the operator decides", async ({
   page,
 }) => {
-  const item = await misread(page, null);
+  const { item } = await misread(page, {
+    look: "14/04/1998",
+    near: "12/04/1998",
+    second: "13/04/1998",
+  });
   await expect(item).toContainText("What does the paper say?");
   await expect(item.getByText("13/04/1998")).toHaveCount(1);
   await item.getByRole("button", { name: "12/04/1998" }).click();
   await expect(item).toHaveCount(0);
 });
-test("a third reading settles it without the operator", async ({ page }) => {
-  const item = await misread(page, "12/04/1998");
+test("the first look settles a misread date, and nothing more is paid", async ({
+  page,
+}) => {
+  const { item, asked } = await misread(page, {
+    look: "13/04/1998",
+    near: "12/04/1998",
+    second: "13/04/1998",
+  });
+  await expect(page.locator('input[value="13/04/1998"]').first()).toBeVisible();
+  await expect(item).toHaveCount(0);
+  expect(asked).toEqual([]);
+});
+test("Document AI settles it when three readings differ", async ({ page }) => {
+  const { item } = await misread(page, {
+    look: "14/04/1998",
+    near: "12/04/1998",
+    second: "13/04/1998",
+    third: "12/04/1998",
+  });
   await expect(page.locator('input[value="12/04/1998"]').first()).toBeVisible();
   await expect(item).toHaveCount(0);
 });
@@ -937,7 +971,6 @@ test("PAN notes name each proof and the fee, and one Aadhaar serves two proofs @
   await page.route("**/api/judge", (r) => r.fulfill({ json: { same: {} } }));
   await page.route("**/api/agent", (r) => r.fulfill(stream("Read.")));
   await english(page, "/settings");
-  await page.getByLabel(/Reading papers/).selectOption("quick");
   await page.getByRole("link", { name: "Services" }).click();
   await page.getByRole("searchbox").fill("New PAN");
   await page.locator(".service").first().click();
@@ -1549,7 +1582,6 @@ test("papers wait for a message, answer the questions, and the rest is typed @ph
     );
   });
   await english(page, "/settings");
-  await page.getByLabel(/Reading papers/).selectOption("quick");
   await page.getByRole("link", { name: "Agent" }).click();
 
   // Nothing leaves before the operator sends it, and there is time to type.

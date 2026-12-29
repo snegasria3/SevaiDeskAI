@@ -20,7 +20,18 @@
    "label_en": "Is the cultivable land in the applicant’s own name?",
    "label_ta": "விவசாய நிலம் விண்ணப்பதாரரின் சொந்தப் பெயரில் உள்ளதா?",
    "answer_type": "boolean",
-   "options": []
+   "options": [],
+   "notes": [
+    {
+     "value": false,
+     "en": "The official FAQ says that a farmer whose land is not in their own name is not eligible.",
+     "ta": "நிலம் தம் சொந்தப் பெயரில் இல்லாத விவசாயிக்குத் தகுதி இல்லை என்று அதிகாரப்பூர்வ கேள்வி-பதில் கூறுகிறது.",
+     "stop": true,
+     "source_ids": [
+      "pmkisan-faq"
+     ]
+    }
+   ]
   }
  ],
  "requirements": [

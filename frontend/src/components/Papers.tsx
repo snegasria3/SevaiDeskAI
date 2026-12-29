@@ -249,39 +249,41 @@ export function PaperDialog({
           )}
         </figure>
       </div>
-      <table className="readings">
-        <thead>
-          <tr>
-            <th>{L("Detail", "விவரம்")}</th>
-            <th>{L("Used in checks", "சரிபார்ப்பில் பயன்படுவது")}</th>
-            <th>{L("First reading", "முதல் வாசிப்பு")}</th>
-            <th>{L("Second reading", "இரண்டாம் வாசிப்பு")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {FIELDS.map((key) => (
-            <tr key={key}>
-              <th scope="row">{inLang(lang, FIELD[key])}</th>
-              <td>
-                <input
-                  aria-label={inLang(lang, FIELD[key])}
-                  value={d.fields[key] ?? ""}
-                  maxLength={120}
-                  autoComplete="off"
-                  onChange={(e) =>
-                    patchDoc(d.id, {
-                      fields: { ...d.fields, [key]: e.target.value },
-                      fieldSource: "typed",
-                    })
-                  }
-                />
-              </td>
-              <td>{d.readings.eye?.[key] ?? "–"}</td>
-              <td>{d.readings.reader?.[key] ?? "–"}</td>
+      {!["photo", "signature"].includes(d.kind ?? "") && (
+        <table className="readings">
+          <thead>
+            <tr>
+              <th>{L("Detail", "விவரம்")}</th>
+              <th>{L("Used in checks", "சரிபார்ப்பில் பயன்படுவது")}</th>
+              <th>{L("First reading", "முதல் வாசிப்பு")}</th>
+              <th>{L("Second reading", "இரண்டாம் வாசிப்பு")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {FIELDS.map((key) => (
+              <tr key={key}>
+                <th scope="row">{inLang(lang, FIELD[key])}</th>
+                <td>
+                  <input
+                    aria-label={inLang(lang, FIELD[key])}
+                    value={d.fields[key] ?? ""}
+                    maxLength={120}
+                    autoComplete="off"
+                    onChange={(e) =>
+                      patchDoc(d.id, {
+                        fields: { ...d.fields, [key]: e.target.value },
+                        fieldSource: "typed",
+                      })
+                    }
+                  />
+                </td>
+                <td>{d.readings.eye?.[key] ?? "–"}</td>
+                <td>{d.readings.reader?.[key] ?? "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       <div className="row">
         <label className="inline">
           {L("Whose document", "யாருடைய ஆவணம்")}

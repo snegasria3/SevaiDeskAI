@@ -1,5 +1,11 @@
 import { fieldsFromText, kindFromText } from "./paperText";
-import { bestPapers, cleanScan, papersIn, toPortalType } from "./enhance";
+import {
+  bestPapers,
+  cleanScan,
+  pageToRead,
+  papersIn,
+  toPortalType,
+} from "./enhance";
 import {
   bytesOf,
   centreCrop,
@@ -9,11 +15,12 @@ import {
   fitScan,
   inspect,
   MAX_FILE,
-  inkBox,
   inside,
   render,
+  signatureBox,
   sniff,
   straighten,
+  whitePaper,
   type Drawable,
 } from "./image";
 import { compressPdf, pdfInfo, pdfText, renderPages, scansToPdf } from "./pdf";
@@ -329,7 +336,11 @@ async function preparePicture(
     const signature = r.media === "signature";
     const crop =
       options.crop ??
-      (signature ? inkBox(bitmap) : cutPortrait(doc, bitmap, ratio));
+      (signature
+        ? doc.page?.by === "you"
+          ? { x: 0, y: 0, w: 1, h: 1 }
+          : signatureBox(bitmap)
+        : cutPortrait(doc, bitmap, ratio));
     const notes =
       ratio || options.crop || crop.w * crop.h < 0.98 ? ["cropped"] : [];
     let width = spec?.width_px ?? crop.w * bitmap.width;
@@ -349,7 +360,7 @@ async function preparePicture(
       notes.push("strip_empty");
     for (;;) {
       const canvas = signature
-        ? inside(bitmap, width, height, crop)
+        ? whitePaper(inside(bitmap, width, height, crop))
         : render(bitmap, { width, height, crop, strip });
       const fit = await encodeWithin(canvas, {
         min: spec?.min_bytes,
@@ -412,7 +423,31 @@ function pictureAlone(doc: Doc, bitmap: ImageBitmap): Drawable {
       : portrait.photo!;
     return render(bitmap, { width: crop.w * w, height: crop.h * h, crop });
   }
-  return page ? cutOut(bitmap, page) : bitmap;
+  const cut = page ? cutOut(bitmap, page) : bitmap;
+  if (doc.kind !== "signature") return cut;
+  const crop =
+    page?.by === "you" ? { x: 0, y: 0, w: 1, h: 1 } : signatureBox(cut);
+  const [width, height] = [crop.w * cut.width, crop.h * cut.height];
+  return whitePaper(render(cut, { width, height, crop }));
+}
+
+/** Where the signature is, as corners that the operator can move. */
+export async function signatureShape(doc: Doc): Promise<PageShape | null> {
+  if (doc.mime === "application/pdf") return null;
+  const bitmap = await decode(doc.file);
+  try {
+    const { x, y, w, h } = signatureBox(bitmap);
+    if (w * h > 0.95) return null;
+    const corners = [
+      { x, y },
+      { x: x + w, y },
+      { x: x + w, y: y + h },
+      { x, y: y + h },
+    ];
+    return { corners, turns: 0, by: "ai" };
+  } finally {
+    bitmap.close();
+  }
 }
 
 function cutOut(source: Drawable, page: PageShape): Drawable {
@@ -515,15 +550,14 @@ export async function copyOf(doc: Doc): Promise<Blob> {
   }
 }
 
-/** One clean page for Document AI, small enough to send. */
+/** One straight page for the models that read it, small enough to send. */
 export async function pageForReading(doc: Doc): Promise<Blob> {
   let out: Blob | null = null;
   await firstPage(doc, 1800, async (source) => {
     const page =
-      doc.mime === "application/pdf"
-        ? source
-        : clean(doc.file, source as ImageBitmap, doc.page).canvas;
-    out = (await fitScan(page, 1_500_000)).blob;
+      doc.mime === "application/pdf" ? source : pageToRead(source, doc.page);
+    out = (await encodeWithin(page as HTMLCanvasElement, { max: 1_900_000 }))!
+      .blob;
   });
   if (!out) throw new FileProblem("impossible");
   return out;

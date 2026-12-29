@@ -15,6 +15,25 @@
  "coverage": "checklist_verified",
  "questions": [
   {
+   "id": "enrolled",
+   "label_en": "Is the applicant already in a voter list, in any town?",
+   "label_ta": "விண்ணப்பதாரர் பெயர் ஏற்கெனவே எந்த ஊரின் வாக்காளர் பட்டியலிலாவது உள்ளதா?",
+   "answer_type": "boolean",
+   "options": [],
+   "notes": [
+    {
+     "value": true,
+     "en": "Form 6 is only for the first enrolment. The applicant signs that the name is in no other list. Use the form for moving or correcting instead.",
+     "ta": "படிவம் 6 முதல் முறை சேர்வதற்கு மட்டுமே. வேறு பட்டியலில் பெயர் இல்லை என்று விண்ணப்பதாரர் கையொப்பமிட வேண்டும். இடமாற்றம் அல்லது திருத்தத்திற்கான படிவத்தைப் பயன்படுத்தவும்.",
+     "stop": true,
+     "url": "https://voters.eci.gov.in/",
+     "source_ids": [
+      "eci-form6"
+     ]
+    }
+   ]
+  },
+  {
    "id": "disability",
    "label_en": "Does the applicant want to record a disability?",
    "label_ta": "மாற்றுத்திறன் விவரம் பதிவு செய்ய வேண்டுமா?",

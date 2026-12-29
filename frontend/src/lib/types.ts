@@ -94,6 +94,18 @@ export interface Source {
   note: string;
 }
 
+export interface AnswerNote {
+  value: Answer;
+  en: string;
+  ta: string;
+  /** This application is then the wrong one. */
+  stop: boolean;
+  /** The service or the official page that fits instead. */
+  service: string | null;
+  url: string | null;
+  source_ids: string[];
+}
+
 export interface Service extends ServiceSummary {
   version: string;
   closes_at: string | null;
@@ -106,12 +118,18 @@ export interface Service extends ServiceSummary {
     /** Asked only when an earlier answer has this value. */
     ask_if: { q: string; eq: Answer } | null;
     options: { value: string; en: string; ta: string }[];
-    /** A birth date on the papers answers it: younger than `under`, or born on or after `since`. */
+    /**
+     * A birth date on the papers answers it: younger than `under`, aged from one to the other of
+     * `between`, or born on or after `since`.
+     */
     known_by?: {
       detail: "date_of_birth";
       under: number | null;
+      between?: [number, number] | null;
       since: string | null;
     } | null;
+    /** What an official page says about an answer. */
+    notes?: AnswerNote[];
   }[];
   requirements: Requirement[];
   /** What the official pages say about a detail that differs between two papers. */

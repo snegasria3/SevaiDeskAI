@@ -17,8 +17,6 @@ export interface Settings {
   state: string;
   apiKey: string;
   agentModel: AgentModel;
-  /** careful: two models read every page. quick: only the vision model. */
-  reading: "careful" | "quick";
   /** Sarvam AI reads the papers that are added. Off means they stay on this computer. */
   readPapers: boolean;
   speak: boolean;
@@ -40,7 +38,6 @@ export const DEFAULTS: Settings = {
   state: "TN",
   apiKey: "",
   agentModel: "sarvam-105b",
-  reading: "careful",
   readPapers: true,
   speak: true,
   caseLimit: 25,

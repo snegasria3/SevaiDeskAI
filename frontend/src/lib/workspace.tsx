@@ -20,7 +20,7 @@ import { findConflicts, type Conflict } from "./compare";
 import { isoDate } from "./customers";
 import type { SentForm } from "./extension";
 import { ADDRESS } from "./formDetails";
-import { customerOf, personOf } from "./nextStep";
+import { customerOf, isListed, personOf } from "./nextStep";
 import { forgetPictures } from "./prepare";
 import { go } from "./router";
 import { isFree } from "./rules";
@@ -141,9 +141,10 @@ function useWorkspaceValue() {
 
   /** Opens a checklist. False means the operator must clear another customer's papers first. */
   const openService = useCallback(
-    async (id: string): Promise<boolean> => {
+    async (id: string, sameCustomer = false): Promise<boolean> => {
       if (latest.current.service?.id === id) return true;
-      if (latest.current.service && latest.current.docs.length) {
+      const { service: before, docs } = latest.current;
+      if (before && docs.length && !sameCustomer) {
         setAskClear(true);
         return false;
       }
@@ -410,9 +411,9 @@ function useWorkspaceValue() {
     speaks,
   });
 
-  // The checklist goes into the talk once, after the reply that opened it.
+  // The checklist goes into the talk once, when the questions that decide it are answered.
   const { post, messages, thinking } = agent;
-  const opened = job.service?.requirements.length ? job.service.id : null;
+  const opened = isListed(job) ? job.service!.id : null;
   const told = messages.some((m) => m.who === "brief" && m.service === opened);
   useEffect(() => {
     if (opened && !told && !thinking) post({ who: "brief", service: opened });

@@ -7,13 +7,18 @@ import {
 } from "lucide-react";
 import { ageOf } from "../lib/facts";
 import { limitText } from "../lib/limits";
-import { neededFor, papersFor } from "../lib/rules";
+import { answersTo } from "../lib/answers";
+import { notesFor, questionsFor } from "../lib/nextStep";
+import { asksPapers, neededFor, papersFor } from "../lib/rules";
 import type { Requirement, Service } from "../lib/types";
 import { ROLE } from "../lib/words";
 import { useWorkspace } from "../lib/workspace";
 import { Notes } from "./Notes";
 import { inLang } from "../lib/lang";
 
+/** The site where the form is. */
+const host = (s: Service) =>
+  new URL(s.apply_url || s.official_url).hostname.replace(/^www\./, "");
 const day = (iso: string) => iso.split("-").reverse().join("-");
 
 /** What a paper must be, in one line: which ones count, how it must look, how big it may be. */
@@ -37,7 +42,7 @@ export function ShortNote({ requirement: r }: { requirement: Requirement }) {
 
 /** The checklist inside the talk. It ticks itself off while papers arrive. */
 export function Brief({ service: s }: { service: Service }) {
-  const { L, job, evaluation, kindName, setAnswer } = useWorkspace();
+  const { L, lang, job, evaluation, kindName, setAnswer } = useWorkspace();
   const papers = neededFor(s, job.answers).filter((r) => r.kind !== "unknown");
   const status = (id: string) =>
     evaluation?.requirements.find((r) => r.id === id)?.status;
@@ -46,6 +51,11 @@ export function Brief({ service: s }: { service: Service }) {
   );
   const age = ageOf(job);
   const known = s.questions.filter((q) => job.fromPapers?.includes(q.id));
+  const said = questionsFor(job).filter(
+    (q) => q.id in job.answers && !known.includes(q),
+  );
+  /** Rules that go with an answer, such as a number the customer needs first. */
+  const first = notesFor(job).map((n) => n.note);
   return (
     <article className="card brief" aria-labelledby={"brief-" + s.id}>
       <header>
@@ -58,6 +68,11 @@ export function Brief({ service: s }: { service: Service }) {
           </span>
         )}
       </header>
+      {first.map((n) => (
+        <p key={n.en} className="fact first">
+          <span>{inLang(lang, n)}</span>
+        </p>
+      ))}
       <ul>
         {papers.map((r) => {
           const state = status(r.id);
@@ -138,6 +153,54 @@ export function Brief({ service: s }: { service: Service }) {
               .join(" · ")}
           </span>
         </p>
+      )}
+      <ol className="how">
+        {asksPapers(s) && (
+          <li>
+            {L(
+              "Attach what you have, in any order.",
+              "உள்ளவற்றை எந்த வரிசையிலும் இணைக்கவும்.",
+            )}
+          </li>
+        )}
+        <li>
+          {L(
+            "I read them, fit the sizes and ask only for what is missing.",
+            "நான் படித்து, அளவைச் சரிசெய்து, இல்லாததை மட்டும் கேட்பேன்.",
+          )}
+        </li>
+        <li>
+          {L(
+            `I fill the form on ${host(s)}. The customer gives the OTP. You check, pay and submit.`,
+            `${host(s)} படிவத்தை நான் நிரப்புவேன். OTP வாடிக்கையாளர் தருவார். நீங்கள் சரிபார்த்து, கட்டணம் செலுத்தி, சமர்ப்பிக்கவும்.`,
+          )}
+        </li>
+      </ol>
+      {said.length > 0 && (
+        <details className="more">
+          <summary>{L("Your answers", "உங்கள் பதில்கள்")}</summary>
+          <ul className="said">
+            {said.map((q) => (
+              <li key={q.id}>
+                <span>{L(q.label_en, q.label_ta)}</span>
+                <strong>
+                  {
+                    answersTo(q, lang).find(
+                      (o) => o.value === job.answers[q.id],
+                    )?.text
+                  }
+                </strong>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => setAnswer(q.id, undefined)}
+                >
+                  {L("Change", "மாற்று")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       <details className="more">
         <summary>

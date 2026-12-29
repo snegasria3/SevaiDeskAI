@@ -16,6 +16,23 @@
  "coverage": "preparation_supported",
  "questions": [
   {
+   "id": "can",
+   "label_en": "Does the applicant have a CAN number for e-Sevai?",
+   "label_ta": "விண்ணப்பதாரருக்கு இ-சேவை CAN எண் உள்ளதா?",
+   "answer_type": "boolean",
+   "options": [],
+   "notes": [
+    {
+     "value": false,
+     "en": "First register a CAN on the same portal. The customer gets an OTP on the phone.",
+     "ta": "முதலில் அதே தளத்தில் CAN பதிவு செய்யவும். வாடிக்கையாளரின் கைபேசிக்கு OTP வரும்.",
+     "source_ids": [
+      "man-114"
+     ]
+    }
+   ]
+  },
+  {
    "id": "divorced",
    "label_en": "Was the deceased divorced?",
    "label_ta": "இறந்தவர் விவாகரத்து பெற்றவரா?",

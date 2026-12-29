@@ -113,6 +113,10 @@ export const TOOL: Record<string, Text> = {
     "Looked up the official fee list",
     "அதிகாரப்பூர்வ கட்டணப் பட்டியலைப் பார்த்தது",
   ),
+  read_official: t(
+    "Read the official websites",
+    "அதிகாரப்பூர்வ இணையதளங்களைப் படித்தது",
+  ),
   open_tool: t("Started a job", "வேலையைத் தொடங்கியது"),
   show_applications: t("Opened your register", "உங்கள் பதிவேட்டைத் திறந்தது"),
   clear_workspace: t(
@@ -130,6 +134,10 @@ export const DOING: Record<string, Text> = {
     "அதிகாரப்பூர்வ விதிகளைப் பார்க்கிறேன்",
   ),
   official_info: t("Reading the official fee list", "கட்டணப் பட்டியலைப் பார்க்கிறேன்"),
+  read_official: t(
+    "Reading the official websites now",
+    "அதிகாரப்பூர்வ இணையதளங்களை இப்போது படிக்கிறேன்",
+  ),
   read_documents: t("Reading the papers", "ஆவணங்களைப் படிக்கிறேன்"),
   review_mismatches: t(
     "Comparing names and dates",
@@ -286,6 +294,10 @@ export const ERROR: Record<string, Text> = {
   provider_timeout: t(
     "Sarvam took too long. Try again or type the details.",
     "Sarvam பதிலளிக்க தாமதமாகிறது. மீண்டும் முயலவும் அல்லது தட்டச்சு செய்யவும்.",
+  ),
+  provider_unread: t(
+    "I could not read this paper. Add it again, or take a clearer photo.",
+    "இந்த ஆவணத்தைப் படிக்க இயலவில்லை. மீண்டும் சேர்க்கவும், அல்லது தெளிவாகப் படம் எடுக்கவும்.",
   ),
   provider_unavailable: t(
     "Sarvam could not complete this. Try again or continue by hand.",
