@@ -15,8 +15,9 @@ Built for the **Sarvam Year-End Hackathon 2026** (25–30 December, online) · b
 [![Unit tests](https://img.shields.io/badge/unit%20tests-314%20passed-16A34A?style=flat-square)](#test-evidence)
 [![Browser practice checks](https://img.shields.io/badge/browser%20practice%20checks-11%20passed-16A34A?style=flat-square)](#test-evidence)
 
-**Demo video** · [Watch the 2-minute demo](https://drive.google.com/file/d/1LzE7t4oAYaGjxGoUad4bXW1GBwcBQzjP/view?usp=drive_link)
+**Demo video**
 
+https://github.com/user-attachments/assets/0d080598-adf7-4bbf-bdbb-33c9d79792f4
 
 ![SevaiDesk AI home screen](docs/images/home1.png)
 ![SevaiDesk AI home screen](docs/images/home2.png)
@@ -298,7 +299,7 @@ frontend/src/     React app: pages, components, lib (rules, vault, files, i18n)
 frontend/extension/   Chrome MV3 extension: page script, side panel, jobs, receipts
 frontend/public/practice/   Invented practice portals (10 applications)
 knowledge/        services/*.json (50), categories, states, official rows
-docs/             coverage, deploy, testing, demo recording checklist, images
+docs/             coverage, deploy, testing, images
 scripts/          coverage, evaluate, translate, refresh_official, serve
 api/index.py      Vercel entry point
 ```
@@ -326,7 +327,6 @@ The idea came from the e-Sevai centre my aunt runs. A conflicting birth date or 
 | **Hackathon** | [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) · 25–30 December 2026 · online |
 | **Live app** | https://sevaidesk-ai.vercel.app |
 | **Repository** | https://github.com/snegasria3/SevaiDeskAI |
-| **Demo script** | [docs/demo.md](docs/demo.md) — a two-minute recording sequence |
 | **Coverage and sources** | [docs/coverage.md](docs/coverage.md) |
 | **Deployment** | [docs/deploy.md](docs/deploy.md) |
 | **Test evidence** | [docs/testing.md](docs/testing.md) |
